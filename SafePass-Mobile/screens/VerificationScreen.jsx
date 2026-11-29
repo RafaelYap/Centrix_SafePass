@@ -93,20 +93,23 @@ export default function VerificationScreen({ navigation }) {
   const userRole = normalizeRole(userData?.role) || "visitor";
 
   const getVerificationConfig = (role) => {
-    switch (normalizeRole(role)) {
+    const normalizedRole = normalizeRole(role);
+    switch (normalizedRole) {
       case "student":
-      case "teacher":
+      case "teacher": {
+        const isTeacher = normalizedRole === "teacher";
         return {
           badge: "Campus ID Verification",
           title: "Verify Campus Account",
-          subtitle: "Confirm your identity before opening your student campus dashboard and virtual NFC ID.",
-          roleLabel: role === "teacher" ? "Teacher" : "Student",
+          subtitle: `Confirm your identity before opening your ${isTeacher ? "teacher" : "student"} campus dashboard and virtual NFC ID.`,
+          roleLabel: isTeacher ? "Teacher" : "Student",
           icon: "id-card-outline",
           setupTitle: "Confirm your mobile number",
           setupSubtitle: "We will send a one-time code before opening your attendance and campus access tools.",
           message: "A quick verification protects your virtual campus ID and attendance records.",
           securityNote: "Your campus ID access is encrypted and verified securely.",
         };
+      }
       case "staff":
         return {
           badge: "Staff Account Verification",

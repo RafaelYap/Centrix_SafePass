@@ -1,4 +1,5 @@
 import { fetchPaginatedRecords } from "../utils/paginatedRecords";
+import { localDateKey } from "../utils/attendanceRecords";
 import Alert from '../utils/Alert';
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
@@ -128,7 +129,8 @@ const getAppointmentDateKey = (appointment) => {
   const date = new Date(scheduleValue);
   if (Number.isNaN(date.getTime())) return "unscheduled";
 
-  return date.toISOString().slice(0, 10);
+  // Local calendar day: toISOString() is UTC, a day behind in Manila before 8 AM.
+  return localDateKey(date);
 };
 
 const getAppointmentDateSortValue = (appointment) => {
@@ -279,8 +281,9 @@ const getFriendlyNfcErrorMessage = (error, actionLabel = "update this UID") => {
 };
 
 const getSecurityAttendanceDateRange = (shortcut = "today") => {
+  // Local calendar days: toISOString() is UTC, a day behind in Manila before 8 AM.
   const now = new Date();
-  const toDate = now.toISOString().slice(0, 10);
+  const toDate = localDateKey(now);
   const fromDate = new Date(now);
 
   if (shortcut === "all") return {};
@@ -288,7 +291,7 @@ const getSecurityAttendanceDateRange = (shortcut = "today") => {
   if (shortcut === "month") fromDate.setDate(now.getDate() - 29);
 
   return {
-    dateFrom: fromDate.toISOString().slice(0, 10),
+    dateFrom: localDateKey(fromDate),
     dateTo: toDate,
   };
 };
@@ -873,7 +876,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const getVisitorDuplicateDayKey = (value) => {
     const date = value ? new Date(value) : null;
     if (!date || Number.isNaN(date.getTime())) return "";
-    return date.toISOString().slice(0, 10);
+    return localDateKey(date);
   };
 
   const normalizeDuplicateText = (value = "") =>

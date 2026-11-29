@@ -27,6 +27,7 @@ import * as ImagePicker from "expo-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { LinearGradient } from "expo-linear-gradient";
 import ApiService from "../utils/ApiService";
+import { localDateKey } from "../utils/attendanceRecords";
 import {
   formatSafePassDate,
   formatSafePassDateTime,
@@ -312,7 +313,8 @@ const getAppointmentDateKey = (appointment) => {
   const date = new Date(scheduleValue);
   if (Number.isNaN(date.getTime())) return "unscheduled";
 
-  return date.toISOString().slice(0, 10);
+  // Local calendar day: toISOString() is UTC, a day behind in Manila before 8 AM.
+  return localDateKey(date);
 };
 
 const getAppointmentDateSortValue = (appointment) => {

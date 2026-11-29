@@ -861,7 +861,9 @@ export default function StudentDashboardScreen({ navigation }) {
           <Text style={styles.readerText}>
             {canUseNativeNfc
               ? `${readerInstruction} NFC is available on this phone.`
-              : `${readerInstruction} ${nfcAvailability.checked ? "NFC fallback is active on this build/device." : "Checking NFC..."}`}
+              : Platform.OS === "web"
+                ? "Web browsers can't use NFC. Use the SafePass app at campus readers, or record your tap with the button below."
+                : `${readerInstruction} ${nfcAvailability.checked ? "NFC fallback is active on this build/device." : "Checking NFC..."}`}
           </Text>
         </View>
       </View>

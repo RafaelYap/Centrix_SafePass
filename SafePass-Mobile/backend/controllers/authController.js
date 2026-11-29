@@ -56,22 +56,11 @@ const verifyAppleIdentityToken = async (identityToken) => {
       throw new Error('Unable to find matching key for Apple identity token');
     }
 
-    // Verify the token using the public key
-    // For RS256 algorithm, we need to create a proper public key from JWK
-    const { n, e } = key;
-
-    // Convert JWK components to buffers
-    const modulus = Buffer.from(n, 'base64url');
-    const exponent = Buffer.from(e, 'base64url');
-
-    // Create a public key using the crypto module
-    // Apple uses RS256, so we create an RSA public key
+    // Import Apple's RSA key straight from its JWK. Node expects n and e as base64url
+    // strings; passing Buffers throws ERR_CRYPTO_INVALID_JWK, which used to make every
+    // Apple sign-in fail.
     const publicKey = crypto.createPublicKey({
-      key: {
-        kty: 'RSA',
-        n: modulus,
-        e: exponent
-      },
+      key: { kty: 'RSA', n: key.n, e: key.e },
       format: 'jwk'
     });
 
@@ -359,7 +348,7 @@ const linkSocialAccount = async (req, res) => {
  */
 const appleLogin = async (req, res) => {
   try {
-    const { identityToken, userData } = req.body;
+    const identityToken = typeof req.body?.identityToken === 'string' ? req.body.identityToken : '';
 
     if (!identityToken) {
       return res.status(400).json({
@@ -386,51 +375,25 @@ const appleLogin = async (req, res) => {
       });
     }
 
-    // Extract user data from verified token
-    const verifiedAppleData = {
-      sub: appleUserData.sub,
-      email: appleUserData.email,
-      email_verified: appleUserData.email_verified || false,
-      // Note: Apple doesn't always provide first/last name in the token
-      // For now, we'll rely on userData from the client for name information
-      // In a more complete implementation, you might need to handle this differently
-    };
+    const appleId = String(appleUserData?.sub || '').trim();
+    if (!appleId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid Apple identity token'
+      });
+    }
 
-    // Check if user already exists with this Apple ID
-    let user = await User.findOne({ appleId: verifiedAppleData.sub });
-
+    // Same policy as Google and Facebook: sign in only to an account that is already
+    // linked to this Apple ID. Never look the account up by email: the email claim can be
+    // missing, and Mongoose turns { email: undefined } into {}, which matches the first
+    // user in the database.
+    const user = await User.findOne({ appleId });
     if (!user) {
-      // Check if user exists with the same email (for account linking)
-      user = await User.findOne({ email: verifiedAppleData.email });
-
-      if (user) {
-        // Link Apple account to existing user
-        user.appleId = verifiedAppleData.sub;
-        // Update name if provided in userData and not already set
-        if (userData?.firstName && (!user.firstName || user.firstName === '')) user.firstName = userData.firstName;
-        if (userData?.lastName && (!user.lastName || user.lastName === '')) user.lastName = userData.lastName;
-        // Mark as verified if the email is verified by Apple
-        if (verifiedAppleData.email_verified) {
-          user.isVerified = true;
-          user.verifiedAt = new Date();
-        }
-      } else {
-        // Create new user from Apple data
-        user = new User({
-          email: verifiedAppleData.email,
-          firstName: userData?.firstName || '',
-          lastName: userData?.lastName || '',
-          appleId: verifiedAppleData.sub,
-          role: 'visitor', // Default role, can be adjusted based on business logic
-          password: crypto.randomBytes(16).toString('hex'), // Random password for social login users
-          isVerified: verifiedAppleData.email_verified, // Set based on Apple's email verification
-          verifiedAt: verifiedAppleData.email_verified ? new Date() : null,
-          status: 'active',
-          isActive: true
-        });
-      }
-
-      await user.save();
+      return res.status(403).json({
+        success: false,
+        code: 'SOCIAL_ACCOUNT_NOT_LINKED',
+        message: 'This Apple ID is not connected to a SafePass account. Sign in with your SafePass password, then ask an administrator to connect it.'
+      });
     }
 
     // Generate JWT token

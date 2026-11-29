@@ -29,7 +29,13 @@ const { createAppUpdateRoutes } = require("./routes/appUpdateRoutes");
 const { createPushWorker } = require("./services/pushNotificationService");
 const { verifyID } = require("./services/idAnalyzerService");
 const { parseIdImage, mapIdAnalyzerDecision, detectAppointmentIdType, issueIdVerificationProof, issueIdTypeSelectionProof, verifyIdTypeSelectionProof, buildAppointmentIdReview } = require("./services/appointmentIdVerification");
-const { createRateLimiter, getRateLimitKey } = require("./utils/securityUtils");
+const {
+  clearFailedLogins,
+  createRateLimiter,
+  getRateLimitKey,
+  isLoginLocked,
+  recordFailedLogin,
+} = require("./utils/securityUtils");
 const {
   DEFAULT_SYSTEM_SETTINGS,
   DEFAULT_APPOINTMENT_OPTIONS,
@@ -47,6 +53,15 @@ require("dotenv").config();
 
 const app = express();
 app.disable("x-powered-by");
+// How many reverse-proxy hops to trust for req.ip. Render puts one proxy in front of the
+// app, so the real client is the address that proxy appends to X-Forwarded-For. Anything
+// a client writes further left in that header is ignored. Locally there is no proxy, so
+// nothing forwarded is trusted. Override with TRUST_PROXY_HOPS if the hosting changes.
+const trustProxyHops = Number.parseInt(
+  process.env.TRUST_PROXY_HOPS ?? (process.env.RENDER ? "1" : "0"),
+  10,
+);
+app.set("trust proxy", Number.isInteger(trustProxyHops) && trustProxyHops > 0 ? trustProxyHops : false);
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
@@ -2544,6 +2559,11 @@ const validateDeviceKey = (req, res, next) => {
   next();
 };
 
+// True only for a plain 24-hex Mongo id string. Ids taken from a request body must pass
+// this before reaching a query: an object such as {"$ne": null} would otherwise act as a
+// query operator and match any document.
+const isObjectIdString = (value) => typeof value === "string" && /^[a-f0-9]{24}$/i.test(value);
+
 const officeTapAccessMiddleware = (req, res, next) => {
   const expectedKey = String(process.env.ARDUINO_DEVICE_KEY || "").trim();
   const providedKey = req.header("x-device-key") || req.body?.deviceKey;
@@ -2553,10 +2573,15 @@ const officeTapAccessMiddleware = (req, res, next) => {
     return next();
   }
 
-  return authMiddleware(req, res, () => {
-    req.officeTapActor = { type: "user", user: req.user };
-    next();
-  });
+  // Without the device key, only checkpoint staff may record a tap. Visitors can
+  // self-register, so "any signed-in user" would let them rewrite other visitors'
+  // movement and access records.
+  return authMiddleware(req, res, () =>
+    requireRoles("security", "admin")(req, res, () => {
+      req.officeTapActor = { type: "user", user: req.user };
+      next();
+    }),
+  );
 };
 
 // ========== EMAIL DELIVERY ==========
@@ -4147,7 +4172,18 @@ app.post("/api/nfc/office-tap", officeTapAccessMiddleware, async (req, res) => {
     const deviceId = String(req.body?.deviceId || tapLocation.checkpointId || "office-reader").trim();
     const tappedAt = new Date();
 
-    if (!normalizedCardId && !req.body?.visitorId) {
+    const rawVisitorId = req.body?.visitorId;
+    const hasVisitorId = rawVisitorId !== undefined && rawVisitorId !== null && rawVisitorId !== "";
+    if (hasVisitorId && !isObjectIdString(rawVisitorId)) {
+      return res.status(400).json({
+        success: false,
+        code: "INVALID_VISITOR_ID",
+        message: "Visitor ID is not valid.",
+      });
+    }
+    const visitorIdParam = hasVisitorId ? rawVisitorId : "";
+
+    if (!normalizedCardId && !visitorIdParam) {
       return res.status(400).json({
         success: false,
         code: "MISSING_VISITOR_CARD",
@@ -4170,8 +4206,8 @@ app.post("/api/nfc/office-tap", officeTapAccessMiddleware, async (req, res) => {
         }).select("_id email firstName lastName nfcCardId safePassId physicalNfcUid phoneNfcUid virtualNfcToken role status")
       : null;
 
-    const visitorQuery = req.body?.visitorId
-      ? { _id: req.body.visitorId }
+    const visitorQuery = visitorIdParam
+      ? { _id: visitorIdParam }
       : visitorUser
         ? { email: visitorUser.email }
         : null;
@@ -6353,11 +6389,22 @@ app.post("/api/login", async (req, res) => {
       return res.status(401).json({ error: GENERIC_AUTH_ERROR_MESSAGE });
     }
 
+    // Checked before the password so a locked account can't be probed further.
+    if (isLoginLocked(user)) {
+      return res.status(429).json({
+        success: false,
+        message: "Too many login attempts. Please wait a few minutes before trying again.",
+      });
+    }
+
     // Check password
     const isPasswordValid = await user.comparePassword(password);
     if (!isPasswordValid) {
+      recordFailedLogin(user);
+      await user.save();
       return res.status(401).json({ error: GENERIC_AUTH_ERROR_MESSAGE });
     }
+    clearFailedLogins(user);
 
     const normalizedLoginRole = normalizeUserRoleValue(user.role);
     if (
@@ -9165,44 +9212,67 @@ app.get("/api/auth/debug-otp/:phone", async (req, res) => {
 // ============ EMAIL ROUTES ============
 
 // Send approval email
-app.post("/api/emails/send-approval", authMiddleware, async (req, res) => {
-  try {
-    const { to, visitorName, visitDate, visitTime, purpose } = req.body;
+// Both routes send from the academy's mail account, so only staff may call them, and the
+// recipient and visit details always come from the stored visitor record, never the
+// request. (A caller-chosen "to" address made this an open phishing relay.)
+const visitorEmailRoles = requireRoles("admin", "staff", "security");
 
-    sendEmail(
-      to,
+const loadVisitorForEmail = async (req, res) => {
+  const visitorId = req.body?.visitorId;
+  if (!isObjectIdString(visitorId)) {
+    res.status(400).json({ success: false, message: "A valid visitorId is required." });
+    return null;
+  }
+  const visitor = await Visitor.findById(visitorId);
+  if (!visitor?.email) {
+    res.status(404).json({ success: false, message: "Visitor not found." });
+    return null;
+  }
+  return visitor;
+};
+
+const respondWithEmailResult = (res, emailResult, successMessage) => {
+  if (!emailResult?.success) {
+    return res.status(502).json({ success: false, message: "Email could not be delivered." });
+  }
+  return res.json({ success: true, message: successMessage });
+};
+
+app.post("/api/emails/send-approval", authMiddleware, visitorEmailRoles, async (req, res) => {
+  try {
+    const visitor = await loadVisitorForEmail(req, res);
+    if (!visitor) return undefined;
+
+    const emailResult = await sendEmail(
+      visitor.email,
       "Visitor Registration Approved - Sapphire Aviation",
-      `Dear ${visitorName},\n\nYour visitor registration has been approved.\n\nVisit Details:\nPurpose: ${purpose}\nDate: ${new Date(visitDate).toLocaleDateString()}\nTime: ${new Date(visitTime).toLocaleTimeString()}\n\nPlease sign in using your SafePass visitor account. If you need a new password, use the password reset option on the login screen.\n\n${getSupportEmailSignature()}`,
+      `Dear ${visitor.fullName || "Visitor"},\n\nYour visitor registration has been approved.\n\nVisit Details:\nPurpose: ${visitor.purposeOfVisit || "Not specified"}\nDate: ${new Date(visitor.visitDate).toLocaleDateString()}\nTime: ${new Date(visitor.visitTime).toLocaleTimeString()}\n\nPlease sign in using your SafePass visitor account. If you need a new password, use the password reset option on the login screen.\n\n${getSupportEmailSignature()}`,
     );
 
-    res.json({
-      success: true,
-      message: "Approval email sent",
-    });
+    return respondWithEmailResult(res, emailResult, "Approval email sent");
   } catch (error) {
     console.error("Send approval email error:", error);
-    res.status(500).json({ success: false, message: "Failed to send email" });
+    return res.status(500).json({ success: false, message: "Failed to send email" });
   }
 });
 
 // Send rejection email
-app.post("/api/emails/send-rejection", authMiddleware, async (req, res) => {
+app.post("/api/emails/send-rejection", authMiddleware, visitorEmailRoles, async (req, res) => {
   try {
-    const { to, visitorName, reason } = req.body;
+    const visitor = await loadVisitorForEmail(req, res);
+    if (!visitor) return undefined;
 
-    sendEmail(
-      to,
+    const reason = String(req.body?.reason || "").trim().slice(0, 500) || "No specific reason provided";
+    const emailResult = await sendEmail(
+      visitor.email,
       "Visitor Registration Update - Sapphire Aviation",
-      `Dear ${visitorName},\n\nWe regret to inform you that your visitor registration has been rejected.\n\nReason: ${reason || "No specific reason provided"}\n\nIf you have any questions, please contact us.\n\nThank you,\nSapphire Aviation Security Team`,
+      `Dear ${visitor.fullName || "Visitor"},\n\nWe regret to inform you that your visitor registration has been rejected.\n\nReason: ${reason}\n\nIf you have any questions, please contact us.\n\nThank you,\nSapphire Aviation Security Team`,
     );
 
-    res.json({
-      success: true,
-      message: "Rejection email sent",
-    });
+    return respondWithEmailResult(res, emailResult, "Rejection email sent");
   } catch (error) {
     console.error("Send rejection email error:", error);
-    res.status(500).json({ success: false, message: "Failed to send email" });
+    return res.status(500).json({ success: false, message: "Failed to send email" });
   }
 });
 

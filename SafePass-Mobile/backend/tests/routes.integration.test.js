@@ -53,6 +53,8 @@ const cloneUserRecord = (record) => ({
   createdAt: record.createdAt || new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: record.updatedAt || new Date("2026-01-01T00:00:00.000Z"),
   isActive: record.isActive !== false,
+  failedLoginAttempts: record.failedLoginAttempts || 0,
+  loginLockedUntil: record.loginLockedUntil || null,
 });
 
 const persistDoc = (doc) => {
@@ -256,7 +258,11 @@ const VisitorMovementLogMock = {
   create: async (data) => data,
 };
 const NfcCheckpointMock = {
-  findOne: async () => null,
+  // Mirrors a Mongoose query: awaitable directly or via .lean().
+  findOne: () => ({
+    lean: async () => null,
+    then: (resolve, reject) => Promise.resolve(null).then(resolve, reject),
+  }),
   find: () => ({
     sort: async () => [],
   }),
@@ -889,4 +895,127 @@ test("retired demo endpoint cannot create public accounts with a fixed password"
   const response = await requestJson("/api/create-demo-user", { method: "POST", body: {} });
   assert.equal(response.status, 404);
   assert.equal(state.users.length, 0);
+});
+
+const persistActiveUser = (id, role, extra = {}) => {
+  persistDoc({
+    _id: id,
+    email: `${id}@example.com`,
+    username: id,
+    password: "CorrectPass123",
+    role,
+    status: "active",
+    isVerified: true,
+    firstName: "Test",
+    lastName: role,
+    ...extra,
+  });
+  return jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: "1h" });
+};
+
+// Audit H2 — the limiter used to key on X-Forwarded-For, so a new fake IP per request
+// gave unlimited password guesses.
+test("login rate limiting cannot be bypassed by rotating X-Forwarded-For", async () => {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const response = await requestJson("/api/login", {
+      method: "POST",
+      headers: { "X-Forwarded-For": `198.51.100.${attempt + 1}` },
+      body: { email: "spoofed.ip@example.com", password: "WrongPass123" },
+    });
+
+    assert.equal(response.status, attempt < 5 ? 401 : 429, `attempt ${attempt + 1}`);
+  }
+});
+
+test("a locked account is refused even with the correct password", async () => {
+  persistActiveUser("locked-staff", "staff", {
+    loginLockedUntil: new Date(Date.now() + 10 * 60 * 1000),
+  });
+
+  const response = await requestJson("/api/login", {
+    method: "POST",
+    body: { email: "locked-staff@example.com", password: "CorrectPass123" },
+  });
+
+  assert.equal(response.status, 429);
+  assert.equal(response.body.token, undefined);
+});
+
+test("failed logins are counted on the account itself", async () => {
+  persistActiveUser("counted-staff", "staff");
+
+  const response = await requestJson("/api/login", {
+    method: "POST",
+    body: { email: "counted-staff@example.com", password: "WrongPass123" },
+  });
+
+  assert.equal(response.status, 401);
+  const stored = state.users.find((user) => user._id === "counted-staff");
+  assert.equal(stored.failedLoginAttempts, 1);
+});
+
+// Audit M1 — any signed-in account (visitors can self-register) could post office taps
+// and rewrite other visitors' movement and access records.
+test("visitor accounts cannot submit NFC office taps", async () => {
+  const visitorToken = persistActiveUser("tap-visitor", "visitor");
+
+  const response = await requestJson("/api/nfc/office-tap", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${visitorToken}` },
+    body: { visitorId: "vis-1", checkpointId: "registrar", office: "Registrar" },
+  });
+
+  assert.equal(response.status, 403);
+});
+
+test("security staff still reach the office-tap handler", async () => {
+  const securityToken = persistActiveUser("tap-security", "security");
+
+  const response = await requestJson("/api/nfc/office-tap", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${securityToken}` },
+    body: {},
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.code, "MISSING_VISITOR_CARD");
+});
+
+test("office tap rejects a visitorId that is not a plain id string", async () => {
+  const response = await requestJson("/api/nfc/office-tap", {
+    method: "POST",
+    headers: { "x-device-key": process.env.ARDUINO_DEVICE_KEY },
+    body: { visitorId: { $ne: null }, checkpointId: "registrar", office: "Registrar" },
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.code, "INVALID_VISITOR_ID");
+});
+
+// Audit M3 — any signed-in account could send mail to any address from the academy's
+// mail account with caller-written text.
+test("approval and rejection emails require a staff role", async () => {
+  const visitorToken = persistActiveUser("mail-visitor", "visitor");
+
+  for (const route of ["/api/emails/send-approval", "/api/emails/send-rejection"]) {
+    const response = await requestJson(route, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${visitorToken}` },
+      body: { to: "victim@example.com", visitorName: "Victim", reason: "x" },
+    });
+    assert.equal(response.status, 403, route);
+  }
+});
+
+test("approval and rejection emails need a visitorId instead of a caller-chosen recipient", async () => {
+  const staffToken = persistActiveUser("mail-staff", "staff");
+
+  for (const route of ["/api/emails/send-approval", "/api/emails/send-rejection"]) {
+    const response = await requestJson(route, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${staffToken}` },
+      body: { to: "anyone@example.com", visitorName: "Anyone" },
+    });
+    assert.equal(response.status, 400, route);
+  }
 });

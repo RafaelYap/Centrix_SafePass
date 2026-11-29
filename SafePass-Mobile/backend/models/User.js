@@ -111,6 +111,9 @@ const userSchema = new mongoose.Schema({
   passwordResetExpiresAt: { type: Date, default: null },
   passwordResetAttempts: { type: Number, default: 0 },
   passwordResetVerifiedAt: { type: Date, default: null },
+  // Per-account login lockout (see utils/securityUtils.js recordFailedLogin).
+  failedLoginAttempts: { type: Number, default: 0 },
+  loginLockedUntil: { type: Date, default: null },
   verifiedAt: { type: Date, default: null },
   dataPrivacyAccepted: { type: Boolean, default: false },
   dataPrivacyAcceptedAt: { type: Date, default: null },

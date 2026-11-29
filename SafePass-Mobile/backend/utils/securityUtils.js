@@ -40,19 +40,59 @@ const buildClientIdentifier = ({ ip = "", identifier = "", scope = "" } = {}) =>
     .filter(Boolean)
     .join(":");
 
+// Never read X-Forwarded-For directly: the client controls it, so a new fake value per
+// request would dodge every limit. req.ip is Express's answer, and it only trusts
+// forwarded headers from the proxy hops configured with app.set("trust proxy", ...).
 const getRateLimitKey = ({ req, identifier = "", scope = "" }) =>
   buildClientIdentifier({
-    ip:
-      req?.headers?.["x-forwarded-for"] ||
-      req?.ip ||
-      req?.connection?.remoteAddress ||
-      "unknown",
+    ip: req?.ip || req?.socket?.remoteAddress || "unknown",
     identifier,
     scope,
   });
 
+// Per-account lockout. The IP limiter alone can't stop guessing spread across many real
+// IPs, so failures are also counted on the account and lock it for a while.
+const LOGIN_LOCKOUT_THRESHOLD = 10;
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
+
+const isLoginLocked = (user, now = Date.now()) => {
+  const lockedUntil = user?.loginLockedUntil ? new Date(user.loginLockedUntil).getTime() : 0;
+  return lockedUntil > now;
+};
+
+/**
+ * Count one failed password attempt on the account.
+ * @returns {boolean} true when this attempt locked the account.
+ */
+const recordFailedLogin = (user, now = Date.now()) => {
+  const attempts = (Number(user.failedLoginAttempts) || 0) + 1;
+  if (attempts >= LOGIN_LOCKOUT_THRESHOLD) {
+    user.failedLoginAttempts = 0;
+    user.loginLockedUntil = new Date(now + LOGIN_LOCKOUT_MS);
+    return true;
+  }
+  user.failedLoginAttempts = attempts;
+  return false;
+};
+
+/**
+ * Reset the failed-attempt state after a successful sign-in.
+ * @returns {boolean} true when something changed (so the caller knows to save).
+ */
+const clearFailedLogins = (user) => {
+  const changed = Boolean(Number(user.failedLoginAttempts) || user.loginLockedUntil);
+  user.failedLoginAttempts = 0;
+  user.loginLockedUntil = null;
+  return changed;
+};
+
 module.exports = {
   buildClientIdentifier,
+  clearFailedLogins,
   createRateLimiter,
   getRateLimitKey,
+  isLoginLocked,
+  LOGIN_LOCKOUT_MS,
+  LOGIN_LOCKOUT_THRESHOLD,
+  recordFailedLogin,
 };

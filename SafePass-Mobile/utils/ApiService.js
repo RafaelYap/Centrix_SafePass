@@ -1930,15 +1930,10 @@ async rejectVisitor(visitorId, reason) {
 
   async sendVisitorApprovalEmail(visitor) {
     try {
+      // The server loads the recipient and visit details from the visitor record.
       const response = await this.fetch("/emails/send-approval", {
         method: "POST",
-        body: {
-          to: visitor.email,
-          visitorName: visitor.fullName,
-          visitDate: visitor.visitDate,
-          visitTime: visitor.visitTime,
-          purpose: visitor.purposeOfVisit
-        }
+        body: { visitorId: visitor?._id || visitor?.id }
       });
       return response;
     } catch (error) {

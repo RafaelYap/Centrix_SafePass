@@ -7,7 +7,7 @@
     "dev": "nodemon server.js",
     "local:backend": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/startLocalBackend.ps1",
     "local:seed": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/seedLocalFixtures.ps1",
-    "test": "node tests/securityUtils.test.js && node tests/settingsUtils.test.js && node tests/routes.integration.test.js && node --test tests/notifications.test.js tests/appUpdates.test.js tests/accessLog.test.js",
+    "test": "node tests/securityUtils.test.js && node tests/settingsUtils.test.js && node tests/routes.integration.test.js && node --test tests/notifications.test.js tests/appUpdates.test.js tests/accessLog.test.js tests/appleLogin.test.js",
     "seed": "node seed.js",
     "seed:test-admin": "node scripts/seedTestAdmin.js",
     "audit:roles": "node scripts/auditRoleAccounts.js",

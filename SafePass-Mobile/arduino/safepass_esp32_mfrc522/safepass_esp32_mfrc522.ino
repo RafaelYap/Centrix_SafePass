@@ -3,6 +3,7 @@
 #include <WiFiClientSecure.h>
 #include <Wire.h>
 #include <Adafruit_PN532.h>
+#include "secrets.h"
 
 // SafePass ESP32 + PN532 Reader
 // Wiring:
@@ -16,13 +17,8 @@
 
 Adafruit_PN532 nfc(SDA_PIN, SCL_PIN);
 
-// Wi-Fi
-const char* WIFI_NAME = "PLDTHOMEFIBRUh5BN_2.4G";
-const char* WIFI_PASS = "Pacer115_";
-
 // SafePass backend
 const char* API_URL = "https://safepass-052h.onrender.com/api/device/location-tap";
-const char* DEVICE_KEY = "71eb2b8fbdfa47b2b2334fde89cc99b583a39709997d4434859ad645dbce89e4";
 
 // Reader setup
 const char* READER_ID = "pn532_reader";

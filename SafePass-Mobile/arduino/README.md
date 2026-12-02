@@ -18,6 +18,13 @@ Recommended setup:
 
 The included sketch is for ESP32 + MFRC522. For ESP8266, change the Wi-Fi and HTTP includes as needed, or use the same payload shape from your own firmware.
 
+## Firmware Credentials
+
+Copy `secrets.example.h` to `secrets.h` in the sketch folder. Set `WIFI_NAME`,
+`WIFI_PASS`, and `DEVICE_KEY` in that local header before compiling. The header
+is ignored by Git. Use a newly rotated device key that matches the backend
+configuration, then reflash each reader when the key changes.
+
 ## Backend Setup
 
 Add this to `SafePass-Mobile/backend/.env`:
@@ -31,13 +38,13 @@ Restart the backend after changing `.env`.
 For local testing, the Arduino and computer must be on the same network. Use your computer LAN IP, not `localhost`, in the sketch:
 
 ```cpp
-const char* apiUrl = "http://192.168.1.25:5000/api/device/location-tap";
+const char* API_URL = "http://192.168.1.25:5000/api/device/location-tap";
 ```
 
 For deployed testing, use your deployed backend URL:
 
 ```cpp
-const char* apiUrl = "https://safepass-052h.onrender.com/api/device/location-tap";
+const char* API_URL = "https://safepass-052h.onrender.com/api/device/location-tap";
 ```
 
 ## Payload

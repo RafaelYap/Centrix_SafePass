@@ -12,3 +12,5 @@ SafePass-Mobile/.gradle-codex/
 SafePass-Mobile/visitor-build.log
 SafePass-Mobile/static/
 SafePass-Mobile/dist-android-check/
+
+/SafePass-Mobile/arduino/safepass_esp32_mfrc522/secrets.h

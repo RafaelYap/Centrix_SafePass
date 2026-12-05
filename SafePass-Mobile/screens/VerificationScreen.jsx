@@ -72,6 +72,7 @@ export default function VerificationScreen({ navigation }) {
   
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otpCode, setOtpCode] = useState("");
+  const [emailDestination, setEmailDestination] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpTimer, setOtpTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
@@ -265,6 +266,25 @@ export default function VerificationScreen({ navigation }) {
     }
   };
 
+  const requestEmailOtp = async () => {
+    setIsLoading(true);
+    try {
+      const response = await ApiService.requestSignInEmailOtp(tempToken);
+      setEmailDestination(response.destination);
+      setOtpSent(true);
+      setShowPhoneInput(false);
+      setOtpTimer(60);
+      setCanResend(false);
+      setOtpCode("");
+      setOtpError("");
+      setOtpNotice(null);
+    } catch (error) {
+      Alert.alert("Email verification", error?.message || "Unable to send a code by email.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleOtpChange = (text) => {
     setOtpError("");
     const numericValue = text.replace(/[^0-9]/g, '');
@@ -281,7 +301,9 @@ export default function VerificationScreen({ navigation }) {
     try {
       const cleanPhone = `0${normalizeOtpLocalPhoneInput(phoneNumber)}`;
       
-      const response = await ApiService.verifyOtp(cleanPhone, otpCode, tempToken);
+      const response = emailDestination
+        ? await ApiService.verifySignInEmailOtp(otpCode, tempToken)
+        : await ApiService.verifyOtp(cleanPhone, otpCode, tempToken);
       
       if (response.success) {
         setOtpVerified(true);
@@ -304,7 +326,8 @@ export default function VerificationScreen({ navigation }) {
       setOtpCode("");
       setOtpError("");
       setOtpNotice(null);
-      requestOtp();
+      if (emailDestination) requestEmailOtp();
+      else requestOtp();
     }
   };
 
@@ -389,6 +412,7 @@ export default function VerificationScreen({ navigation }) {
   };
 
   const handleChangeMethod = () => {
+    setEmailDestination("");
     setShowPhoneInput(true);
     setOtpSent(false);
     setOtpCode("");
@@ -599,7 +623,7 @@ export default function VerificationScreen({ navigation }) {
                   >
                     <Text style={verificationStyles.panelMetaLabel}>Method</Text>
                     <Text style={verificationStyles.panelMetaValue}>
-                      {otpSent ? "Text Message" : "Phone Verification"}
+                      {emailDestination ? "Email Verification" : otpSent ? "Text Message" : "Phone Verification"}
                     </Text>
                   </View>
                 </View>
@@ -685,6 +709,13 @@ export default function VerificationScreen({ navigation }) {
                             </>
                           )}
                         </TouchableOpacity>
+                        <TouchableOpacity
+                          style={verificationStyles.changeMethodButton}
+                          onPress={requestEmailOtp}
+                          disabled={isLoading || !tempToken}
+                        >
+                          <Text style={verificationStyles.changeMethodText}>Send code to my email</Text>
+                        </TouchableOpacity>
                       </View>
                     ) : (
                       <View style={verificationStyles.otpCard}>
@@ -700,7 +731,7 @@ export default function VerificationScreen({ navigation }) {
                             We sent a 6-digit verification code to
                           </Text>
                           <Text style={verificationStyles.phoneNumberDisplay}>
-                            {formatPhoneDisplay(phoneNumber)}
+                            {emailDestination || formatPhoneDisplay(phoneNumber)}
                           </Text>
                         </View>
 
@@ -823,14 +854,24 @@ export default function VerificationScreen({ navigation }) {
                           ]}>Resend Code</Text>
                         </TouchableOpacity>
 
+                        {!emailDestination && (
+                          <TouchableOpacity
+                            style={verificationStyles.changeMethodButton}
+                            onPress={requestEmailOtp}
+                            disabled={isLoading || !tempToken}
+                          >
+                            <Text style={verificationStyles.changeMethodText}>Send code to my email</Text>
+                          </TouchableOpacity>
+                        )}
                         <TouchableOpacity
                           style={verificationStyles.changeMethodButton}
+                          disabled={isLoading}
                           onPress={handleChangeMethod}
                           activeOpacity={0.7}
                         >
                           <Ionicons name="arrow-back-outline" size={14} color="#6B7280" />
                           <Text style={verificationStyles.changeMethodText}>
-                            Use a different phone number
+                            {emailDestination ? "Use SMS instead" : "Use a different phone number"}
                           </Text>
                         </TouchableOpacity>
                       </View>

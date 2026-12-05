@@ -8934,6 +8934,70 @@ app.post("/api/admin/notifications", authMiddleware, async (req, res) => {
 
 // ============ OTP ROUTES ============
 
+// Email codes verify account access without marking a phone number as verified.
+const getEmailSignInOtpKey = (req) =>
+  "sign-in-email:" + crypto.createHash("sha256").update(req.token).digest("hex");
+
+app.post("/api/auth/request-sign-in-email-otp", authMiddleware, async (req, res) => {
+  const { user } = req;
+  if (!user.email || user.isVerified !== true || user.status !== "active" || user.isActive === false) {
+    return res.status(403).json({ success: false, message: "A verified email on an active account is required." });
+  }
+
+  const limit = phoneOtpRequestLimiter.hit({ req, identifier: "email:" + user._id });
+  if (!limit.allowed) {
+    return applyRateLimit(res, limit, "Too many code requests. Please wait and try again.");
+  }
+
+  const key = getEmailSignInOtpKey(req);
+  const previous = otpStore.get(key);
+  if (previous?.sending || (previous && Date.now() - previous.createdAt < 60000)) {
+    return res.status(429).json({ success: false, message: "Wait one minute before requesting another code." });
+  }
+
+  const code = crypto.randomInt(100000, 1000000).toString();
+  const challenge = { code, email: user.email, createdAt: Date.now(), attempts: 0, sending: true };
+  otpStore.set(key, challenge);
+  const delivery = await sendEmail(user.email, "Your Sapphire SafePass sign-in code",
+    `Your SafePass sign-in code is ${code}. It expires in 5 minutes.`);
+  if (!delivery.delivered) {
+    otpStore.delete(key);
+    return res.status(502).json({ success: false, message: "Email delivery failed. Try again or use SMS." });
+  }
+
+  challenge.sending = false;
+  challenge.expiresAt = Date.now() + 300000;
+  setTimeout(() => {
+    if (otpStore.get(key) === challenge) otpStore.delete(key);
+  }, 300000).unref();
+  const [name, domain] = user.email.split("@");
+  return res.json({ success: true, destination: `${name[0]}***@${domain}` });
+});
+
+app.post("/api/auth/verify-sign-in-email-otp", authMiddleware, (req, res) => {
+  const limit = phoneOtpVerifyLimiter.hit({ req, identifier: "email:" + req.user._id });
+  if (!limit.allowed) {
+    return applyRateLimit(res, limit, "Too many attempts. Please wait and try again.");
+  }
+
+  const key = getEmailSignInOtpKey(req);
+  const challenge = otpStore.get(key);
+  if (!challenge || challenge.sending || challenge.expiresAt <= Date.now() ||
+      req.user.email !== challenge.email || req.user.isVerified !== true ||
+      req.user.status !== "active" || req.user.isActive === false) {
+    return res.status(400).json({ success: false, message: "Request a new email code." });
+  }
+  const code = String(req.body?.otpCode || "");
+  if (!/^\d{6}$/.test(code) || !crypto.timingSafeEqual(Buffer.from(code), Buffer.from(challenge.code))) {
+    challenge.attempts += 1;
+    if (challenge.attempts >= 5) otpStore.delete(key);
+    return res.status(400).json({ success: false, message: "Invalid code. Request a new code after five attempts." });
+  }
+
+  otpStore.delete(key);
+  return res.json({ success: true, verified: true });
+});
+
 // Request OTP
 app.post("/api/auth/request-otp", async (req, res) => {
 

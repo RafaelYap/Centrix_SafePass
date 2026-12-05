@@ -868,6 +868,22 @@ async verifyCredentials(email, password) {
   }
 }
 
+  async requestSignInEmailOtp(tempToken) {
+    return this.fetch("/auth/request-sign-in-email-otp", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${tempToken}` },
+      body: {},
+    });
+  }
+
+  async verifySignInEmailOtp(otpCode, tempToken) {
+    return this.fetch("/auth/verify-sign-in-email-otp", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${tempToken}` },
+      body: { otpCode },
+    });
+  }
+
   async requestOtp(phoneNumber, method = 'sms') {
     try {
       const response = await this.fetch("/auth/request-otp", {

@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  KeyboardAvoidingView,
   Image,
   Platform,
   StatusBar,
@@ -604,6 +605,9 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
   const [showEditAppointmentTimePicker, setShowEditAppointmentTimePicker] = useState(false);
   const [showCancelAppointmentModal, setShowCancelAppointmentModal] = useState(false);
   const [showProfileEditModal, setShowProfileEditModal] = useState(false);
+  const [profileEditError, setProfileEditError] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const profileSavingRef = useRef(false);
   const [profileEditForm, setProfileEditForm] = useState({
     firstName: '',
     lastName: '',
@@ -4711,6 +4715,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
 
 
   const handleEditProfilePress = () => {
+    setProfileEditError("");
     const fullNameParts = String(visitor?.fullName || displayName || "").trim().split(/\s+/).filter(Boolean);
     setProfileEditForm({
       firstName: currentUser?.firstName || visitor?.firstName || fullNameParts[0] || "",
@@ -4723,74 +4728,57 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
   };
 
   const handleProfileEditCancel = () => {
-    setShowProfileEditModal(false);
-    // Reset form to current visitor data
-    if (visitor) {
-      setProfileEditForm({
-        firstName: visitor.firstName || '',
-        lastName: visitor.lastName || '',
-        email: visitor.email || '',
-        phoneNumber: visitor.phoneNumber || '',
-        emergencyContact: visitor.emergencyContact || ''
-      });
-    }
+    if (!profileSavingRef.current) setShowProfileEditModal(false);
   };
 
   const handleProfileEditSave = async () => {
-    // Basic validation
-    if (!profileEditForm.firstName.trim() || !profileEditForm.lastName.trim()) {
-      showVisitorAlert("Validation Error", "First name and last name are required");
+    if (profileSavingRef.current) return;
+
+    const updates = {
+      firstName: profileEditForm.firstName.trim(),
+      lastName: profileEditForm.lastName.trim(),
+      email: profileEditForm.email.trim().toLowerCase(),
+      phone: profileEditForm.phoneNumber.trim(),
+      emergencyContact: profileEditForm.emergencyContact.trim(),
+    };
+    if (!updates.firstName || !updates.lastName) {
+      setProfileEditError("First name and last name are required.");
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(updates.email)) {
+      setProfileEditError("Please enter a valid email address.");
       return;
     }
 
-    if (!profileEditForm.email.trim() || !/\S+@\S+\.\S+/.test(profileEditForm.email)) {
-      showVisitorAlert("Validation Error", "Please enter a valid email address");
-      return;
-    }
-
+    profileSavingRef.current = true;
+    setProfileSaving(true);
+    setProfileEditError("");
     try {
-      const response = await ApiService.updateProfile({
-        firstName: profileEditForm.firstName.trim(),
-        lastName: profileEditForm.lastName.trim(),
-        email: profileEditForm.email.trim().toLowerCase(),
-        phone: profileEditForm.phoneNumber.trim(),
-        emergencyContact: profileEditForm.emergencyContact.trim()
-      });
-
-      if (response.success) {
-        // Update local state
-        setVisitor(prev => ({
-          ...prev,
-          firstName: profileEditForm.firstName.trim(),
-          lastName: profileEditForm.lastName.trim(),
-          fullName: `${profileEditForm.firstName.trim()} ${profileEditForm.lastName.trim()}`,
-          email: profileEditForm.email.trim().toLowerCase(),
-          phoneNumber: profileEditForm.phoneNumber.trim(),
-          emergencyContact: profileEditForm.emergencyContact.trim()
-        }));
-
-        const updatedUser = response.user || {
-          ...(currentUser || {}),
-          firstName: profileEditForm.firstName.trim(),
-          lastName: profileEditForm.lastName.trim(),
-          email: profileEditForm.email.trim().toLowerCase(),
-          phone: profileEditForm.phoneNumber.trim(),
-          emergencyContact: profileEditForm.emergencyContact.trim()
-        };
-        setCurrentUser(updatedUser);
-        await Storage.setItem("currentUser", JSON.stringify(updatedUser));
-
-        setShowProfileEditModal(false);
-        showVisitorAlert("Profile Updated", "Your profile has been updated successfully.");
-
-        // Refresh visitor data to ensure consistency
-        await loadVisitorData();
-      } else {
-        showVisitorAlert("Update Failed", response.message || "Failed to update profile");
+      const response = await ApiService.updateProfile(updates);
+      if (!response.success || !response.user) {
+        setProfileEditError(response.message || "Failed to update profile.");
+        return;
       }
+
+      const updatedUser = response.user;
+      setVisitor((previous) => previous && ({
+        ...previous,
+        fullName: `${updatedUser.firstName} ${updatedUser.lastName}`,
+        firstName: updatedUser.firstName,
+        lastName: updatedUser.lastName,
+        email: updatedUser.email,
+        phoneNumber: updatedUser.phone,
+        emergencyContact: updatedUser.emergencyContact,
+      }));
+      setCurrentUser(updatedUser);
+      setShowProfileEditModal(false);
+      showVisitorAlert("Profile Updated", "Your profile has been updated successfully.");
+      void loadVisitorData({ silent: true, force: true });
     } catch (error) {
-      console.error("Profile edit error:", error);
-      showVisitorAlert("Update Failed", error.message || "An unexpected error occurred");
+      setProfileEditError(error?.data?.message || error?.message || "Failed to update profile.");
+    } finally {
+      profileSavingRef.current = false;
+      setProfileSaving(false);
     }
   };
 
@@ -4801,7 +4789,10 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       onRequestClose={handleProfileEditCancel}
       animationType="fade"
     >
-      <View style={visitorDashboardStyles.modalOverlay}>
+      <KeyboardAvoidingView
+        style={visitorDashboardStyles.modalOverlay}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         <View style={[
           visitorDashboardStyles.modalContainer,
           isVisitorDarkMode && visitorDashboardStyles.darkModalContainer
@@ -4821,16 +4812,21 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
             <TouchableOpacity
               style={visitorDashboardStyles.modalCloseButton}
               onPress={handleProfileEditCancel}
+              disabled={profileSaving}
             >
               <Ionicons name="close-outline" size={20} color={isVisitorDarkMode ? "#FFFFFF" : "#6B7280"} />
             </TouchableOpacity>
           </View>
 
-          <View style={visitorDashboardStyles.modalContent}>
+          <ScrollView
+            contentContainerStyle={visitorDashboardStyles.modalContent}
+            keyboardShouldPersistTaps="handled"
+          >
             <View style={visitorDashboardStyles.modalFormGroup}>
               <Text style={visitorDashboardStyles.modalFormLabel}>First Name</Text>
               <TextInput
                 style={visitorDashboardStyles.modalFormInput}
+                editable={!profileSaving}
                 value={profileEditForm.firstName}
                 onChangeText={(text) => setProfileEditForm(prev => ({ ...prev, firstName: text }))}
                 placeholder="Enter your first name"
@@ -4842,6 +4838,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
               <Text style={visitorDashboardStyles.modalFormLabel}>Last Name</Text>
               <TextInput
                 style={visitorDashboardStyles.modalFormInput}
+                editable={!profileSaving}
                 value={profileEditForm.lastName}
                 onChangeText={(text) => setProfileEditForm(prev => ({ ...prev, lastName: text }))}
                 placeholder="Enter your last name"
@@ -4853,6 +4850,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
               <Text style={visitorDashboardStyles.modalFormLabel}>Email</Text>
               <TextInput
                 style={visitorDashboardStyles.modalFormInput}
+                editable={!profileSaving}
                 value={profileEditForm.email}
                 onChangeText={(text) => setProfileEditForm(prev => ({ ...prev, email: text }))}
                 placeholder="Enter your email address"
@@ -4865,6 +4863,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
               <Text style={visitorDashboardStyles.modalFormLabel}>Phone Number</Text>
               <TextInput
                 style={visitorDashboardStyles.modalFormInput}
+                editable={!profileSaving}
                 value={profileEditForm.phoneNumber}
                 onChangeText={(text) => setProfileEditForm(prev => ({ ...prev, phoneNumber: text }))}
                 placeholder="Enter your phone number"
@@ -4876,12 +4875,18 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
               <Text style={visitorDashboardStyles.modalFormLabel}>Emergency Contact</Text>
               <TextInput
                 style={visitorDashboardStyles.modalFormInput}
+                editable={!profileSaving}
                 value={profileEditForm.emergencyContact}
                 onChangeText={(text) => setProfileEditForm(prev => ({ ...prev, emergencyContact: text }))}
                 placeholder="Enter emergency contact name"
               />
             </View>
 
+            {profileEditError ? (
+              <Text accessibilityRole="alert" style={{ color: isVisitorDarkMode ? "#FCA5A5" : "#B91C1C" }}>
+                {profileEditError}
+              </Text>
+            ) : null}
             <View style={visitorDashboardStyles.modalActions}>
               <TouchableOpacity
                 style={[
@@ -4889,6 +4894,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
                   isVisitorDarkMode && visitorDashboardStyles.darkModalButtonSecondary
                 ]}
                 onPress={handleProfileEditCancel}
+                disabled={profileSaving}
               >
                 <Text style={[
                   visitorDashboardStyles.modalButtonText,
@@ -4904,19 +4910,20 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
                   isVisitorDarkMode && visitorDashboardStyles.darkModalButtonPrimary
                 ]}
                 onPress={handleProfileEditSave}
+                disabled={profileSaving}
                 activeOpacity={0.9}
               >
                 <Text style={[
                   visitorDashboardStyles.modalButtonText,
                   isVisitorDarkMode && visitorDashboardStyles.darkModalButtonText
                 ]}>
-                  Save Changes
+                  {profileSaving ? "Saving…" : "Save Changes"}
                 </Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 

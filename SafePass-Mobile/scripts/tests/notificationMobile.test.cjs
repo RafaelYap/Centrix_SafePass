@@ -151,15 +151,18 @@ test('visitor Edit Profile opens with account details when no visitor record exi
   assert.ok(handlerSource);
   let form;
   let opened = false;
+  let profileError = "Previous save failed";
   const context = {
     visitor: null,
     currentUser: { firstName: 'Ana', lastName: 'Santos', email: 'ana@example.com', phone: '09171234567' },
     displayName: 'Ana Santos',
     setProfileEditForm: value => { form = value; },
+    setProfileEditError: value => { profileError = value; },
     setShowProfileEditModal: value => { opened = value; },
   };
   vm.runInNewContext(`(${handlerSource})()`, context);
   assert.equal(opened, true);
+  assert.equal(profileError, "");
   assert.equal(form.firstName, 'Ana');
   assert.equal(form.lastName, 'Santos');
   assert.equal(form.email, 'ana@example.com');

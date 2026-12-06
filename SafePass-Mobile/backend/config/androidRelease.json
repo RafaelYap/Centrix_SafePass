@@ -1,11 +1,11 @@
 {
-  "latestVersion": "1.03",
-  "buildNumber": 103,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.03/CentrixMobile.apk",
+  "latestVersion": "1.04",
+  "buildNumber": 106,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.04/CentrixMobile.apk",
   "releaseNotes": [
-    "Visitor ID Analyzer photo preview and ID type detection",
-    "Improved appointment scheduling and notifications"
+    "Fixed mobile Visitor Edit Profile, including form scrolling and in-dialog validation.",
+    "Added an email sign-in code option for eligible accounts."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-09-12T14:00:30.694Z"
+  "publishedAt": "2026-12-06T09:18:52Z"
 }

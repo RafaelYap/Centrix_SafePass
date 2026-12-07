@@ -99,6 +99,12 @@
         "buildType": "app-bundle",
         "gradleCommand": ":app:bundleFullRelease"
       }
+    },
+    "full-apk-compatible": {
+      "extends": "full-apk",
+      "android": {
+        "withoutCredentials": true
+      }
     }
   },
   "submit": {

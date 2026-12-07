@@ -420,6 +420,8 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const [expandedModule, setExpandedModule] = useState('home');
   const [selectedSubmodule, setSelectedSubmodule] = useState('home-main');
   const [visitorFilter, setVisitorFilter] = useState('all');
+  const [showFullArrivalQueue, setShowFullArrivalQueue] = useState(false);
+  const [showAllScheduledVisitors, setShowAllScheduledVisitors] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [visitorNfcSearch, setVisitorNfcSearch] = useState('');
   const [selectedVisitorNfcId, setSelectedVisitorNfcId] = useState('');
@@ -873,51 +875,6 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     return Math.max(0, COMPLETED_VISITOR_HISTORY_DAYS - elapsedDays);
   };
 
-  const getVisitorDuplicateDayKey = (value) => {
-    const date = value ? new Date(value) : null;
-    if (!date || Number.isNaN(date.getTime())) return "";
-    return localDateKey(date);
-  };
-
-  const normalizeDuplicateText = (value = "") =>
-    String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
-
-  const getApprovedDuplicateKey = (visitor = {}) => {
-    const email = normalizeDuplicateText(visitor.email);
-    const purpose = normalizeDuplicateText(
-      visitor.purposeOfVisit || visitor.customPurposeOfVisit || visitor.purposeCategory,
-    );
-    const day = getVisitorDuplicateDayKey(visitor.visitDate);
-    if (!email || !purpose || !day) return "";
-    return `${email}|${purpose}|${day}`;
-  };
-
-  const dedupeApprovedVisitors = (items = []) => {
-    const visitorMap = new Map();
-    const passthrough = [];
-
-    items.forEach((visitor) => {
-      const key = getApprovedDuplicateKey(visitor);
-      if (!key) {
-        passthrough.push(visitor);
-        return;
-      }
-
-      const existing = visitorMap.get(key);
-      const visitorTime = new Date(
-        visitor.updatedAt || visitor.staffActionAt || visitor.approvedAt || visitor.registeredAt || 0,
-      ).getTime();
-      const existingTime = new Date(
-        existing?.updatedAt || existing?.staffActionAt || existing?.approvedAt || existing?.registeredAt || 0,
-      ).getTime();
-      if (!existing || visitorTime > existingTime) {
-        visitorMap.set(key, visitor);
-      }
-    });
-
-    return [...passthrough, ...visitorMap.values()];
-  };
-
   const deriveVisitorCollections = (all = []) => {
     const active = all.filter((visitor) => visitor.status === 'checked_in');
     const pending = all.filter(
@@ -925,19 +882,14 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         visitor.appointmentStatus === 'pending' ||
         (!visitor.appointmentStatus && visitor.approvalStatus === 'pending'),
     );
-    const approved = dedupeApprovedVisitors(all.filter(
-      (visitor) =>
-        isCheckInAllowedNow(visitor) &&
-        visitor.status !== 'checked_in' &&
-        visitor.status !== 'checked_out',
-    ));
-    const notReady = dedupeApprovedVisitors(all.filter(
-      (visitor) =>
-        hasApprovedVisitWindow(visitor) &&
-        !isCheckInAllowedNow(visitor) &&
-        visitor.status !== 'checked_in' &&
-        visitor.status !== 'checked_out',
-    ));
+    const awaitingArrival = all.filter(isAwaitingApprovedArrival);
+    const approved = awaitingArrival.filter(isCheckInAllowedNow);
+    const notReady = awaitingArrival.filter((visitor) => !isCheckInAllowedNow(visitor));
+    const closedApproved = all.filter((visitor) =>
+      hasApprovedVisitWindow(visitor) &&
+      !isAwaitingApprovedArrival(visitor) &&
+      !["checked_in", "checked_out"].includes(visitor.status),
+    );
     const completed = all.filter(
       (visitor) =>
         visitor.status === 'checked_out' &&
@@ -951,7 +903,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         ["rescheduled", "cancelled"].includes(appointmentStatus)
       );
     });
-    const allVisible = [...active, ...approved, ...notReady, ...completed, ...securityStatusUpdates]
+    const allVisible = [...active, ...approved, ...notReady, ...completed, ...securityStatusUpdates, ...closedApproved]
       .filter((visitor, index, items) =>
         index === items.findIndex((item) => String(item?._id) === String(visitor?._id)),
       )
@@ -1489,6 +1441,11 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
           visitor?.status,
           visitor?.approvalStatus,
           visitor?.appointmentStatus,
+          visitor?.requestCategory,
+          visitor?.visitDate,
+          visitor?.visitTime,
+          visitor?.visitExpiredAt,
+          visitor?.noShowMarkedAt,
           visitor?.checkedInAt,
           visitor?.checkedOutAt,
           visitor?.updatedAt,
@@ -1606,7 +1563,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         accessLogsRes.status === "fulfilled" && Array.isArray(accessLogsRes.value)
           ? accessLogsRes.value
           : [];
-      const nextSignature = `${buildOperationalDataSignature(allVisitors)}::${realAccessLogs
+      const nextSignature = `${localDateKey(new Date())}::${buildOperationalDataSignature(allVisitors)}::${realAccessLogs
         .map((log) => [log?._id, log?.timestamp, log?.activityType, log?.status].join(":"))
         .join("|")}`;
 
@@ -2235,10 +2192,16 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     });
 
     const unsubscribeNavigationFocus = navigation?.addListener?.("focus", smartRefreshSecurityData);
+    const approvalRefreshInterval = user ? setInterval(() => {
+      if (AppState.currentState === "active" && navigation?.isFocused?.()) {
+        void smartRefreshSecurityData();
+      }
+    }, SECURITY_OPERATIONAL_REFRESH_INTERVAL_MS) : null;
 
     if (Platform.OS === "web" && typeof window !== "undefined") {
       window.addEventListener("focus", smartRefreshSecurityData);
       return () => {
+        clearInterval(approvalRefreshInterval);
         appStateSubscription?.remove?.();
         unsubscribeNavigationFocus?.();
         window.removeEventListener("focus", smartRefreshSecurityData);
@@ -2246,6 +2209,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     }
 
     return () => {
+      clearInterval(approvalRefreshInterval);
       appStateSubscription?.remove?.();
       unsubscribeNavigationFocus?.();
     };
@@ -2473,14 +2437,19 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     ["Location", getVisitorNfcLocationLabel(visitor)],
   ];
 
-  const isCheckInAllowedNow = (visitor) => {
+  const isAwaitingApprovedArrival = (visitor) => {
     if (!hasApprovedVisitWindow(visitor)) return false;
-    const visitStatus = String(visitor?.status || "").toLowerCase();
-    if (["checked_in", "checked_out", "expired", "cancelled", "rejected", "no_show"].includes(visitStatus)) {
-      return false;
-    }
-    if (visitor?.visitExpiredAt || visitor?.noShowMarkedAt) return false;
+    const visitStatus = String(visitor.status || "").toLowerCase();
+    const appointmentStatus = String(visitor.appointmentStatus || "").toLowerCase();
+    const closedStatuses = ["checked_in", "checked_out", "completed", "expired", "cancelled", "rejected", "no_show", "rescheduled"];
+    return !closedStatuses.includes(visitStatus) &&
+      !closedStatuses.includes(appointmentStatus) &&
+      !visitor.visitExpiredAt &&
+      !visitor.noShowMarkedAt;
+  };
 
+  const isCheckInAllowedNow = (visitor) => {
+    if (!isAwaitingApprovedArrival(visitor)) return false;
     const relation = getVisitDayRelation(visitor);
     return relation === "today" || relation === "unknown";
   };
@@ -2888,7 +2857,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         list = visitors.pending;
         break;
       case 'approved':
-        list = visitors.approved;
+        list = [...visitors.approved, ...visitors.notReady];
         break;
       case 'completed':
         list = visitors.completed;
@@ -4465,7 +4434,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
               options: [
                 { value: "all", label: `All (${visitors.all.length})` },
                 { value: "active", label: `Active (${visitors.active.length})` },
-                { value: "approved", label: `Approved (${visitors.approved.length})` },
+                { value: "approved", label: `Approved (${visitors.approved.length + visitors.notReady.length})` },
                 { value: "completed", label: `Completed (${visitors.completed.length})` },
               ],
               onSelect: setVisitorFilter,
@@ -6016,7 +5985,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       <View style={securityMobileStyles.headerStats}>
         {[
           ["Inside", visitorStats.activeNow || 0],
-          ["Expected", visitors.approved?.length || 0],
+          ["Expected", visitors.approved.length + visitors.notReady.length],
           ["Alerts", alerts.length || 0],
         ].map(([label, value]) => (
           <View key={label} style={securityMobileStyles.headerStatItem}>
@@ -6265,17 +6234,22 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         <Text style={securityMobileStyles.sectionCount}>{mobileNeedsAttentionVisitors.length}</Text>
       </View>
       {mobileNeedsAttentionVisitors.length ? (
-        mobileNeedsAttentionVisitors.slice(0, 5).map((visitor) => renderMobileVisitorCard(visitor, true))
+        (showFullArrivalQueue ? mobileNeedsAttentionVisitors : mobileNeedsAttentionVisitors.slice(0, 5)).map((visitor) => renderMobileVisitorCard(visitor, true))
       ) : (
         <MobileEmptyState dark={mobileDarkModeEnabled} icon="person-add-outline" title="No incoming visitors" message="Approved arrivals and active visits will appear here." />
+      )}
+      {mobileNeedsAttentionVisitors.length > 5 && (
+        <TouchableOpacity style={securityMobileStyles.viewAllButton} onPress={() => setShowFullArrivalQueue((shown) => !shown)}>
+          <Text style={securityMobileStyles.viewAllButtonText}>{showFullArrivalQueue ? "Show fewer arrivals" : "Show all arrivals"}</Text>
+        </TouchableOpacity>
       )}
       {mobileNotReadyVisitors.length ? (
         <View style={securityMobileStyles.notReadySection}>
           <View style={securityMobileStyles.sectionHeader}>
-            <Text style={securityMobileStyles.sectionTitle}>Not Ready</Text>
+            <Text style={securityMobileStyles.sectionTitle}>Approved · Not Ready</Text>
             <Text style={securityMobileStyles.sectionCount}>{mobileNotReadyVisitors.length}</Text>
           </View>
-          {mobileNotReadyVisitors.slice(0, 3).map((visitor) => (
+          {(showAllScheduledVisitors ? mobileNotReadyVisitors : mobileNotReadyVisitors.slice(0, 3)).map((visitor) => (
             <TouchableOpacity
               key={visitor._id}
               style={securityMobileStyles.notReadyCard}
@@ -6295,6 +6269,11 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
               <Ionicons name="chevron-forward-outline" size={17} color="#94A3B8" />
             </TouchableOpacity>
           ))}
+          {mobileNotReadyVisitors.length > 3 && (
+            <TouchableOpacity style={securityMobileStyles.viewAllButton} onPress={() => setShowAllScheduledVisitors((shown) => !shown)}>
+              <Text style={securityMobileStyles.viewAllButtonText}>{showAllScheduledVisitors ? "Show fewer approved visits" : "Show all approved visits"}</Text>
+            </TouchableOpacity>
+          )}
         </View>
       ) : null}
       <TouchableOpacity style={securityMobileStyles.viewAllButton} onPress={() => setSecurityMobileTab("map")}>

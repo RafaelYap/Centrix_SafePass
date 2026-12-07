@@ -2870,23 +2870,28 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
     );
   };
 
-  const isAppointmentManageable = (record = visitor) => {
-    const appointmentStatus = String(record?.appointmentStatus || "").toLowerCase();
+  const isActiveStaffAppointment = (record) => {
     const visitStatus = String(record?.status || "").toLowerCase();
-    if (record?.requestCategory !== "appointment" || record?.approvalFlow !== "staff") return false;
-    if (["rejected", "cancelled", "completed"].includes(appointmentStatus)) return false;
-    if (["checked_in", "checked_out", "expired", "no_show", "rejected", "cancelled"].includes(visitStatus)) return false;
-    if (record?.checkedOutAt || record?.visitExpiredAt || record?.noShowMarkedAt) return false;
-    if (record?.appointmentCompletedAt) return false;
+    return record?.requestCategory === "appointment" &&
+      record?.approvalFlow === "staff" &&
+      !["checked_in", "checked_out", "expired", "no_show", "rejected", "cancelled"].includes(visitStatus) &&
+      !record.checkedOutAt && !record.visitExpiredAt && !record.noShowMarkedAt &&
+      !record.appointmentCompletedAt && !record.appointmentCancelledAt;
+  };
+
+  const isAppointmentManageable = (record = visitor) => {
+    if (!isActiveStaffAppointment(record)) return false;
     if (currentAppointmentRecord?._id && record?._id && String(record._id) !== String(currentAppointmentRecord._id)) {
       return false;
     }
-    return ["pending", "approved", "adjusted", "adjustment_pending", "rescheduled"].includes(appointmentStatus);
+    return ["pending", "approved", "adjusted", "adjustment_pending", "rescheduled"].includes(
+      String(record.appointmentStatus || "").toLowerCase(),
+    );
   };
 
-  const isStaffAdjustmentPending = (record = visitor) =>
-    record?.approvalFlow === "staff" &&
-    String(record?.appointmentStatus || "").toLowerCase() === "adjustment_pending";
+  const isStaffAdjustmentPending = (record) =>
+    isActiveStaffAppointment(record) &&
+    String(record.appointmentStatus || "").toLowerCase() === "adjustment_pending";
 
   const getAppointmentManageDisabledReason = (record = visitor) => {
     const appointmentStatus = String(record?.appointmentStatus || "").toLowerCase();
@@ -4082,7 +4087,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
           : String(record?.appointmentStatus || "").toLowerCase() === "rescheduled"
             ? "Your reschedule request was sent to staff. Wait for their confirmation before visiting."
             : String(record?.appointmentStatus || "").toLowerCase() === "adjustment_pending"
-              ? "Staff proposed this schedule. Confirm it if you are available, or choose another date and time."
+              ? "Staff proposed this schedule. Confirm it if the new date and time work for you."
               : ["approved", "adjusted"].includes(String(record?.appointmentStatus || "").toLowerCase())
                 ? "You are approved. Bring your NFC card or assigned UID and proceed to security at your scheduled time."
                 : String(record?.appointmentStatus || "").toLowerCase() === "cancelled"
@@ -4170,9 +4175,13 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
     : currentAppointmentRecord
       ? buildAppointmentEntry(currentAppointmentRecord)
       : null;
+  const pendingStaffProposal = uniqueAppointmentRecords.find((record) => isStaffAdjustmentPending(record));
+  const appointmentOverviewEntry = pendingStaffProposal
+    ? buildAppointmentEntry(pendingStaffProposal)
+    : currentAppointmentEntry;
   const currentAppointmentKey = currentAppointmentRecord ? getAppointmentRecordKey(currentAppointmentRecord) : "";
   const appointmentHistoryEntries = uniqueAppointmentRecords
-    .filter((record) => record !== currentAppointmentRecord && getAppointmentRecordKey(record) !== currentAppointmentKey)
+    .filter((record) => appointmentFeedback || getAppointmentRecordKey(record) !== currentAppointmentKey)
     .map((record, index) => buildAppointmentEntry(record, index));
   const appointmentDisplayEntries = [
     currentAppointmentEntry,
@@ -5324,7 +5333,10 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
 
     setIsUpdatingAppointment(true);
     try {
-      const response = await ApiService.acceptVisitorAppointmentAdjustment(record._id);
+      const response = await ApiService.acceptVisitorAppointmentAdjustment(record._id, {
+        visitDate: record.visitDate,
+        visitTime: record.visitTime,
+      });
       if (response?.success) {
         showVisitorPushNotice({
           title: "Appointment Confirmed",
@@ -5341,6 +5353,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
     } catch (error) {
       console.error("Accept staff adjustment error:", error);
       showVisitorAlert("Confirm Failed", error?.message || "Failed to confirm the proposed appointment.");
+      await loadVisitorData();
     } finally {
       setIsUpdatingAppointment(false);
     }
@@ -6432,48 +6445,38 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
             style={[
               visitorDashboardStyles.appointmentManageButton,
               isVisitorDarkMode && visitorDashboardStyles.darkReadablePill,
-              !canManage && visitorDashboardStyles.appointmentManageButtonDisabled,
-              isVisitorDarkMode && !canManage && visitorDashboardStyles.darkDisabledPill,
             ]}
             activeOpacity={0.86}
-            disabled={!canManage || isUpdatingAppointment}
+            disabled={isUpdatingAppointment}
             onPress={() => confirmStaffAdjustmentAcceptance(record)}
           >
-            <Ionicons name="checkmark-circle-outline" size={15} color={canManage ? "#059669" : isVisitorDarkMode ? "#CBD5E1" : "#94A3B8"} />
-            <Text
-              style={[
-                visitorDashboardStyles.appointmentManageButtonText,
-                !canManage && visitorDashboardStyles.appointmentManageButtonTextDisabled,
-                isVisitorDarkMode && !canManage && visitorDashboardStyles.darkDisabledText,
-              ]}
-            >
+            <Ionicons name="checkmark-circle-outline" size={15} color="#059669" />
+            <Text style={visitorDashboardStyles.appointmentManageButtonText}>
               Works For Me
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              visitorDashboardStyles.appointmentManageButton,
-              visitorDashboardStyles.appointmentManageDangerButton,
-              isVisitorDarkMode && visitorDashboardStyles.darkReadablePill,
-              !canManage && visitorDashboardStyles.appointmentManageButtonDisabled,
-              isVisitorDarkMode && !canManage && visitorDashboardStyles.darkDisabledPill,
-            ]}
-            activeOpacity={0.86}
-            disabled={!canManage || isUpdatingAppointment}
-            onPress={() => openEditAppointmentModal(record)}
-          >
-            <Ionicons name="close-circle-outline" size={15} color={canManage ? "#DC2626" : isVisitorDarkMode ? "#CBD5E1" : "#94A3B8"} />
-            <Text
+          {canManage && (
+            <TouchableOpacity
               style={[
-                visitorDashboardStyles.appointmentManageButtonText,
-                visitorDashboardStyles.appointmentManageDangerText,
-                !canManage && visitorDashboardStyles.appointmentManageButtonTextDisabled,
-                isVisitorDarkMode && !canManage && visitorDashboardStyles.darkDisabledText,
+                visitorDashboardStyles.appointmentManageButton,
+                visitorDashboardStyles.appointmentManageDangerButton,
+                isVisitorDarkMode && visitorDashboardStyles.darkReadablePill,
               ]}
+              activeOpacity={0.86}
+              disabled={isUpdatingAppointment}
+              onPress={() => openEditAppointmentModal(record)}
             >
-              Choose Another
-            </Text>
-          </TouchableOpacity>
+              <Ionicons name="close-circle-outline" size={15} color="#DC2626" />
+              <Text
+                style={[
+                  visitorDashboardStyles.appointmentManageButtonText,
+                  visitorDashboardStyles.appointmentManageDangerText,
+                ]}
+              >
+                Choose Another
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       );
     }
@@ -6547,7 +6550,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
   };
 
   const renderCurrentAppointmentCard = () => {
-    if (!currentAppointmentEntry) {
+    if (!appointmentOverviewEntry) {
       return (
         <View style={[visitorDashboardStyles.appointmentHistoryEmpty, isVisitorDarkMode && visitorDashboardStyles.darkNestedCard]}>
           <Ionicons name="calendar-clear-outline" size={34} color="#94A3B8" />
@@ -6559,7 +6562,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       );
     }
 
-    const entry = currentAppointmentEntry;
+    const entry = appointmentOverviewEntry;
     return (
       <View style={[visitorDashboardStyles.appointmentHistoryCardItem, isVisitorDarkMode && visitorDashboardStyles.darkNestedCard]}>
         <View style={visitorDashboardStyles.appointmentHistoryCardTop}>
@@ -6615,7 +6618,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
             <Text style={visitorDashboardStyles.visitorFlowPanelEyebrow}>Appointment Module</Text>
             <Text style={[visitorDashboardStyles.visitorFlowPanelTitle, isVisitorDarkMode && visitorDashboardStyles.darkPrimaryText]}>Appointment Records</Text>
             <Text style={[visitorDashboardStyles.visitorFlowPanelSubtitle, isVisitorDarkMode && visitorDashboardStyles.darkMutedText]}>
-              All submitted appointments are grouped by date. Current appointment actions stay in Overview.
+              Appointments are grouped by date. You can confirm a proposed schedule here.
             </Text>
           </View>
           <TouchableOpacity
@@ -6698,6 +6701,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
                         <Text style={[visitorDashboardStyles.appointmentHistoryCardDescription, isVisitorDarkMode && visitorDashboardStyles.darkMutedText]} numberOfLines={3}>
                           {entry.description}
                         </Text>
+                        {isStaffAdjustmentPending(entry.record) && renderAppointmentManageActions(entry.record)}
                       </View>
                     ))}
                   </View>
@@ -6732,11 +6736,14 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
                         <Text style={[visitorDashboardStyles.appointmentHistoryTableText, visitorDashboardStyles.appointmentHistoryTimeCell, isVisitorDarkMode && visitorDashboardStyles.darkMutedText]} numberOfLines={1}>
                           {entry.timeLabel}
                         </Text>
-                        <View style={[visitorDashboardStyles.appointmentHistoryStatusCell, visitorDashboardStyles.appointmentHistoryStatusPillWrap]}>
-                          <View style={[visitorDashboardStyles.appointmentHistoryStatusDot, { backgroundColor: entry.statusColor }]} />
-                          <Text style={[visitorDashboardStyles.appointmentHistoryStatusPillText, { color: entry.statusColor }]} numberOfLines={2}>
-                            {entry.statusLabel}
-                          </Text>
+                        <View style={visitorDashboardStyles.appointmentHistoryStatusCell}>
+                          <View style={visitorDashboardStyles.appointmentHistoryStatusPillWrap}>
+                            <View style={[visitorDashboardStyles.appointmentHistoryStatusDot, { backgroundColor: entry.statusColor }]} />
+                            <Text style={[visitorDashboardStyles.appointmentHistoryStatusPillText, { color: entry.statusColor }]} numberOfLines={2}>
+                              {entry.statusLabel}
+                            </Text>
+                          </View>
+                          {isStaffAdjustmentPending(entry.record) && renderAppointmentManageActions(entry.record)}
                         </View>
                       </View>
                     ))}

@@ -13,6 +13,7 @@ process.env.NODE_ENV = "test";
 process.env.ALLOW_SENSITIVE_DEBUG_LOGS = "false";
 
 mongoose.connect = async () => mongoose.connection;
+const VisitorModel = require("../models/Visitor.js");
 mongoose.connection.readyState = 1;
 
 const state = {
@@ -912,6 +913,80 @@ const persistActiveUser = (id, role, extra = {}) => {
   });
   return jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: "1h" });
 };
+
+test("visitors can confirm a staff proposal even with a later appointment, and all guards can see it", async (t) => {
+  const visitDate = new Date(Date.now() + 7 * 86400000);
+  const visitTime = new Date(visitDate);
+  const proposed = new VisitorModel({
+    fullName: "Test Visitor",
+    email: "proposal@example.com",
+    requestCategory: "appointment",
+    approvalFlow: "staff",
+    appointmentStatus: "pending",
+    visitDate,
+    visitTime,
+  });
+  proposed.adjustAppointment(null, { visitDate, visitTime });
+  const later = new VisitorModel({
+    email: proposed.email,
+    requestCategory: "appointment",
+    appointmentStatus: "pending",
+    visitDate: new Date(visitDate.getTime() + 86400000),
+    visitTime: new Date(visitTime.getTime() + 86400000),
+  });
+  const appointments = [proposed, later];
+  t.mock.method(proposed, "save", async () => proposed);
+  t.mock.method(VisitorMock, "findById", (id) => ({
+    populate() { return this; },
+    then(resolve, reject) {
+      return Promise.resolve(appointments.find((record) => String(record._id) === String(id))).then(resolve, reject);
+    },
+  }));
+  const visitorsQuery = (query) => ({
+    sort() { return this; },
+    limit() { return this; },
+    skip() { return this; },
+    populate() { return this; },
+    lean: async () => appointments.filter((record) => !query.status || record.status === query.status),
+  });
+  VisitorMock.find = visitorsQuery;
+  VisitorMock.countDocuments = async (query) => (await visitorsQuery(query).lean()).length;
+  UserMock.find = () => ({ lean: async () => [], then: (resolve) => resolve([]) });
+  t.after(() => {
+    delete VisitorMock.find;
+    delete VisitorMock.countDocuments;
+    delete UserMock.find;
+  });
+
+  const visitorToken = persistActiveUser("proposal-owner", "visitor", { visitorId: proposed._id });
+  const strangerToken = persistActiveUser("proposal-stranger", "visitor");
+  const guardTokens = [
+    persistActiveUser("proposal-guard", "guard"),
+    persistActiveUser("proposal-security", "security"),
+  ];
+  const authorization = (token) => ({ Authorization: `Bearer ${token}` });
+  const accept = (token, body) => requestJson(`/api/visitors/${proposed._id}/appointment/accept-adjustment`, {
+    method: "PUT",
+    headers: authorization(token),
+    body,
+  });
+  const schedule = { visitDate, visitTime };
+  assert.equal((await accept(strangerToken, schedule)).status, 403);
+  assert.equal((await accept(visitorToken, { ...schedule, visitDate: later.visitDate })).status, 409);
+  assert.equal(proposed.appointmentStatus, "adjustment_pending");
+
+  const result = await accept(visitorToken, schedule);
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal(result.body.visitor.appointmentStatus, "adjusted");
+  assert.equal(result.body.visitor.status, "approved");
+  assert.equal(result.body.visitor.visitDate, visitDate.toISOString());
+  assert.equal(later.appointmentStatus, "pending");
+  for (const token of guardTokens) {
+    const list = await requestJson("/api/visitors?status=approved", { headers: authorization(token) });
+    assert.equal(list.status, 200, JSON.stringify(list.body));
+    assert.ok(list.body.visitors.some((record) => record._id === String(proposed._id)));
+  }
+});
 
 // Audit H2 — the limiter used to key on X-Forwarded-For, so a new fake IP per request
 // gave unlimited password guesses.

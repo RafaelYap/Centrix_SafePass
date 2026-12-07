@@ -82,10 +82,34 @@ test('appointments shortly after midnight are grouped under their own local day'
   });
 });
 
-test('visitor duplicate check compares local days', () => {
+test('security keeps separate approved appointments and excludes closed visits from arrivals', () => {
   inManila((context) => {
     const file = 'screens/SecurityDashboardScreen.jsx';
-    assert.equal(run(file, 'getVisitorDuplicateDayKey', context, '2026-12-01T00:30:00+08:00'), '2026-12-01');
-    assert.equal(run(file, 'getVisitorDuplicateDayKey', context, ''), '');
+    const approved = {
+      _id: 'approved-1', approvalStatus: 'approved', appointmentStatus: 'approved',
+      requestCategory: 'appointment', status: 'approved', email: 'visitor@example.test',
+      purposeOfVisit: 'Campus visit', visitDate: '2026-11-30T09:00:00+08:00',
+    };
+    const future = { ...approved, _id: 'scheduled', appointmentStatus: 'adjusted', visitDate: '2026-12-01T09:00:00+08:00' };
+    const old = { ...approved, _id: 'expired', status: 'expired' };
+    const pending = { ...approved, _id: 'pending', approvalStatus: 'pending', appointmentStatus: 'pending' };
+    const hasApprovedVisitWindow = (visitor) => run(file, 'hasApprovedVisitWindow', context, visitor);
+    const isAwaitingApprovedArrival = (visitor) =>
+      run(file, 'isAwaitingApprovedArrival', { ...context, hasApprovedVisitWindow }, visitor);
+    const isCheckInAllowedNow = (visitor) =>
+      run(file, 'isCheckInAllowedNow', {
+        ...context, isAwaitingApprovedArrival,
+        getVisitDayRelation: () => visitor._id === 'scheduled' ? 'future' : 'today',
+      }, visitor);
+    const result = run(
+      file, 'deriveVisitorCollections',
+      { ...context, hasApprovedVisitWindow, isAwaitingApprovedArrival, isCheckInAllowedNow },
+      [approved, { ...approved, _id: 'approved-2' }, future, old, pending],
+    );
+    assert.equal(result.approved.length, 2);
+    assert.equal(result.notReady.length, 1);
+    assert.equal(result.notReady[0]._id, 'scheduled');
+    assert.equal(result.pending.length, 1);
+    assert.ok(result.all.some((record) => record._id === 'expired'));
   });
 });

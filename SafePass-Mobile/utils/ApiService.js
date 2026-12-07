@@ -1718,10 +1718,11 @@ async verifyCredentials(email, password) {
     }
   }
 
-  async acceptVisitorAppointmentAdjustment(visitorId) {
+  async acceptVisitorAppointmentAdjustment(visitorId, schedule) {
     try {
       const response = await this.fetch(`/visitors/${visitorId}/appointment/accept-adjustment`, {
         method: "PUT",
+        body: schedule,
       });
       return response;
     } catch (error) {

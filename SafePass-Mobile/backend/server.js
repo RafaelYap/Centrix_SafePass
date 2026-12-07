@@ -11281,21 +11281,33 @@ app.put("/api/visitors/:id/appointment/accept-adjustment", authMiddleware, async
 
     await applyAppointmentLifecycleIfNeeded(visitor);
 
-    if (String(visitor.appointmentStatus || "").toLowerCase() !== "adjustment_pending") {
+    if (visitor.requestCategory !== "appointment" || visitor.approvalFlow !== "staff" ||
+        visitor.appointmentStatus !== "adjustment_pending" || visitor.status !== "pending" ||
+        visitor.checkedOutAt || visitor.visitExpiredAt || visitor.noShowMarkedAt ||
+        visitor.appointmentCompletedAt || visitor.appointmentCancelledAt) {
       return res.status(400).json({
         success: false,
         message: "There is no staff proposed schedule waiting for confirmation.",
       });
     }
 
-    if (!(await isLatestVisitorAppointment(visitor))) {
-      return res.status(400).json({
+    const { visitDate, visitTime } = req.body || {};
+    if ((visitDate !== undefined && new Date(visitDate).getTime() !== visitor.visitDate?.getTime()) ||
+        (visitTime !== undefined && new Date(visitTime).getTime() !== visitor.visitTime?.getTime())) {
+      return res.status(409).json({
         success: false,
-        message: "Only your latest appointment request can be confirmed.",
+        message: "The proposed schedule changed. Review the updated date and time before confirming.",
       });
     }
 
     const visitorUser = await User.findOne({ email: visitor.email, role: "visitor" });
+    visitor.$where = {
+      appointmentStatus: "adjustment_pending",
+      status: "pending",
+      visitDate: visitor.visitDate,
+      visitTime: visitor.visitTime,
+      staffActionAt: visitor.staffActionAt ?? null,
+    };
     visitor.acceptStaffAdjustment(req.user);
     await visitor.save();
 
@@ -11376,6 +11388,12 @@ app.put("/api/visitors/:id/appointment/accept-adjustment", authMiddleware, async
       visitor: updatedVisitorPayload,
     });
   } catch (error) {
+    if (error instanceof mongoose.Error.DocumentNotFoundError) {
+      return res.status(409).json({
+        success: false,
+        message: "This appointment changed. Refresh your appointments before confirming.",
+      });
+    }
     console.error("Accept staff adjustment error:", error);
     res.status(500).json({
       success: false,

@@ -1393,7 +1393,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
           entries.push({
             _id: `${visitor._id}-checked-in`,
             userName: visitor.fullName,
-            location: officeLocation,
+            location: visitor.locationHistory?.find((entry) => entry.action === "check_in")?.office || "Lobby",
             status: 'granted',
             accessType: 'entry',
             notes: 'Checked in by security',
@@ -4597,7 +4597,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         <View style={styles.readonlyInfoBanner}>
           <Ionicons name="navigate-outline" size={18} color="#0A3D91" />
           <Text style={styles.readonlyInfoBannerText}>
-            Assigned office and floor are used as the starting map destination immediately after security check-in.
+            Visitors start at the lobby after security check-in. Their assigned office stays listed as the destination.
           </Text>
         </View>
 

@@ -2247,38 +2247,11 @@ const getTapLocationFromRequest = (body = {}) => {
   };
 };
 
-const getVisitorCheckInLocation = (visitor, source = "mobile_app") => {
-  const sourceValue = String(source || "").trim();
-  const candidates = [
-    visitor?.assignedOffice,
-    visitor?.appointmentDepartment,
-    visitor?.host,
-    sourceValue === "virtual_nfc_card" ? "main_gate" : "",
-  ];
-
-  for (const candidate of candidates) {
-    const checkpointId = normalizeCheckpointId(candidate);
-    const knownCheckpoint = CHECKPOINT_LOCATIONS[checkpointId];
-    if (knownCheckpoint) {
-      return {
-        checkpointId,
-        floor: knownCheckpoint.floor,
-        office: knownCheckpoint.office,
-        coordinates: knownCheckpoint.coordinates,
-        source: sourceValue || "mobile_app",
-      };
-    }
-  }
-
-  const fallback = CHECKPOINT_LOCATIONS.main_gate;
-  return {
-    checkpointId: "main_gate",
-    floor: fallback.floor,
-    office: fallback.office,
-    coordinates: fallback.coordinates,
-    source: sourceValue || "mobile_app",
-  };
-};
+const getVisitorCheckInLocation = (source = "mobile_app") => ({
+  ...CHECKPOINT_LOCATIONS.lobby,
+  checkpointId: "lobby",
+  source,
+});
 
 const CHECK_IN_GRACE_PERIOD_MINUTES = 15;
 const EARLY_LOBBY_CHECK_IN_MINUTES = 20;
@@ -10365,7 +10338,7 @@ app.put("/api/visitors/:id/self-checkin", authMiddleware, async (req, res) => {
     }
 
     visitor.markCheckedIn(req.user._id);
-    visitor.updateCurrentLocation(getVisitorCheckInLocation(visitor, checkInSource), {
+    visitor.updateCurrentLocation(getVisitorCheckInLocation(checkInSource), {
       deviceId: checkInSource === "virtual_nfc_card" ? "visitor-app" : "mobile-app",
       action: "check_in",
     });
@@ -10375,7 +10348,7 @@ app.put("/api/visitors/:id/self-checkin", authMiddleware, async (req, res) => {
     const accessLog = new AccessLog({
       userEmail: visitor.email,
       userName: visitor.fullName,
-      location: checkInSource === "virtual_nfc_card" ? "Virtual NFC Card" : "Mobile App",
+      location: visitor.currentLocation.office,
       accessType: "entry",
       activityType: "visitor_self_checkin",
       status: "granted",
@@ -12774,8 +12747,9 @@ app.put("/api/visitors/:id/checkin", authMiddleware, requireRoles("admin", "secu
       });
     }
 
+    const checkInLocation = getVisitorCheckInLocation("security_dashboard");
     visitor.markCheckedIn(req.user._id);
-    visitor.updateCurrentLocation(getVisitorCheckInLocation(visitor, "security_dashboard"), {
+    visitor.updateCurrentLocation(checkInLocation, {
       deviceId: "security-dashboard",
       action: "check_in",
     });
@@ -12783,7 +12757,7 @@ app.put("/api/visitors/:id/checkin", authMiddleware, requireRoles("admin", "secu
       visitor,
       action: "check_in",
       timestamp: visitor.checkedInAt,
-      tapLocation: { office: visitor.assignedOffice || visitor.host || "Campus Entry" },
+      tapLocation: checkInLocation,
       deviceId: "security-dashboard",
     });
     await visitor.save();
@@ -12793,7 +12767,7 @@ app.put("/api/visitors/:id/checkin", authMiddleware, requireRoles("admin", "secu
       userEmail: visitor.email,
       userName: visitor.fullName,
       actorRole: req.user.role,
-      location: visitor.assignedOffice || visitor.host || "Campus Entry",
+      location: checkInLocation.office,
       accessType: "entry",
       activityType: "security_checkin",
       status: "granted",

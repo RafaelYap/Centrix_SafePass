@@ -1,0 +1,8189 @@
+{
+  "method": "Static inventory of interactive JSX in screens and literal Express routes in server.js. Shared components, dynamic controls and all input permutations need further enumeration. Tests are tracked separately from discovery.",
+  "screenCount": 25,
+  "controlCount": 866,
+  "endpointCount": 118,
+  "screens": [
+    {
+      "file": "AccessLogScreen.jsx",
+      "controls": [
+        {
+          "line": 218,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 232,
+          "type": "TouchableOpacity",
+          "handlers": [],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 281,
+          "type": "TouchableOpacity",
+          "label": "Export CSV",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 299,
+          "type": "TouchableOpacity",
+          "label": "Refresh Logs",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 332,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 366,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 400,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 460,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 570,
+          "type": "TouchableOpacity",
+          "label": "Clear Filters",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 586,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 603,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 653,
+          "type": "TouchableOpacity",
+          "label": "Done",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "AdminDashboardScreen.jsx",
+      "controls": [
+        {
+          "line": 93,
+          "type": "AnimatedPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 897,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 905,
+          "type": "TouchableOpacity",
+          "label": "{isDarkMode ? \"Switch to light mode\" : \"Switch to dark mode\"}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4492,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4519,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5495,
+          "type": "TouchableOpacity",
+          "label": "{label}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5573,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5666,
+          "type": "TextInput",
+          "label": "{placeholder}",
+          "handlers": [
+            "onChangeText",
+            "onSubmitEditing"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5676,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5681,
+          "type": "TouchableOpacity",
+          "label": "Search",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5711,
+          "type": "TouchableOpacity",
+          "label": "Reset",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5729,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5753,
+          "type": "TouchableOpacity",
+          "label": "   ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5786,
+          "type": "TouchableOpacity",
+          "label": "Exact Date Range",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5824,
+          "type": "TouchableOpacity",
+          "label": "Previous",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5843,
+          "type": "TouchableOpacity",
+          "label": "Next",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5914,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5945,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5977,
+          "type": "TouchableOpacity",
+          "label": "Clear",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6131,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6190,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6212,
+          "type": "TouchableOpacity",
+          "label": "All Offices",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6234,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6342,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6394,
+          "type": "TouchableOpacity",
+          "label": "  (  )",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6430,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6592,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6711,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6936,
+          "type": "TouchableOpacity",
+          "label": "Refresh",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6993,
+          "type": "HoverBubble",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7379,
+          "type": "TouchableOpacity",
+          "label": "     ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7478,
+          "type": "TextInput",
+          "label": "\"Enter first name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7496,
+          "type": "TextInput",
+          "label": "\"Enter last name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7520,
+          "type": "TextInput",
+          "label": "\"Choose a username\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7539,
+          "type": "TextInput",
+          "label": "{generatedCreateUserEmail || \"staff@sapphire.edu\"}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7580,
+          "type": "TextInput",
+          "label": "{generatedCreateUserEmployeeId || (isCreatingAcademicStaff ? \"TCH-2026-001\" : isCreatingStudent ? \"STU-2026-001\" : isCreatingSecurity ? \"SEC-2026-001\" : \"STF-2026-001\")}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7615,
+          "type": "TextInput",
+          "label": "\"09123456789\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7643,
+          "type": "TextInput",
+          "label": "\"Scan or type card UID, e.g. 04A1B2C3\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7681,
+          "type": "TextInput",
+          "label": "{isCreatingAcademicStaff ? \"Teaching subject or area\" : \"Program\"}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7696,
+          "type": "TextInput",
+          "label": "{isCreatingAcademicStaff ? \"Department or teaching level\" : \"Year level\"}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7711,
+          "type": "TextInput",
+          "label": "\"Section\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7726,
+          "type": "TextInput",
+          "label": "\"Parent or guardian name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7739,
+          "type": "TextInput",
+          "label": "\"parent@example.com\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7783,
+          "type": "TextInput",
+          "label": "\"Security Personnel\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7858,
+          "type": "TouchableOpacity",
+          "label": "Reset",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7864,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7969,
+          "type": "TouchableOpacity",
+          "label": "Open  Records",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8070,
+          "type": "TouchableOpacity",
+          "label": "Edit",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8075,
+          "type": "TouchableOpacity",
+          "label": "Close",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8089,
+          "type": "TextInput",
+          "label": "\"First name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8100,
+          "type": "TextInput",
+          "label": "\"Last name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8111,
+          "type": "TextInput",
+          "label": "\"Username\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8123,
+          "type": "TextInput",
+          "label": "\"Email\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8136,
+          "type": "TextInput",
+          "label": "\"09123456789\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8149,
+          "type": "TextInput",
+          "label": "\"Staff / Security ID\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8160,
+          "type": "TextInput",
+          "label": "\"Department\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8171,
+          "type": "TextInput",
+          "label": "\"Position\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8183,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8203,
+          "type": "TextInput",
+          "label": "\"Student ID\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8214,
+          "type": "TextInput",
+          "label": "\"parent@example.com\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8230,
+          "type": "TextInput",
+          "label": "\"Academic staff ID\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8244,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8261,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8268,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8316,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8507,
+          "type": "TouchableOpacity",
+          "label": "{`View ${userItem.firstName || \"user\"} ${userItem.lastName || \"\"}`}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8517,
+          "type": "TouchableOpacity",
+          "label": "{`Edit ${userItem.firstName || \"user\"} ${userItem.lastName || \"\"}`}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8527,
+          "type": "TouchableOpacity",
+          "label": "Remove",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8547,
+          "type": "TouchableOpacity",
+          "label": "Previous",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8563,
+          "type": "TouchableOpacity",
+          "label": "Next",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8614,
+          "type": "TextInput",
+          "label": "\"Field label\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8621,
+          "type": "TextInput",
+          "label": "\"Field type (text, email, select...)\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8628,
+          "type": "TextInput",
+          "label": "\"Scope (visitor, admin, security...)\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8638,
+          "type": "Switch",
+          "handlers": [
+            "onValueChange"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8645,
+          "type": "Switch",
+          "handlers": [
+            "onValueChange"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8652,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8655,
+          "type": "TouchableOpacity",
+          "label": "Clear",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8735,
+          "type": "TouchableOpacity",
+          "label": "Edit",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8741,
+          "type": "TouchableOpacity",
+          "label": "Delete",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8757,
+          "type": "TouchableOpacity",
+          "label": "Previous",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8773,
+          "type": "TouchableOpacity",
+          "label": "Next",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8809,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8812,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8839,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8902,
+          "type": "TextInput",
+          "label": "\"Room name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8913,
+          "type": "TextInput",
+          "label": "\"0-100\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8924,
+          "type": "TextInput",
+          "label": "\"0-100\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8939,
+          "type": "TouchableOpacity",
+          "label": "Save Room",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8942,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9008,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9062,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9092,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9162,
+          "type": "TouchableOpacity",
+          "label": "Clear",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9176,
+          "type": "TextInput",
+          "label": "\"Name, YYYY-MM-DD, 3:30 PM, office, purpose\"",
+          "handlers": [
+            "onChangeText",
+            "onSubmitEditing"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9186,
+          "type": "TouchableOpacity",
+          "label": "Search",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9207,
+          "type": "TouchableOpacity",
+          "label": "Reset",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9222,
+          "type": "TouchableOpacity",
+          "label": "\"Open appointment date calendar\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9249,
+          "type": "TextInput",
+          "label": "\"YYYY-MM-DD\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9298,
+          "type": "TouchableOpacity",
+          "label": "Reset",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9301,
+          "type": "TouchableOpacity",
+          "label": "Apply Filter",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9341,
+          "type": "TouchableOpacity",
+          "label": "Clear",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9355,
+          "type": "TextInput",
+          "label": "{searchPlaceholder}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9381,
+          "type": "TouchableOpacity",
+          "label": "Reset",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9596,
+          "type": "TextInput",
+          "label": "{placeholder}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9603,
+          "type": "HoverBubble",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9649,
+          "type": "TextInput",
+          "label": "{placeholder}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9657,
+          "type": "TextInput",
+          "label": "\"Slots\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9697,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9712,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9729,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9740,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9820,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 9880,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 10000,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 10219,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 10558,
+          "type": "TouchableOpacity",
+          "label": "Refresh",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 10566,
+          "type": "TouchableOpacity",
+          "label": "Pick Date",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 10733,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 10804,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11025,
+          "type": "TouchableOpacity",
+          "label": "Previous",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11038,
+          "type": "TouchableOpacity",
+          "label": "Next",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11234,
+          "type": "TouchableOpacity",
+          "label": "Reset",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11238,
+          "type": "TouchableOpacity",
+          "label": "Save",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11249,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11274,
+          "type": "TouchableOpacity",
+          "label": "Change Password",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11291,
+          "type": "Switch",
+          "handlers": [
+            "onValueChange"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11319,
+          "type": "TouchableOpacity",
+          "label": "Check Health",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11324,
+          "type": "TouchableOpacity",
+          "label": "Clear Dashboard Cache",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11365,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11444,
+          "type": "TouchableOpacity",
+          "label": "Refresh",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11476,
+          "type": "TouchableOpacity",
+          "label": "Clear",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11497,
+          "type": "TextInput",
+          "label": "{userManagementConfig.searchPlaceholder}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11529,
+          "type": "TouchableOpacity",
+          "label": "Reset",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11695,
+          "type": "TouchableOpacity",
+          "label": "View",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11745,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11844,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11876,
+          "type": "HoverBubble",
+          "label": "Dashboard Overview",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11901,
+          "type": "HoverBubble",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11935,
+          "type": "HoverBubble",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11971,
+          "type": "HoverBubble",
+          "label": "Settings",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 11994,
+          "type": "HoverBubble",
+          "label": "Sign Out",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12018,
+          "type": "TouchableOpacity",
+          "label": "Menu",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12036,
+          "type": "TouchableOpacity",
+          "label": " ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12090,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12118,
+          "type": "Modal",
+          "handlers": [],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12123,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12153,
+          "type": "TextInput",
+          "label": "\"Update office shown in visitor appointment\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12169,
+          "type": "TextInput",
+          "label": "\"Visit date: YYYY-MM-DD\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12184,
+          "type": "TextInput",
+          "label": "\"Visit time: HH:MM\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12200,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12240,
+          "type": "TouchableOpacity",
+          "label": "Close",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12245,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12248,
+          "type": "TouchableOpacity",
+          "label": "Reject",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12259,
+          "type": "Modal",
+          "handlers": [],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12265,
+          "type": "TextInput",
+          "label": "\"Enter rejection reason...\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12267,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12270,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12278,
+          "type": "Modal",
+          "handlers": [],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12296,
+          "type": "TextInput",
+          "label": "{field.label}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12308,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12317,
+          "type": "TouchableOpacity",
+          "label": "Update",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12326,
+          "type": "Modal",
+          "handlers": [],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12375,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12436,
+          "type": "TouchableOpacity",
+          "label": "     ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12547,
+          "type": "TextInput",
+          "label": "\"Enter first name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12571,
+          "type": "TextInput",
+          "label": "\"Enter last name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12597,
+          "type": "TextInput",
+          "label": "\"Enter email address\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12628,
+          "type": "TextInput",
+          "label": "\"Enter phone number\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12710,
+          "type": "TextInput",
+          "label": "{generatedCreateUserEmployeeId}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12737,
+          "type": "TextInput",
+          "label": "{isCreateTeacherAccount ? \"e.g. Aircraft Maintenance\" : \"e.g. Aircraft Maintenance\"}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12758,
+          "type": "TextInput",
+          "label": "{isCreateTeacherAccount ? \"Department or teaching level\" : \"Year level\"}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12777,
+          "type": "TextInput",
+          "label": "\"Section\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12841,
+          "type": "TextInput",
+          "label": "\"e.g. 8:00 AM - 5:00 PM\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12890,
+          "type": "TextInput",
+          "label": "\"Security Department\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12917,
+          "type": "TextInput",
+          "label": "\"Security Personnel\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 12946,
+          "type": "TextInput",
+          "label": "\"e.g. Day Shift / Night Shift\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13029,
+          "type": "TextInput",
+          "label": "\"04A1B2C3\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13104,
+          "type": "TextInput",
+          "label": "\"Enter username\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13386,
+          "type": "TouchableOpacity",
+          "label": "Clear Form",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13403,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13423,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13443,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13560,
+          "type": "TouchableOpacity",
+          "label": "Close",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13567,
+          "type": "TouchableOpacity",
+          "label": "Edit User",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13585,
+          "type": "Modal",
+          "handlers": [],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13600,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13650,
+          "type": "TextInput",
+          "label": "\"First Name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13668,
+          "type": "TextInput",
+          "label": "\"Last Name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13692,
+          "type": "TextInput",
+          "label": "\"Username\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13711,
+          "type": "TextInput",
+          "label": "\"user@example.com\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13733,
+          "type": "TextInput",
+          "label": "\"09123456789\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13753,
+          "type": "TextInput",
+          "label": "\"Staff ID\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13770,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13810,
+          "type": "TouchableOpacity",
+          "label": "Active",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13816,
+          "type": "TouchableOpacity",
+          "label": "Inactive",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13837,
+          "type": "TextInput",
+          "label": "\"Scan or type card UID\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13879,
+          "type": "TextInput",
+          "label": "{editUserData.role === \"teacher\" ? \"Academic staff ID\" : \"Student ID\"}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13891,
+          "type": "TextInput",
+          "label": "{editUserData.role === \"teacher\" ? \"Teaching subject or area\" : \"Program\"}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13905,
+          "type": "TextInput",
+          "label": "{editUserData.role === \"teacher\" ? \"Department or teaching level\" : \"Year level\"}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13917,
+          "type": "TextInput",
+          "label": "\"Section\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13930,
+          "type": "TextInput",
+          "label": "\"Parent or guardian name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 13940,
+          "type": "TextInput",
+          "label": "\"parent@example.com\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14028,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14031,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14046,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14059,
+          "type": "TouchableOpacity",
+          "label": "\"Close appointment search message\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14072,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14097,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14103,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14118,
+          "type": "Modal",
+          "handlers": [],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14125,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14128,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14144,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14164,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14193,
+          "type": "TouchableOpacity",
+          "label": "Close",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14199,
+          "type": "TouchableOpacity",
+          "label": "Open Requests",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14213,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14222,
+          "type": "TouchableOpacity",
+          "label": "Stay Signed In",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14229,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14242,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14299,
+          "type": "TouchableOpacity",
+          "label": "Continue",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14308,
+          "type": "Modal",
+          "handlers": [],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14313,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14343,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14393,
+          "type": "TouchableOpacity",
+          "label": "Close",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14396,
+          "type": "TouchableOpacity",
+          "label": "Open User Page",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14404,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 14409,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "AttendanceRecordsScreen.jsx",
+      "controls": [
+        {
+          "line": 262,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 278,
+          "type": "TouchableOpacity",
+          "label": "Retry",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 285,
+          "type": "TouchableOpacity",
+          "label": "Export CSV",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 289,
+          "type": "TouchableOpacity",
+          "label": "Print Report",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 297,
+          "type": "TouchableOpacity",
+          "label": "Refresh",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 325,
+          "type": "TouchableOpacity",
+          "label": "Today",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 328,
+          "type": "TouchableOpacity",
+          "label": "Yesterday",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 331,
+          "type": "TouchableOpacity",
+          "label": "Last 7 Days",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 334,
+          "type": "TouchableOpacity",
+          "label": "Last 30 Days",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 337,
+          "type": "TouchableOpacity",
+          "label": "This Month",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 340,
+          "type": "TouchableOpacity",
+          "label": "Clear Dates",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 349,
+          "type": "TextInput",
+          "label": "\"Start date YYYY-MM-DD\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 356,
+          "type": "TextInput",
+          "label": "\"End date YYYY-MM-DD\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 363,
+          "type": "TextInput",
+          "label": "\"Search by name or ID\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 379,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 397,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 432,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 480,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 493,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 536,
+          "type": "TouchableOpacity",
+          "label": "Done",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "HelpScreen.jsx",
+      "controls": [
+        {
+          "line": 355,
+          "type": "TouchableOpacity",
+          "label": "\"Go back\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 415,
+          "type": "TouchableOpacity",
+          "label": "{topic.title}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 457,
+          "type": "TouchableOpacity",
+          "label": "{item.label}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 538,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 579,
+          "type": "TouchableOpacity",
+          "label": "Back Home",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 587,
+          "type": "TouchableOpacity",
+          "label": "Go to Login",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "LoginScreen.jsx",
+      "controls": [
+        {
+          "line": 1887,
+          "type": "TouchableOpacity",
+          "label": "\"Open privacy policy\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1900,
+          "type": "TouchableOpacity",
+          "label": "\"Open terms of service\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1913,
+          "type": "TouchableOpacity",
+          "label": "\"Open contact support\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1943,
+          "type": "TouchableOpacity",
+          "label": "Home",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1991,
+          "type": "TextInput",
+          "label": "\"Username / Email\"",
+          "handlers": [
+            "onChangeText",
+            "onSubmitEditing"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2034,
+          "type": "TextInput",
+          "label": "\"Password\"",
+          "handlers": [
+            "onChangeText",
+            "onSubmitEditing"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2052,
+          "type": "TouchableOpacity",
+          "label": "{showPassword ? \"Hide password\" : \"Show password\"}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2091,
+          "type": "TextInput",
+          "label": "\"6-digit OTP\"",
+          "handlers": [
+            "onChangeText",
+            "onSubmitEditing"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2114,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2126,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2149,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2168,
+          "type": "TouchableOpacity",
+          "label": "Forgot Password?",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2174,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2217,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2258,
+          "type": "TouchableOpacity",
+          "label": "\"Sign in with Google\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2323,
+          "type": "TouchableOpacity",
+          "label": "Create Account",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2378,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2398,
+          "type": "TouchableOpacity",
+          "label": "\"Close password recovery\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2416,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2469,
+          "type": "TextInput",
+          "label": "\"your.email@sapphireaviationacademy.edu.ph\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2505,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2542,
+          "type": "TextInput",
+          "label": "\"000000\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2577,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2593,
+          "type": "TouchableOpacity",
+          "label": "Resend Code",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2670,
+          "type": "TextInput",
+          "label": "\"Enter new password\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2691,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2730,
+          "type": "TextInput",
+          "label": "\"Confirm new password\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2745,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2774,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2793,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "NFCManagementScreen.jsx",
+      "controls": [
+        {
+          "line": 389,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 401,
+          "type": "TouchableOpacity",
+          "label": "Scan Test",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 452,
+          "type": "TextInput",
+          "label": "\"Search by name, email, role, ID, or card\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 465,
+          "type": "TouchableOpacity",
+          "label": "    ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 498,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 509,
+          "type": "TextInput",
+          "label": "\"Tap card on USB reader\"",
+          "handlers": [
+            "onChangeText",
+            "onSubmitEditing"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 532,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 583,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "NFCScanScreen.jsx",
+      "controls": [
+        {
+          "line": 1084,
+          "type": "TouchableOpacity",
+          "label": "Sign In As Operator",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1108,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1123,
+          "type": "TouchableOpacity",
+          "label": "{stationAlertCount ? `${stationAlertCount} NFC notifications` : \"NFC notifications\"}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1225,
+          "type": "TouchableOpacity",
+          "label": "Open NFC Settings",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1259,
+          "type": "TouchableOpacity",
+          "label": "Sync Now",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1332,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1337,
+          "type": "TextInput",
+          "label": "{isMobileNfcStation ? \"Enter NFC card UID\" : \"Tap card on USB reader\"}",
+          "handlers": [
+            "onChangeText",
+            "onSubmitEditing"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1360,
+          "type": "TouchableOpacity",
+          "label": "Use My Card",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1370,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1494,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1560,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1585,
+          "type": "TextInput",
+          "label": "{`Search ${getFloorName(selectedFloorKey)} offices`}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1595,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1612,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1663,
+          "type": "TouchableOpacity",
+          "label": "\"Refresh station feed\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1680,
+          "type": "TouchableOpacity",
+          "label": "Clear Feed",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1735,
+          "type": "TouchableOpacity",
+          "label": "Previous",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1748,
+          "type": "TouchableOpacity",
+          "label": "Next",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1764,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1777,
+          "type": "TouchableOpacity",
+          "label": "\"Close notifications\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "ProfileScreenV2.jsx",
+      "controls": [
+        {
+          "line": 457,
+          "type": "TextInput",
+          "label": "{placeholder}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 467,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 627,
+          "type": "TouchableOpacity",
+          "label": "Try Again",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 655,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 687,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 717,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 778,
+          "type": "TextInput",
+          "label": "{key === \"phone\" ? \"09123456789\" : `Enter ${label.toLowerCase()}`}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 903,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 926,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 958,
+          "type": "Switch",
+          "handlers": [
+            "onValueChange"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 974,
+          "type": "Switch",
+          "handlers": [
+            "onValueChange"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 989,
+          "type": "Switch",
+          "handlers": [
+            "onValueChange"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1034,
+          "type": "TouchableOpacity",
+          "label": "Refresh",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1046,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1049,
+          "type": "TouchableOpacity",
+          "label": "Edit",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1089,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1105,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1120,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1138,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1181,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1217,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1231,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1245,
+          "type": "TouchableOpacity",
+          "label": "Password",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1255,
+          "type": "TouchableOpacity",
+          "label": "Refresh Profile",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1264,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1315,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1328,
+          "type": "TouchableOpacity",
+          "label": "Stay Signed In",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1334,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "ReportsScreen.jsx",
+      "controls": [
+        {
+          "line": 335,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 356,
+          "type": "TouchableOpacity",
+          "label": "Return to Dashboard",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 376,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 417,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 435,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 496,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 507,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 522,
+          "type": "TextInput",
+          "label": "\"Search by name, department, checkpoint...\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 530,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "RoleSelectScreen.jsx",
+      "controls": [
+        {
+          "line": 753,
+          "type": "TouchableOpacity",
+          "label": "Login",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 765,
+          "type": "TouchableOpacity",
+          "label": "Contact Help",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 795,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 876,
+          "type": "TouchableOpacity",
+          "label": "Contact",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 883,
+          "type": "TouchableOpacity",
+          "label": "Login",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 943,
+          "type": "TouchableOpacity",
+          "label": "Login",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 962,
+          "type": "TouchableOpacity",
+          "label": "Contact Help",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 980,
+          "type": "TouchableOpacity",
+          "label": "Need visitor access? Create an account",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1137,
+          "type": "TouchableOpacity",
+          "label": "Open Help",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "SecurityDashboardScreen.jsx",
+      "controls": [
+        {
+          "line": 105,
+          "type": "AnimatedPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3384,
+          "type": "TouchableOpacity",
+          "label": "Previous",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3406,
+          "type": "TouchableOpacity",
+          "label": "Next",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3451,
+          "type": "TouchableOpacity",
+          "label": "Previous",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3473,
+          "type": "TouchableOpacity",
+          "label": "Next",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3546,
+          "type": "TextInput",
+          "label": "\"Search today's visitors\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3561,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3655,
+          "type": "TextInput",
+          "label": "\"Tap visitor card on USB reader\"",
+          "handlers": [
+            "onChangeText",
+            "onSubmitEditing"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3683,
+          "type": "TouchableOpacity",
+          "label": "Unassign Current UID",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3694,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3751,
+          "type": "TextInput",
+          "label": "\"Search today's visitors\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3827,
+          "type": "TouchableOpacity",
+          "label": "\"Open NFC assignment module\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3836,
+          "type": "TouchableOpacity",
+          "label": "Live Map",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3893,
+          "type": "TouchableOpacity",
+          "label": "Open Records",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3915,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3946,
+          "type": "TouchableOpacity",
+          "label": "\"Refresh dashboard\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3970,
+          "type": "TouchableOpacity",
+          "label": "Appointment Records",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4012,
+          "type": "TouchableOpacity",
+          "label": "\"Check office traffic again\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4037,
+          "type": "TouchableOpacity",
+          "label": "Open Visitors",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4106,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4117,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4128,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4149,
+          "type": "TouchableOpacity",
+          "label": "Open Reports",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4212,
+          "type": "TouchableOpacity",
+          "label": "Refresh",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4222,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4293,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4324,
+          "type": "TouchableOpacity",
+          "label": "{`${label} filter`}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4345,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4387,
+          "type": "TouchableOpacity",
+          "label": "Clear",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4394,
+          "type": "TextInput",
+          "label": "{searchPlaceholder}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4412,
+          "type": "TouchableOpacity",
+          "label": "Reset",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4529,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4604,
+          "type": "TouchableOpacity",
+          "label": "View Record",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4670,
+          "type": "TouchableOpacity",
+          "label": "Open Attendance",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4717,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4746,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4784,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4918,
+          "type": "TouchableOpacity",
+          "label": "\"Reset attendance filters\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4966,
+          "type": "TouchableOpacity",
+          "label": "\"Refresh access logs\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5027,
+          "type": "TouchableOpacity",
+          "label": "Refresh",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5061,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5129,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5143,
+          "type": "TextInput",
+          "label": "\"Describe what happened...\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5154,
+          "type": "TouchableOpacity",
+          "label": "Clear",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5160,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5466,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5535,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5603,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5629,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5636,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5665,
+          "type": "SidebarHoverPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5700,
+          "type": "SidebarHoverPressable",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5742,
+          "type": "SidebarHoverPressable",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5808,
+          "type": "SidebarHoverPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5835,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5892,
+          "type": "TouchableOpacity",
+          "label": "View Record",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5911,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5980,
+          "type": "TouchableOpacity",
+          "label": "View",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6004,
+          "type": "TouchableOpacity",
+          "label": "\"Open notifications\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6008,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6113,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6125,
+          "type": "TouchableOpacity",
+          "label": "Scan Card",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6129,
+          "type": "TouchableOpacity",
+          "label": "Track",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6133,
+          "type": "TouchableOpacity",
+          "label": "Report",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6147,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6182,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6194,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6197,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6205,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6220,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6235,
+          "type": "TouchableOpacity",
+          "label": "Details",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6246,
+          "type": "MobileSearchField",
+          "label": "\"Search name, status, location...\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6279,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6300,
+          "type": "TouchableOpacity",
+          "label": "Open full tracking map",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6315,
+          "type": "MobileSearchField",
+          "label": "\"Search activity...\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6361,
+          "type": "TouchableOpacity",
+          "label": "Resolve Alert",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6379,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6394,
+          "type": "TextInput",
+          "label": "\"Describe the warning or incident...\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6402,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6503,
+          "type": "TouchableOpacity",
+          "label": "\"Open NFC scanner\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6512,
+          "type": "TouchableOpacity",
+          "label": "\"Refresh map\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6521,
+          "type": "TouchableOpacity",
+          "label": "\"Open report form\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6537,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6587,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6618,
+          "type": "TextInput",
+          "label": "{label}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6647,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6672,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6703,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6727,
+          "type": "TouchableOpacity",
+          "label": "Sign Out",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6736,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6744,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6767,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6781,
+          "type": "TouchableOpacity",
+          "label": "Flag Visitor",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6799,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6831,
+          "type": "TouchableOpacity",
+          "label": "Minimize",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6941,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6950,
+          "type": "TouchableOpacity",
+          "label": "Stay Signed In",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6953,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6960,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6970,
+          "type": "TouchableOpacity",
+          "label": "Mark all read",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6974,
+          "type": "TouchableOpacity",
+          "label": "\"Close notifications\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6981,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7051,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7068,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7082,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7141,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7157,
+          "type": "TouchableOpacity",
+          "label": "Stay Signed In",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7164,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7185,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7195,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7204,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7232,
+          "type": "TextInput",
+          "label": "\"Enter visitor's full name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7243,
+          "type": "TextInput",
+          "label": "\"09123456789\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7256,
+          "type": "TextInput",
+          "label": "\"visitor@email.com\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7269,
+          "type": "TextInput",
+          "label": "\"Driver's license, Passport, etc.\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7280,
+          "type": "TextInput",
+          "label": "\"e.g., Meeting, Maintenance, Tour\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7291,
+          "type": "TextInput",
+          "label": "\"Who are they meeting?\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7302,
+          "type": "TextInput",
+          "label": "\"Which office are they visiting?\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7313,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7335,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7357,
+          "type": "TextInput",
+          "label": "\"ABC-1234\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7368,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7374,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7391,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7404,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7548,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7581,
+          "type": "TouchableOpacity",
+          "label": "Report",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7599,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7614,
+          "type": "TouchableOpacity",
+          "label": "Mark all read",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7618,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7627,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "SecurityLogsScreen.jsx",
+      "controls": [
+        {
+          "line": 134,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 175,
+          "type": "TouchableOpacity",
+          "label": "Export CSV",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 193,
+          "type": "TouchableOpacity",
+          "label": "Refresh",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 215,
+          "type": "MobileSearchField",
+          "label": "\"Search visitor, checkpoint, event...\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 239,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 277,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 294,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 337,
+          "type": "TouchableOpacity",
+          "label": "Done",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "SettingsScreen.jsx",
+      "controls": [
+        {
+          "line": 104,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 155,
+          "type": "Switch",
+          "handlers": [
+            "onValueChange"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 178,
+          "type": "Switch",
+          "handlers": [
+            "onValueChange"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "StaffDashboardScreen.jsx",
+      "controls": [
+        {
+          "line": 90,
+          "type": "AnimatedPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1858,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1951,
+          "type": "TouchableOpacity",
+          "label": "View",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1959,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1975,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1986,
+          "type": "TouchableOpacity",
+          "label": "Adjust",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1993,
+          "type": "TouchableOpacity",
+          "label": "Redirect",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2000,
+          "type": "TouchableOpacity",
+          "label": "Reject",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2011,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2048,
+          "type": "TouchableOpacity",
+          "label": "Previous",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2057,
+          "type": "TouchableOpacity",
+          "label": "Next",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2088,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2247,
+          "type": "TouchableOpacity",
+          "label": "Done",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2259,
+          "type": "TouchableOpacity",
+          "label": "Redirect",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2314,
+          "type": "HomeHoverPressable",
+          "label": "Next Arrival      ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2329,
+          "type": "HomeHoverPressable",
+          "label": "Assigned Office Manage requests and records routed to your office assignment.",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2340,
+          "type": "HomeHoverPressable",
+          "label": "Notification Center    Open recent alerts and jump straight into related appointments.",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2346,
+          "type": "TouchableOpacity",
+          "label": "Mark all read",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2371,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2383,
+          "type": "TouchableOpacity",
+          "label": "Refresh dashboard",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2393,
+          "type": "HomeHoverPressable",
+          "label": "  •     ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2424,
+          "type": "HomeHoverPressable",
+          "label": "Appointment Request Review and respond to visitor schedule requests. Open request table",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2441,
+          "type": "HomeHoverPressable",
+          "label": "Appointment Record Review records and track status changes. Open record history",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2458,
+          "type": "HomeHoverPressable",
+          "label": "View Account Info Check your assigned office and account details. Open my profile",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2475,
+          "type": "HomeHoverPressable",
+          "label": "Reports View visitor summaries, KPI metrics, and export data. Open reports",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2520,
+          "type": "HomeHoverPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2545,
+          "type": "TouchableOpacity",
+          "label": "Manage",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2568,
+          "type": "TouchableOpacity",
+          "label": "Mark all read",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2573,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2584,
+          "type": "TouchableOpacity",
+          "label": "Check again",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2595,
+          "type": "HomeHoverPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2654,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2679,
+          "type": "TouchableOpacity",
+          "label": "{`${label} filter`}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2718,
+          "type": "TouchableOpacity",
+          "label": "Clear",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2725,
+          "type": "TextInput",
+          "label": "{searchPlaceholder}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2743,
+          "type": "TouchableOpacity",
+          "label": "Reset",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2774,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2803,
+          "type": "TouchableOpacity",
+          "label": "Clear",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2806,
+          "type": "TouchableOpacity",
+          "label": "Approve selected",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2894,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2966,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2979,
+          "type": "TouchableOpacity",
+          "label": "Refresh active visits",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2987,
+          "type": "HomeHoverPressable",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3015,
+          "type": "TouchableOpacity",
+          "label": "Manage",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3047,
+          "type": "TouchableOpacity",
+          "label": "Overview",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3055,
+          "type": "TouchableOpacity",
+          "label": "Edit Details",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3063,
+          "type": "TouchableOpacity",
+          "label": "Password",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3154,
+          "type": "TextInput",
+          "label": "\"First name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3164,
+          "type": "TextInput",
+          "label": "\"Last name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3174,
+          "type": "TextInput",
+          "label": "\"Email address\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3186,
+          "type": "TextInput",
+          "label": "\"Username\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3197,
+          "type": "TextInput",
+          "label": "\"Contact number\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3219,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3222,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3256,
+          "type": "TextInput",
+          "label": "\"Current password\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3267,
+          "type": "TextInput",
+          "label": "\"New password\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3278,
+          "type": "TextInput",
+          "label": "\"Confirm password\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3290,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3310,
+          "type": "SidebarHoverPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3335,
+          "type": "SidebarHoverPressable",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3376,
+          "type": "SidebarHoverPressable",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3412,
+          "type": "SidebarHoverPressable",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3457,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3464,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3514,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3532,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3590,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3604,
+          "type": "TouchableOpacity",
+          "label": "Adjust",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3608,
+          "type": "TouchableOpacity",
+          "label": "Redirect",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3612,
+          "type": "TouchableOpacity",
+          "label": "Reject",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3624,
+          "type": "TouchableOpacity",
+          "label": "Manage Visit",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3658,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3665,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3677,
+          "type": "TouchableOpacity",
+          "label": "View all",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3696,
+          "type": "MobileSearchField",
+          "label": "\"Search visitor, office, purpose...\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3744,
+          "type": "MobileSearchField",
+          "label": "\"Search appointment history...\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3787,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3815,
+          "type": "TextInput",
+          "label": "{label}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3836,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3862,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3892,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3921,
+          "type": "TouchableOpacity",
+          "label": "Sign Out",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3930,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3938,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3962,
+          "type": "TouchableOpacity",
+          "label": "Done",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3974,
+          "type": "TouchableOpacity",
+          "label": "Redirect",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 3992,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4003,
+          "type": "TouchableOpacity",
+          "label": "Stay Signed In",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4010,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4199,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4207,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4221,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4235,
+          "type": "TextInput",
+          "label": "\"Add a note for the visitor\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4297,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4300,
+          "type": "TouchableOpacity",
+          "label": "Save Time",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4308,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4323,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4347,
+          "type": "TextInput",
+          "label": "\"Add a short note for the receiving office and visitor\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4357,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4360,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4376,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4413,
+          "type": "TouchableOpacity",
+          "label": "Close",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4416,
+          "type": "TouchableOpacity",
+          "label": "Redirect",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4423,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4439,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4446,
+          "type": "TextInput",
+          "label": "\"Reason for rejection\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4455,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4458,
+          "type": "TouchableOpacity",
+          "label": "Reject",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4466,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4477,
+          "type": "TouchableOpacity",
+          "label": "Stay Signed In",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4484,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "StudentDashboardScreen.jsx",
+      "controls": [
+        {
+          "line": 819,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 871,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 948,
+          "type": "TouchableOpacity",
+          "label": "View all",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1064,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1111,
+          "type": "TextInput",
+          "label": "\"First name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1121,
+          "type": "TextInput",
+          "label": "\"Last name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1131,
+          "type": "TextInput",
+          "label": "\"Email address\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1143,
+          "type": "TextInput",
+          "label": "\"Username\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1154,
+          "type": "TextInput",
+          "label": "\"09XXXXXXXXX\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1165,
+          "type": "TextInput",
+          "label": "\"Emergency contact\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1174,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1177,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1206,
+          "type": "TextInput",
+          "label": "\"Current password\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1217,
+          "type": "TextInput",
+          "label": "\"New password\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1228,
+          "type": "TextInput",
+          "label": "\"Confirm password\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1238,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1252,
+          "type": "TouchableOpacity",
+          "label": "Sign Out",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "VerificationScreen.jsx",
+      "controls": [
+        {
+          "line": 485,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 668,
+          "type": "TextInput",
+          "label": "\"912 345 6789\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 694,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 712,
+          "type": "TouchableOpacity",
+          "label": "Send code to my email",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 748,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 759,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 789,
+          "type": "TextInput",
+          "label": "\"Six-digit verification code\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 818,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 841,
+          "type": "TouchableOpacity",
+          "label": "Resend Code",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 858,
+          "type": "TouchableOpacity",
+          "label": "Send code to my email",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 866,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "VisitorDashboardScreen.jsx",
+      "controls": [
+        {
+          "line": 236,
+          "type": "AnimatedTouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2620,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2623,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2637,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2677,
+          "type": "TouchableOpacity",
+          "label": "     ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2751,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2754,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2770,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 2827,
+          "type": "TouchableOpacity",
+          "label": "     ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4415,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4433,
+          "type": "AnimatedPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4470,
+          "type": "AnimatedPressable",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4520,
+          "type": "AnimatedPressable",
+          "label": "Open Module",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4588,
+          "type": "TouchableOpacity",
+          "label": "View all",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4701,
+          "type": "TouchableOpacity",
+          "label": "Open Campus Map",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4786,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4812,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4827,
+          "type": "TextInput",
+          "label": "\"Enter your first name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4839,
+          "type": "TextInput",
+          "label": "\"Enter your last name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4851,
+          "type": "TextInput",
+          "label": "\"Enter your email address\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4864,
+          "type": "TextInput",
+          "label": "\"Enter your phone number\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4876,
+          "type": "TextInput",
+          "label": "\"Enter emergency contact name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4891,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 4907,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5044,
+          "type": "AnimatedPressable",
+          "label": "Edit Profile",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5055,
+          "type": "AnimatedPressable",
+          "label": "Logout",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5082,
+          "type": "AnimatedPressable",
+          "label": "{module.label}",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5291,
+          "type": "AnimatedPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5448,
+          "type": "AnimatedPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5497,
+          "type": "AnimatedPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5641,
+          "type": "TouchableOpacity",
+          "label": "Register Appointment",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5727,
+          "type": "TouchableOpacity",
+          "label": "Appointment Request Open the full appointment form and submit a new campus visit request.",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5748,
+          "type": "TouchableOpacity",
+          "label": "Appointment History Review older appointment records. History is read-only and cannot be edited or deleted.",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5796,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5869,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5923,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 5974,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6045,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6075,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6079,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6122,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6154,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6190,
+          "type": "TextInput",
+          "label": "\"Type your purpose of visit\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6209,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6241,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6328,
+          "type": "TouchableOpacity",
+          "label": "Take Photo (Front)",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6331,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6336,
+          "type": "TouchableOpacity",
+          "label": "Take Photo (Back, Optional)",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6339,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6345,
+          "type": "TouchableOpacity",
+          "label": "Retry ID pre-check",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6357,
+          "type": "TouchableOpacity",
+          "label": "I confirm that my appointment information is accurate and I will present the selected valid ID for campus entry verification.",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6389,
+          "type": "TouchableOpacity",
+          "label": "Back",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6397,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6431,
+          "type": "TouchableOpacity",
+          "label": "Works For Me",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6453,
+          "type": "TouchableOpacity",
+          "label": "Choose Another",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6483,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6505,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6621,
+          "type": "TouchableOpacity",
+          "label": "New Appointment",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6868,
+          "type": "AnimatedPressable",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6903,
+          "type": "AnimatedPressable",
+          "label": "Full Screen",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6923,
+          "type": "AnimatedPressable",
+          "label": "Start Navigation",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6933,
+          "type": "AnimatedPressable",
+          "label": "Reset Route",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6944,
+          "type": "AnimatedPressable",
+          "label": "Change Destination",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 6956,
+          "type": "AnimatedPressable",
+          "label": "View Full In-App Directions",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7010,
+          "type": "AnimatedPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7112,
+          "type": "AnimatedPressable",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7202,
+          "type": "AnimatedPressable",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7221,
+          "type": "AnimatedPressable",
+          "label": "     ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7278,
+          "type": "AnimatedPressable",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7309,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7347,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7364,
+          "type": "TouchableOpacity",
+          "label": "Minimize",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7380,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7400,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7441,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7469,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7492,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7530,
+          "type": "TextInput",
+          "label": "\"Reason for reschedule (optional)\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7541,
+          "type": "TouchableOpacity",
+          "label": "Back",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7548,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7567,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7585,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7601,
+          "type": "TextInput",
+          "label": "\"Reason for cancellation\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7612,
+          "type": "TouchableOpacity",
+          "label": "Back",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7619,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7638,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7692,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7720,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7738,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7785,
+          "type": "TouchableOpacity",
+          "label": "I Understand",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7802,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7830,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7971,
+          "type": "TouchableOpacity",
+          "label": "Got It",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 7985,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8004,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8082,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8101,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8108,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8128,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8163,
+          "type": "TouchableOpacity",
+          "label": "Continue",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8174,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8220,
+          "type": "TouchableOpacity",
+          "label": "Continue",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8233,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8257,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8306,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8317,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8339,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8372,
+          "type": "TouchableOpacity",
+          "label": "Continue",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8384,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 8397,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "VisitorManagementScreen.jsx",
+      "controls": [
+        {
+          "line": 376,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 383,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 394,
+          "type": "TextInput",
+          "label": "\"Search visitors...\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 410,
+          "type": "TouchableOpacity",
+          "label": "All",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 418,
+          "type": "TouchableOpacity",
+          "label": "Pending",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 426,
+          "type": "TouchableOpacity",
+          "label": "Approved",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 434,
+          "type": "TouchableOpacity",
+          "label": "Checked In",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 442,
+          "type": "TouchableOpacity",
+          "label": "Checked Out",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 450,
+          "type": "TouchableOpacity",
+          "label": "Expired",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 468,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 521,
+          "type": "TouchableOpacity",
+          "label": "Approve",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 530,
+          "type": "TouchableOpacity",
+          "label": "Check In",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 539,
+          "type": "TouchableOpacity",
+          "label": "Check Out",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 547,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 553,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 572,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 582,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 589,
+          "type": "TextInput",
+          "label": "\"Enter full name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 597,
+          "type": "TextInput",
+          "label": "\"Enter email\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 607,
+          "type": "TextInput",
+          "label": "\"09123456789\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 616,
+          "type": "TextInput",
+          "label": "\"Passport / Driver's License\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 624,
+          "type": "TextInput",
+          "label": "\"e.g., Meeting, Tour, Maintenance\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 632,
+          "type": "TextInput",
+          "label": "\"Who are they meeting?\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 640,
+          "type": "TextInput",
+          "label": "\"Department\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 648,
+          "type": "TextInput",
+          "label": "\"e.g., 2 hours, Half day\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 656,
+          "type": "TextInput",
+          "label": "\"Enter vehicle number\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 665,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 671,
+          "type": "TouchableOpacity",
+          "label": "Register",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 683,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 693,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 700,
+          "type": "TextInput",
+          "label": "\"Enter full name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 708,
+          "type": "TextInput",
+          "label": "\"Enter email\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 718,
+          "type": "TextInput",
+          "label": "\"09123456789\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 727,
+          "type": "TextInput",
+          "label": "\"Passport / Driver's License\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 735,
+          "type": "TextInput",
+          "label": "\"Purpose of visit\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 743,
+          "type": "TextInput",
+          "label": "\"Host name\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 751,
+          "type": "TextInput",
+          "label": "\"Department\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 759,
+          "type": "TextInput",
+          "label": "\"Expected duration\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 767,
+          "type": "TextInput",
+          "label": "\"Vehicle number\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 777,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 797,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 803,
+          "type": "TouchableOpacity",
+          "label": "Save",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 815,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 829,
+          "type": "TouchableOpacity",
+          "label": "Cancel",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 835,
+          "type": "TouchableOpacity",
+          "label": "Delete",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 847,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 859,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 962,
+          "type": "TouchableOpacity",
+          "label": "Close",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "VisitorPassScreen.jsx",
+      "controls": [
+        {
+          "line": 202,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 215,
+          "type": "TouchableOpacity",
+          "label": "Go Back",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 236,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 243,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 319,
+          "type": "TouchableOpacity",
+          "label": "Tap to view pass details",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 349,
+          "type": "TouchableOpacity",
+          "label": "Add to Wallet",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 356,
+          "type": "TouchableOpacity",
+          "label": "Email Pass",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 363,
+          "type": "TouchableOpacity",
+          "label": "Pass Details",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 492,
+          "type": "TouchableOpacity",
+          "label": "Register Another Visitor",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 500,
+          "type": "TouchableOpacity",
+          "label": "Back to Home",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 510,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 520,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "VisitorRegisterScreen.jsx",
+      "controls": [
+        {
+          "line": 50,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 106,
+          "type": "TextInput",
+          "label": "\"\"",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 126,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 155,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 168,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 195,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 216,
+          "type": "TouchableOpacity",
+          "label": "Go to Login",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 227,
+          "type": "TouchableOpacity",
+          "label": "Edit Email",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 253,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 337,
+          "type": "TouchableOpacity",
+          "label": "I understand and accept the data privacy policy.",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 356,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 365,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1403,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1564,
+          "type": "TouchableOpacity",
+          "label": "\"Back to login\"",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1641,
+          "type": "TextInput",
+          "label": "{config.label}",
+          "handlers": [
+            "onChangeText"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1660,
+          "type": "TouchableOpacity",
+          "label": "{\n                            passwordIsVisible ? \"Hide password\" : \"Show password\"\n                          }",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1758,
+          "type": "TouchableOpacity",
+          "label": "Back",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 1787,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "VisitorScreen.jsx",
+      "controls": [
+        {
+          "line": 201,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 214,
+          "type": "TouchableOpacity",
+          "label": "Try Again",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 227,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 254,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 261,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 366,
+          "type": "TouchableOpacity",
+          "label": "Add to Wallet",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 373,
+          "type": "TouchableOpacity",
+          "label": "Download",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 380,
+          "type": "TouchableOpacity",
+          "label": "Email",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 480,
+          "type": "TouchableOpacity",
+          "label": "Register Another Visitor",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 488,
+          "type": "TouchableOpacity",
+          "label": "Back to Home",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "WebHoverableCard.jsx",
+      "controls": [
+        {
+          "line": 11,
+          "type": "TouchableOpacity",
+          "handlers": [],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 23,
+          "type": "div",
+          "handlers": [
+            "onClick"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "WebMapScreen.jsx",
+      "controls": [
+        {
+          "line": 317,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 330,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 368,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 435,
+          "type": "TouchableOpacity",
+          "label": "Fullscreen",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 490,
+          "type": "TouchableOpacity",
+          "label": "Previous",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 513,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 549,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 603,
+          "type": "TouchableOpacity",
+          "label": "  ",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 632,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 674,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 697,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 710,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 735,
+          "type": "TouchableOpacity",
+          "label": "Navigate to this Room",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 753,
+          "type": "Modal",
+          "handlers": [
+            "onRequestClose"
+          ],
+          "status": "NOT TESTED"
+        },
+        {
+          "line": 765,
+          "type": "TouchableOpacity",
+          "handlers": [
+            "onPress"
+          ],
+          "status": "NOT TESTED"
+        }
+      ]
+    },
+    {
+      "file": "authScreens.js",
+      "controls": []
+    },
+    {
+      "file": "authScreens.web.js",
+      "controls": []
+    }
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/test",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/device/location-tap",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nfc/station/tap",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nfc/office-tap",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:id/phone-location",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/register",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/visitor/profile",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/visitor/virtual-nfc-token",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/login",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/profile",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/profile",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/auth/change-password",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/check-email",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/request-password-reset",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/verify-password-reset",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/reset-password",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/verify-email",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/verify-email",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/resend-verification",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/verify-registration-otp",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/resend-registration-otp",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/visitors/register",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/visitors/pending",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/visitors",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/visitors/:id/appointment-office",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/visitors/:id/approve",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/visitors/:id/reject",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/staff/create",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/security/create",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/students/create",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/security",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/security/:id",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/security/:id",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/security/:id",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/security/:id/shift",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/security/:id/attendance",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/notifications",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/request-sign-in-email-otp",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/verify-sign-in-email-otp",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/request-otp",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/verify-otp",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/debug-visitors",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/debug-otp/:phone",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/emails/send-approval",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/emails/send-rejection",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/access-log",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/access-logs",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nfc-scan",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/logout",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/stats",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/visitors",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/security/reports",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/attendance",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/attendance/summary",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/my-attendance",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/my-attendance/tap",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/security/live-visitor-locations",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/security/live-presence",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/visitor/current-destination",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/visitor/:visitorId/movement-history",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/staff/visitors/:visitorId/destination",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/visitors/:id",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:id",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/visitors/:id",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:id/self-checkin",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:id/self-checkout",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/visitors/:id/logs",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/appointments/id-ocr/validate",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/appointments/availability",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:userId/visit",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:id/appointment/accept-adjustment",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:id/appointment/reschedule",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:id/appointment/running-late",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:id/appointment/cancel",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/staff/appointments",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/staff/appointments/:id/approve",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/staff/appointments/:id/adjust",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/staff/appointments/:id/redirect",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/staff/appointments/:id/reject",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/staff/appointments/:id/complete",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:id/checkin",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/visitors/:id/checkout",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/visitors/:id/report",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/notifications/:id/read",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/notifications/read-all",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/visitors/stats",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/visitor-profile",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/visitors/user/:userId",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/activities",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/stats",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users/:id",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/users/:id",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/users/:id/role",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/users/:id/deactivate",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/users/:id/activate",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/users/:id",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/nfc-cards",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/nfc-cards/issue",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/nfc-cards/assign",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/nfc-cards/:id/revoke",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/reports/access",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/security-logs",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/health",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/backup",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/settings",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/settings",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/map-settings",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/map-settings",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/users/:id/access",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/verify-2fa",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/enable-2fa",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/disable-2fa",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/trust-device",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/verify-trusted-device",
+      "status": "NOT TESTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/untrust-device",
+      "status": "NOT TESTED"
+    }
+  ]
+}

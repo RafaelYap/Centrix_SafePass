@@ -236,9 +236,19 @@ class AccessLogMock {
   }
 }
 
-const NotificationMock = {
-  create: async () => ({}),
-};
+class NotificationMock {
+  constructor(data) {
+    Object.assign(this, data);
+  }
+
+  async save() {
+    return this;
+  }
+
+  static async create(data) {
+    return new NotificationMock(data);
+  }
+}
 
 const AttendanceRecordMock = {
   find: () => ({
@@ -913,6 +923,43 @@ const persistActiveUser = (id, role, extra = {}) => {
   });
   return jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: "1h" });
 };
+
+test("security check-in records the lobby as the first checkpoint and keeps the assigned office", async (t) => {
+  const now = new Date();
+  const visitor = new VisitorModel({
+    fullName: "Lobby Test Visitor",
+    email: "lobby-visitor@example.com",
+    requestCategory: "appointment",
+    approvalFlow: "staff",
+    appointmentStatus: "approved",
+    approvalStatus: "approved",
+    status: "approved",
+    assignedOffice: "Registrar",
+    appointmentDepartment: "Registrar",
+    visitDate: now,
+    visitTime: now,
+  });
+  t.mock.method(VisitorMock, "findById", async () => visitor);
+  t.mock.method(visitor, "save", async () => visitor);
+  const attendance = { _id: "lobby-attendance", save: async () => {} };
+  t.mock.method(AttendanceRecordMock, "findOne", () => ({
+    sort: async () => attendance,
+  }));
+  const token = persistActiveUser("lobby-guard", "security");
+  const result = await requestJson(`/api/visitors/${visitor._id}/checkin`, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal(result.body.visitor.status, "checked_in");
+  assert.equal(result.body.visitor.currentLocation.office, "Lobby");
+  assert.equal(result.body.visitor.currentLocation.floor, "ground");
+  assert.equal(result.body.visitor.assignedOffice, "Registrar");
+  assert.equal(attendance.checkpointIn, "lobby");
+  assert.equal(attendance.checkpointHistory[0].office, "Lobby");
+  assert.equal(state.accessLogSaves[0].location, "Lobby");
+});
 
 test("visitors can confirm a staff proposal even with a later appointment, and all guards can see it", async (t) => {
   const visitDate = new Date(Date.now() + 7 * 86400000);

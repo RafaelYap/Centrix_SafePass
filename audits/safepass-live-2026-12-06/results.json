@@ -1,0 +1,462 @@
+{
+  "scope": "Partial live E2E audit. The initial case matrix is distinct from the static inventory and cannot establish full-system coverage. No production mutations were submitted. Client and backend were run against disposable local fixtures for state-changing workflows.",
+  "counts": {
+    "PASS": 32,
+    "FAIL": 1,
+    "BLOCKED": 4,
+    "NOT TESTED": 9
+  },
+  "total": 46,
+  "executed": 33,
+  "matrixCoveragePercent": 71.7,
+  "executedPassPercent": 97.0,
+  "systemCoveragePercent": null,
+  "systemPassPercent": null,
+  "modules": {
+    "Public authentication": {
+      "listedCases": 6,
+      "executed": 6,
+      "passed": 6,
+      "matrixCoveragePercent": 100.0,
+      "executedPassPercent": 100.0
+    },
+    "Authentication and dashboard": {
+      "listedCases": 7,
+      "executed": 7,
+      "passed": 6,
+      "matrixCoveragePercent": 100.0,
+      "executedPassPercent": 85.7
+    },
+    "Visitor profile": {
+      "listedCases": 7,
+      "executed": 7,
+      "passed": 7,
+      "matrixCoveragePercent": 100.0,
+      "executedPassPercent": 100.0
+    },
+    "Permissions": {
+      "listedCases": 13,
+      "executed": 13,
+      "passed": 13,
+      "matrixCoveragePercent": 100.0,
+      "executedPassPercent": 100.0
+    },
+    "Native mobile": {
+      "listedCases": 2,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "NFC": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "External services": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "Registration and recovery submission": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "Account administration": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "Attendance mutations": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "Appointments and cross-role approval": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "Visitor supervision": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "Notifications and reports": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "Search and filtering": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "Maps and location": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    },
+    "Settings": {
+      "listedCases": 1,
+      "executed": 0,
+      "passed": 0,
+      "matrixCoveragePercent": 0.0,
+      "executedPassPercent": null
+    }
+  },
+  "cases": [
+    {
+      "module": "Public authentication",
+      "case": "Open production login form",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "production read-only"
+    },
+    {
+      "module": "Public authentication",
+      "case": "Open production password reset form",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "production read-only"
+    },
+    {
+      "module": "Public authentication",
+      "case": "Open production login form",
+      "platform": "Tablet web",
+      "status": "PASS",
+      "environment": "production read-only"
+    },
+    {
+      "module": "Public authentication",
+      "case": "Open production password reset form",
+      "platform": "Tablet web",
+      "status": "PASS",
+      "environment": "production read-only"
+    },
+    {
+      "module": "Public authentication",
+      "case": "Open production login form",
+      "platform": "Phone web",
+      "status": "PASS",
+      "environment": "production read-only"
+    },
+    {
+      "module": "Public authentication",
+      "case": "Open production password reset form",
+      "platform": "Phone web",
+      "status": "PASS",
+      "environment": "production read-only"
+    },
+    {
+      "module": "Authentication and dashboard",
+      "case": "visitor signs in with simulated SMS and opens role dashboard",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Authentication and dashboard",
+      "case": "admin signs in with simulated SMS and opens role dashboard",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Authentication and dashboard",
+      "case": "staff signs in with simulated SMS and opens role dashboard",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Authentication and dashboard",
+      "case": "student signs in with simulated SMS and opens role dashboard",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Authentication and dashboard",
+      "case": "security signs in with simulated SMS and opens role dashboard",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Authentication and dashboard",
+      "case": "teacher signs in with simulated SMS and opens role dashboard",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Visitor profile",
+      "case": "Required value displays inline error",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Visitor profile",
+      "case": "PUT profile returns 200",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Visitor profile",
+      "case": "Profile persists after reload",
+      "platform": "Desktop web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Visitor profile",
+      "case": "Required value displays inline error",
+      "platform": "Phone web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Visitor profile",
+      "case": "PUT profile returns 200",
+      "platform": "Phone web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Visitor profile",
+      "case": "Profile persists after reload",
+      "platform": "Phone web",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "admin reads /admin/users (expected 200, got 200)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "admin reads /visitor/profile (expected 404, got 404)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "staff reads /admin/users (expected 403, got 403)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "staff reads /visitor/profile (expected 404, got 404)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "student reads /admin/users (expected 403, got 403)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "student reads /visitor/profile (expected 404, got 404)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "security reads /admin/users (expected 403, got 403)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "security reads /visitor/profile (expected 404, got 404)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "visitor reads /admin/users (expected 403, got 403)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "visitor reads /visitor/profile (expected 200, got 200)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "teacher reads /admin/users (expected 403, got 403)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "teacher reads /visitor/profile (expected 404, got 404)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Permissions",
+      "case": "anonymous reads /admin/users (expected 401, got 401)",
+      "platform": "API",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Visitor profile",
+      "case": "User and linked visit persist in MongoDB with no duplicates",
+      "platform": "Database",
+      "status": "PASS",
+      "environment": "isolated"
+    },
+    {
+      "module": "Authentication and dashboard",
+      "case": "Protected API rejects the credential-stage session before OTP on an untrusted browser",
+      "platform": "API",
+      "status": "FAIL",
+      "environment": "isolated"
+    },
+    {
+      "module": "Native mobile",
+      "case": "Install and exercise signed release",
+      "platform": "Android",
+      "status": "BLOCKED",
+      "environment": "isolated"
+    },
+    {
+      "module": "Native mobile",
+      "case": "Install and exercise signed release",
+      "platform": "iOS",
+      "status": "BLOCKED",
+      "environment": "isolated"
+    },
+    {
+      "module": "NFC",
+      "case": "Physical reader tap and attendance propagation",
+      "platform": "Native and hardware",
+      "status": "BLOCKED",
+      "environment": "isolated"
+    },
+    {
+      "module": "External services",
+      "case": "Real Gmail OTP, Smart/TNT SMS, external ID verification, and push receipts",
+      "platform": "Web and mobile",
+      "status": "BLOCKED",
+      "environment": "isolated"
+    },
+    {
+      "module": "Registration and recovery submission",
+      "case": "Complete interactive workflow and edge-case tests",
+      "platform": "Web and mobile",
+      "status": "NOT TESTED",
+      "environment": "isolated"
+    },
+    {
+      "module": "Account administration",
+      "case": "Complete interactive workflow and edge-case tests",
+      "platform": "Web and mobile",
+      "status": "NOT TESTED",
+      "environment": "isolated"
+    },
+    {
+      "module": "Attendance mutations",
+      "case": "Complete interactive workflow and edge-case tests",
+      "platform": "Web and mobile",
+      "status": "NOT TESTED",
+      "environment": "isolated"
+    },
+    {
+      "module": "Appointments and cross-role approval",
+      "case": "Complete interactive workflow and edge-case tests",
+      "platform": "Web and mobile",
+      "status": "NOT TESTED",
+      "environment": "isolated"
+    },
+    {
+      "module": "Visitor supervision",
+      "case": "Complete interactive workflow and edge-case tests",
+      "platform": "Web and mobile",
+      "status": "NOT TESTED",
+      "environment": "isolated"
+    },
+    {
+      "module": "Notifications and reports",
+      "case": "Complete interactive workflow and edge-case tests",
+      "platform": "Web and mobile",
+      "status": "NOT TESTED",
+      "environment": "isolated"
+    },
+    {
+      "module": "Search and filtering",
+      "case": "Complete interactive workflow and edge-case tests",
+      "platform": "Web and mobile",
+      "status": "NOT TESTED",
+      "environment": "isolated"
+    },
+    {
+      "module": "Maps and location",
+      "case": "Complete interactive workflow and edge-case tests",
+      "platform": "Web and mobile",
+      "status": "NOT TESTED",
+      "environment": "isolated"
+    },
+    {
+      "module": "Settings",
+      "case": "Complete interactive workflow and edge-case tests",
+      "platform": "Web and mobile",
+      "status": "NOT TESTED",
+      "environment": "isolated"
+    }
+  ],
+  "findings": [
+    "In the isolated environment a credential-stage session authorized protected reads before OTP. Treat as open until server-side enforcement is corrected and retested.",
+    "Visitor profile fix from the previous release was retested on desktop and phone-width web. No new code fixes or redeployment were performed during this pass."
+  ],
+  "priorities": [
+    "Enforce OTP server-side for untrusted sessions while preserving the intended trusted-device flow.",
+    "Test on installable Android and iOS environments with controlled mail, SMS, push, OCR and reader access.",
+    "Expand dynamic inventory and run remaining role and cross-role workflows in isolation."
+  ]
+}

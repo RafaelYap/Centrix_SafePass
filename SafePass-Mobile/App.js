@@ -8,6 +8,7 @@ import {
 } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { brandColors } from "./styles/brandColors";
+import ThemeProvider from "./theme/ThemeProvider";
 import AviationSplash from "./components/AviationSplash";
 import NotificationInbox from "./components/NotificationInbox";
 import WebAlertHost from "./components/WebAlertHost";
@@ -399,6 +400,10 @@ const ProtectedScreen = ({
 };
 
 export default function App() {
+  return <ThemeProvider><SafePassApp /></ThemeProvider>;
+}
+
+function SafePassApp() {
   const navigationRef = useNavigationContainerRef();
   const idleTimerRef = useRef(null);
   const appStateRef = useRef(AppState.currentState);

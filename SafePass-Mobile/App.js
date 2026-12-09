@@ -422,6 +422,7 @@ function SafePassApp() {
       message: options.message || "Preparing for departure...",
       arrivalMessage: options.arrivalMessage || "Arriving at destination...",
       duration: options.duration || 2500,
+      fadeDuration: options.fadeDuration,
     });
   }, []);
 

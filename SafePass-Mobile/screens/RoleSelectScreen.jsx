@@ -2,6 +2,7 @@ import { WEB_VERSION_LABEL } from "../utils/webBranding";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
+  AccessibilityInfo,
   Image,
   Linking,
   Platform,
@@ -264,12 +265,19 @@ export default function RoleSelectScreen({ navigation, route }) {
     screenEnterAnim,
   ]);
 
-  const navigateWithTransition = (callback, arrivalMessage = "Arriving at destination...") => {
+  const navigateWithTransition = async (callback, arrivalMessage = "Arriving at destination...") => {
+    if (pendingNavigationRef.current) return;
     pendingNavigationRef.current = callback;
+    const reduceMotion = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
+    if (reduceMotion) {
+      pendingNavigationRef.current = null;
+      callback();
+      return;
+    }
     setJourneyArrivalMessage(arrivalMessage);
     Animated.timing(pageTransitionAnim, {
       toValue: 0,
-      duration: 180,
+      duration: 20,
       easing: Easing.inOut(Easing.cubic),
       useNativeDriver: Platform.OS !== "web",
     }).start(({ finished }) => {
@@ -279,7 +287,8 @@ export default function RoleSelectScreen({ navigation, route }) {
           mode: "journey",
           message: "Preparing for departure...",
           arrivalMessage,
-          duration: 2500,
+          duration: 160,
+          fadeDuration: 120,
           onBeforeFade: () => {
             pendingNavigationRef.current?.();
             pendingNavigationRef.current = null;
@@ -833,7 +842,8 @@ export default function RoleSelectScreen({ navigation, route }) {
             mode="journey"
             message="Preparing for departure..."
             arrivalMessage={journeyArrivalMessage}
-            duration={2700}
+            duration={160}
+            fadeDuration={120}
             onDone={handleTakeoffDone}
           />
         ) : null}
@@ -1165,7 +1175,8 @@ export default function RoleSelectScreen({ navigation, route }) {
             mode="journey"
             message="Preparing for departure..."
             arrivalMessage={journeyArrivalMessage}
-            duration={2700}
+            duration={160}
+            fadeDuration={120}
             onDone={handleTakeoffDone}
           />
       ) : null}

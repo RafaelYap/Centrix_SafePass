@@ -1,3 +1,4 @@
+import PassCard from "../components/ui/PassCard";
 import Alert from '../utils/Alert';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -826,30 +827,16 @@ export default function StudentDashboardScreen({ navigation }) {
   );
 
   const renderAttendanceCard = () => (
-    <View style={styles.passCard}>
-      <View style={styles.passGlow} />
-      <View style={styles.passTop}>
-        <View style={styles.passAvatar}>
-          <Text style={styles.passAvatarText}>{studentName.slice(0, 1).toUpperCase()}</Text>
-        </View>
-        <View style={styles.passIdentity}>
-          <Text style={styles.passName} numberOfLines={1}>{studentName}</Text>
-          <Text style={styles.passRole}>{roleLabel} Virtual Card</Text>
-        </View>
-        <View style={[styles.passStatusPill, { backgroundColor: passStateColor }]}>
-          <Text style={styles.passStatusPillText}>{passStateLabel}</Text>
-        </View>
-      </View>
-
-      <View style={styles.passCodePanel}>
-        <View>
-          <Text style={styles.passCodeLabel}>{roleLabel} ID</Text>
-          <Text style={styles.passCodeValue}>{user?.studentId || user?.teacherId || "Not assigned"}</Text>
-        </View>
-        <View style={styles.nfcMiniBadge}>
-          <Ionicons name="radio-outline" size={16} color="#FFFFFF" />
-          <Text style={styles.nfcMiniBadgeText}>{canUseNativeNfc ? "NFC Ready" : user?.nfcCardId ? "Linked" : "Mobile"}</Text>
-        </View>
+    <PassCard
+      title={`${roleLabel} pass`}
+      status={passStateLabel}
+      tone={passState === "inside" ? "success" : "info"}
+      name={studentName}
+      passId={user?.studentId || user?.teacherId || "Not assigned"}
+    >
+      <View style={styles.nfcMiniBadge}>
+        <Ionicons name="radio-outline" size={16} color={BRAND.surface} />
+        <Text style={styles.nfcMiniBadgeText}>{canUseNativeNfc ? "NFC Ready" : user?.nfcCardId ? "Linked" : "Mobile"}</Text>
       </View>
 
       <View style={styles.readerPanel}>
@@ -862,7 +849,7 @@ export default function StudentDashboardScreen({ navigation }) {
             {canUseNativeNfc
               ? `${readerInstruction} NFC is available on this phone.`
               : Platform.OS === "web"
-                ? "Web browsers can't use NFC. Use the SafePass app at campus readers, or record your tap with the button below."
+                ? "To scan directly with your phone, open the SafePass app. You can also record your tap below."
                 : `${readerInstruction} ${nfcAvailability.checked ? "NFC fallback is active on this build/device." : "Checking NFC..."}`}
           </Text>
         </View>
@@ -895,7 +882,7 @@ export default function StudentDashboardScreen({ navigation }) {
       <Text style={styles.nfcModeText}>
         {isNfcReading ? nfcStatus || "Listening for NFC..." : nfcModeLabel}
       </Text>
-    </View>
+    </PassCard>
   );
 
   const renderTodayTimeline = () => (

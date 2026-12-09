@@ -591,42 +591,10 @@ export default function VerificationScreen({ navigation }) {
                   </View>
                 </View>
 
-                <View
-                  style={[
-                    verificationStyles.panelMetaRow,
-                    isCompactWidth && { flexDirection: "column", flexWrap: "nowrap" },
-                  ]}
-                >
-                  <View
-                    style={[
-                      verificationStyles.panelMetaCard,
-                      isCompactWidth && { width: "100%" },
-                    ]}
-                  >
-                    <Text style={verificationStyles.panelMetaLabel}>Account</Text>
-                    <Text style={verificationStyles.panelMetaValue}>{email || "User"}</Text>
-                  </View>
-                  <View
-                    style={[
-                      verificationStyles.panelMetaCard,
-                      isCompactWidth && { width: "100%" },
-                    ]}
-                  >
-                    <Text style={verificationStyles.panelMetaLabel}>Role</Text>
-                    <Text style={verificationStyles.panelMetaValue}>{verificationConfig.roleLabel}</Text>
-                  </View>
-                  <View
-                    style={[
-                      verificationStyles.panelMetaCard,
-                      isCompactWidth && { width: "100%" },
-                    ]}
-                  >
-                    <Text style={verificationStyles.panelMetaLabel}>Method</Text>
-                    <Text style={verificationStyles.panelMetaValue}>
-                      {emailDestination ? "Email Verification" : otpSent ? "Text Message" : "Phone Verification"}
-                    </Text>
-                  </View>
-                </View>
+                <Text style={verificationStyles.panelMetaValue}>
+                  {email || "User"} · {verificationConfig.roleLabel} ·{" "}
+                  {emailDestination ? "Email verification" : otpSent ? "Text message" : "Phone verification"}
+                </Text>
 
                 {!otpVerified && (
                   <>
@@ -640,7 +608,6 @@ export default function VerificationScreen({ navigation }) {
                         </LinearGradient>
                       </View>
                       <View style={verificationStyles.userInfoCopy}>
-                        <Text style={verificationStyles.userEmail}>{email || "User"}</Text>
                         <Text style={verificationStyles.userMessage}>
                           {verificationConfig.message}
                         </Text>

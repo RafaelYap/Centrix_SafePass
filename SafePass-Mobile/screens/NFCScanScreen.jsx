@@ -1276,7 +1276,7 @@ export default function NFCScanScreen({ navigation }) {
               <View style={[styles.tapPadStatusRow, isNarrowStation && styles.tapPadStatusRowCompact]}>
                 <View style={[styles.tapPadStatusPill, { borderColor: latestTone.border }]}>
                   <View style={[styles.tapPadStatusDot, { backgroundColor: latestTone.icon }]} />
-                  <Text style={[styles.tapPadStatusText, { color: latestTone.icon }]}>
+                  <Text accessibilityLiveRegion="polite" style={[styles.tapPadStatusText, { color: latestTone.icon }]}>
                     {busy ? "Processing Tap" : isScanningMobile ? "Phone NFC Scanning" : "Ready to Scan"}
                   </Text>
                 </View>
@@ -1352,7 +1352,7 @@ export default function NFCScanScreen({ navigation }) {
                 <Ionicons name="information-circle-outline" size={16} color="#0A3D91" />
                 <Text style={styles.readerHintText}>
                   {Platform.OS === "web"
-                    ? "This station auto-arms the reader. Tap a card anywhere on this screen."
+                    ? "Keep this tab active and tap the card on the USB reader. If your reader does not send Enter, press Enter to submit."
                     : "Hold a 13.56 MHz NFC card near the back of this phone. If needed, enter the card UID manually and process the tap."}
                 </Text>
               </View>

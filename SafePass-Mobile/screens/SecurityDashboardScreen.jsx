@@ -68,6 +68,7 @@ import {
 } from "../utils/mapSettingsUtils";
 
 const SECURITY_OPERATIONAL_REFRESH_INTERVAL_MS = 60000;
+const LIVE_MAP_REFRESH_INTERVAL_MS = 5000;
 const SECURITY_DASHBOARD_LOG_THROTTLE_MS = 30000;
 const SMART_REFRESH_MIN_INTERVAL_MS = 30000;
 const securityDashboardLogTimestamps = new Map();
@@ -332,6 +333,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const sidebarAnim = useRef(new Animated.Value(isDesktop ? 1 : 0)).current;
   const fullscreenMapAnim = useRef(new Animated.Value(0)).current;
   const liveMapRefreshRef = useRef(false);
+  const liveLocationsRequestRef = useRef(null);
   const securityLiveRefreshRef = useRef(false);
   const lastOperationalRefreshAtRef = useRef(0);
   const smartRefreshAtRef = useRef(0);
@@ -411,6 +413,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const [mapStatusFilter, setMapStatusFilter] = useState("all");
   const [hoveredVisitor, setHoveredVisitor] = useState(null);
   const [visitorLocations, setVisitorLocations] = useState([]);
+  const [liveMapSync, setLiveMapSync] = useState(null);
   const [showMapModal, setShowMapModal] = useState(false);
   
   // UI State
@@ -1611,15 +1614,17 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     }
   };
 
-  const loadLiveVisitorLocations = async () => {
+  const fetchLiveVisitorLocations = async () => {
     try {
       const response = await ApiService.getSecurityLiveVisitorLocations({ limit: 200 });
       setVisitorLocations(
         normalizeLiveVisitorLocations(Array.isArray(response?.visitors) ? response.visitors : []),
       );
+      setLiveMapSync(true);
       clearConnectionIssue();
       return true;
     } catch (error) {
+      setLiveMapSync(false);
       logSecurityDashboardLoadError("live-visitor-locations", "Load live visitor locations error:", error);
       noteConnectionIssue(error);
       if (isAuthError(error)) {
@@ -1627,6 +1632,15 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       }
       return false;
     }
+  };
+
+  const loadLiveVisitorLocations = () => {
+    if (!liveLocationsRequestRef.current) {
+      liveLocationsRequestRef.current = fetchLiveVisitorLocations().finally(() => {
+        liveLocationsRequestRef.current = null;
+      });
+    }
+    return liveLocationsRequestRef.current;
   };
 
   const loadSecurityLivePresence = async () => {
@@ -2256,11 +2270,23 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
 
   useEffect(() => {
     const isMapVisible = activeTab === 'map' || showMapModal;
-    if (!isMapVisible) return undefined;
+    if (!user || !isMapVisible) return undefined;
 
-    refreshLiveMapData();
-    return undefined;
-  }, [activeTab, showMapModal]);
+    void refreshLiveMapData();
+    const interval = setInterval(() => {
+      const isForeground = Platform.OS === "web"
+        ? typeof document !== "undefined" && document.visibilityState === "visible"
+        : AppState.currentState === "active";
+      if (isForeground && navigation?.isFocused?.()) {
+        void loadLiveVisitorLocations();
+      }
+    }, LIVE_MAP_REFRESH_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [activeTab, showMapModal, navigation, user]);
+
+  const mapSyncLabel = liveMapSync === false
+    ? "Map updates interrupted. Showing last known locations."
+    : liveMapSync ? "Auto-refreshes every 5 seconds" : "Waiting for location data";
 
   useEffect(() => {
     if (!selectedVisitor?._id) return;
@@ -4176,6 +4202,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         <View style={styles.mapToolbar}>
           <View style={styles.mapToolbarCopy}>
             <Text style={styles.mapToolbarTitle}>Campus Map</Text>
+            <Text style={styles.mapToolbarMeta}>{mapSyncLabel}</Text>
             <Text style={styles.mapToolbarMeta}>{getMapLastUpdatedLabel(visitorLocations)}</Text>
           </View>
           <TouchableOpacity style={styles.mapToolbarRefresh} onPress={refreshData}>
@@ -6425,6 +6452,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
           value={mapStatusFilter}
           onChange={setMapStatusFilter}
         />
+        <Text style={securityMobileStyles.mapUpdatedText}>{mapSyncLabel}</Text>
         <Text style={securityMobileStyles.mapUpdatedText}>{getMapLastUpdatedLabel(visitorLocations)}</Text>
         <View style={securityMobileStyles.mobileMapCard}>
           <SharedMonitoringMap
@@ -6806,7 +6834,10 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         ]}
       >
         <View style={styles.fullscreenModalHeader}>
-          <Text style={styles.fullscreenModalTitle}>Live Visitor Tracking</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.fullscreenModalTitle}>Live Visitor Tracking</Text>
+            <Text style={{ color: "#FFFFFF" }}>{mapSyncLabel}</Text>
+          </View>
           <TouchableOpacity
             style={styles.fullscreenMinimizeButton}
             onPress={() => setShowMapModal(false)}

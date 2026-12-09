@@ -16,7 +16,7 @@
     ],
     "ios": {
       "bundleIdentifier": "com.sapphire.centrixsafepass",
-      "buildNumber": "109",
+      "buildNumber": "110",
       "supportsTablet": true,
       "infoPlist": {
         "NSCameraUsageDescription": "This app uses the camera to take photos of your ID for verification",

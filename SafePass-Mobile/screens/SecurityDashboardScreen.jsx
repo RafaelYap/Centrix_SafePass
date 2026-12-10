@@ -1574,7 +1574,10 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         .filter((log, index, items) =>
           index === items.findIndex((item) => String(item?._id) === String(log?._id)),
         )
-        .sort((left, right) => new Date(right?.timestamp || 0) - new Date(left?.timestamp || 0));
+        .sort((left, right) =>
+          (Date.parse(right?.timestamp || right?.createdAt) || 0) -
+          (Date.parse(left?.timestamp || left?.createdAt) || 0),
+        );
       setVisitors(collections);
       setVisitorStats(stats);
       setAnalytics(operationalAnalytics);
@@ -3783,6 +3786,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       }
     >
       <View style={styles.dashboardShell}>
+      {renderRecentActivity(true)}
       <View style={{ gap: spacing.md, marginBottom: spacing.xl }}>
         {renderNextArrivalPanel()}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -6109,6 +6113,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const renderMobileMonitor = () => (
     <>
       {renderMobileHeader()}
+      {renderRecentActivity()}
       {renderNextArrivalPanel()}
       <Text style={mobileDarkModeEnabled ? securityMobileStyles.darkMutedText : undefined}>
         {`${visitorStats.activeNow || 0} inside · ${visitors.approved.length + visitors.notReady.length} expected · ${alerts.length} alerts · ${livePresenceSummary?.total || visitorStats.activeNow || 0} onsite · ${mobileNeedsAttentionVisitors.length} in queue · ${mobileWrongLocationCount} location flags`}
@@ -6169,6 +6174,37 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     </>
   );
 
+  const renderActivityRow = (log, index) => {
+    const display = getMobileLogDisplay(log);
+    const notes = typeof log.notes === "string" ? log.notes.trim() : "";
+    return (
+      <View key={log._id || `${log.timestamp || log.createdAt}-${index}`} style={[securityMobileStyles.logCard, mobileDarkModeEnabled && securityMobileStyles.darkCard]}>
+        <View style={[securityMobileStyles.logIcon, { backgroundColor: `${display.color}16` }]}>
+          <Ionicons name={display.icon} size={18} color={display.color} />
+        </View>
+        <View style={securityMobileStyles.logCopy}>
+          <Text style={[securityMobileStyles.logTitle, mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]}>{display.title}</Text>
+          <Text style={[securityMobileStyles.logMessage, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{display.message}</Text>
+          {notes && notes !== display.title && notes !== display.message ? (
+            <Text style={[securityMobileStyles.logMessage, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{notes}</Text>
+          ) : null}
+          <Text style={[securityMobileStyles.logTime, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{formatDateTime(log.timestamp || log.createdAt)}</Text>
+        </View>
+      </View>
+    );
+  };
+
+  const renderRecentActivity = (desktop = false) => (
+    <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
+      <Text accessibilityRole="header" style={[securityMobileStyles.sectionTitle, !desktop && mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]}>Recent activity</Text>
+      <View style={securityMobileStyles.feedList}>
+        {recentAccess.length
+          ? recentAccess.slice(0, 5).map(renderActivityRow)
+          : <MobileEmptyState dark={mobileDarkModeEnabled} icon="time-outline" title="No recent activity" />}
+      </View>
+    </View>
+  );
+
   const renderMobileLogs = () => (
     <>
       <View style={securityMobileStyles.compactHeader}>
@@ -6181,21 +6217,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       </View>
       <View style={securityMobileStyles.feedList}>
         {mobileLogItems.length ? (
-          mobileLogItems.slice(0, 12).map((log, index) => {
-            const display = getMobileLogDisplay(log);
-            return (
-              <View key={log._id || `${log.timestamp}-${index}`} style={[securityMobileStyles.logCard, mobileDarkModeEnabled && securityMobileStyles.darkCard]}>
-                <View style={[securityMobileStyles.logIcon, { backgroundColor: `${display.color}16` }]}>
-                  <Ionicons name={display.icon} size={18} color={display.color} />
-                </View>
-                <View style={securityMobileStyles.logCopy}>
-                  <Text style={[securityMobileStyles.logTitle, mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]} numberOfLines={1}>{display.title}</Text>
-                  <Text style={[securityMobileStyles.logMessage, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]} numberOfLines={1}>{display.message}</Text>
-                  <Text style={[securityMobileStyles.logTime, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{formatDateTime(log.timestamp || log.createdAt)}</Text>
-                </View>
-              </View>
-            );
-          })
+          mobileLogItems.slice(0, 12).map(renderActivityRow)
         ) : (
           <MobileEmptyState dark={mobileDarkModeEnabled} icon="list-outline" title="No activity found" message="Try another filter or search term." />
         )}

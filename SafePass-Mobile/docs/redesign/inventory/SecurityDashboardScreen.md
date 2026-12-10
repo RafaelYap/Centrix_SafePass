@@ -3,6 +3,7 @@
 | Area | Preserved behavior and placement |
 | --- | --- |
 | Mobile monitor header | Existing notification and logout handlers. Badge and checkpoint status appear in the shared header. |
+| Recent activity | Dashboard opens with the latest five recorded actions. Rows show the person, action, location, available notes and time. The Logs view keeps search and filters. |
 | Primary arrival | Uses the current approved and actionable queue. Scan opens NFC Scan and Check in by name opens the existing visitor details. |
 | Counts | Inside, expected, alerts, onsite presence, queue and location flags remain in one compact status row. |
 | Mobile queue | Existing visitor cards, details, check-in/out and approval guards, scheduled and attention sections, and show more/less controls. |

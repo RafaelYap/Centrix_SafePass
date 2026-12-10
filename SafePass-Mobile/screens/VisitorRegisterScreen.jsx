@@ -451,7 +451,6 @@ export default function VisitorRegisterScreen({ navigation, route }) {
   const isSimpleRegister = Platform.OS === "web" && viewportWidth < 640;
   const isTabletRegister = viewportWidth >= 768;
   const isDesktopRegister = viewportWidth >= 980;
-  const useTwoColumnFields = isDesktopRegister || viewportWidth >= 640;
   const registerHorizontalMargin = isCompactRegister ? 12 : 16;
   const registerShellMaxWidth = Math.min(
     isDesktopRegister ? 1240 : 860,
@@ -502,19 +501,6 @@ export default function VisitorRegisterScreen({ navigation, route }) {
   const actionButtonResponsiveStyle = isCompactRegister
     ? { width: "100%", flex: 0 }
     : null;
-  const formGridResponsiveStyle = {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "stretch",
-  };
-  const formCardResponsiveStyle = {
-    width: useTwoColumnFields ? "48.5%" : "100%",
-    flexGrow: useTwoColumnFields ? 0 : 1,
-  };
-  const formCardDesktopStyle = isDesktopRegister
-    ? visitorRegisterStyles.formCardDesktop
-    : null;
-
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showDataPrivacy, setShowDataPrivacy] = useState(false);
@@ -1593,7 +1579,7 @@ export default function VisitorRegisterScreen({ navigation, route }) {
                 </Text>
               </View>
 
-              <View style={[visitorRegisterStyles.formGrid, formGridResponsiveStyle]}>
+              <View style={[visitorRegisterStyles.formGrid, { flexDirection: "column", alignItems: "stretch" }]}>
                 {Object.entries(fieldConfig).map(([field, config]) => {
                   const isPasswordField = field === "password" || field === "confirmPassword";
                   const passwordIsVisible =
@@ -1607,8 +1593,7 @@ export default function VisitorRegisterScreen({ navigation, route }) {
                     key={field}
                     style={[
                       visitorRegisterStyles.formCard,
-                      formCardResponsiveStyle,
-                      formCardDesktopStyle,
+                      { width: "100%" },
                       isFocused && visitorRegisterStyles.formCardFocused,
                       errors[field] && visitorRegisterStyles.formCardError,
                     ]}

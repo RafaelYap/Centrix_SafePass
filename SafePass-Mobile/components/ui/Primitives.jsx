@@ -3,14 +3,14 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafePassTheme } from "../../theme/ThemeProvider";
 import { radii, spacing, statusColors, type } from "../../theme/tokens";
 
-export function Button({ label, onPress, variant = "primary", disabled = false }) {
+export function Button({ label, onPress, variant = "primary", disabled = false, selected }) {
   const { colors, customFonts } = useSafePassTheme();
   const backgroundColor = variant === "action" ? colors.beacon : variant === "secondary" ? colors.surface : colors.runway;
   const color = variant === "action" ? colors.night : variant === "secondary" ? colors.ink : colors.onNight;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [

@@ -1,3 +1,7 @@
+import { useSafePassTheme } from "../theme/ThemeProvider";
+import { appearanceOptions } from "../theme/appearance";
+import { Button } from "../components/ui/Primitives";
+import { spacing } from "../theme/tokens";
 import Alert from '../utils/Alert';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -94,7 +98,8 @@ export default function ProfileScreenV2({ navigation, onLogout }) {
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [isBiometricAvailable, setIsBiometricAvailable] = useState(false);
-  const [darkModeEnabled, setDarkModeEnabled] = useState(false);
+  const { preference, scheme, appearanceReady, changeAppearance } = useSafePassTheme();
+  const [savingAppearance, setSavingAppearance] = useState(false);
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
     newPassword: "",
@@ -131,7 +136,6 @@ export default function ProfileScreenV2({ navigation, onLogout }) {
   }, [
     notificationsEnabled,
     biometricEnabled,
-    darkModeEnabled,
     profile,
   ]);
 
@@ -182,7 +186,7 @@ export default function ProfileScreenV2({ navigation, onLogout }) {
   }, [profile]);
 
   const currentProfile = editMode ? editedProfile : profile;
-  const isDarkProfile = darkModeEnabled;
+  const isDarkProfile = scheme === "dark";
   const isSecurityProfile = roleConfig.tone === "security";
   const heroUsesDarkHeader = isDarkProfile || !isDesktop || isSecurityProfile;
   const themedCardStyle = [styles.card, isDarkProfile && styles.darkCard];
@@ -202,17 +206,13 @@ export default function ProfileScreenV2({ navigation, onLogout }) {
 
   const loadPreferences = async () => {
     try {
-      const [notifications, biometric, darkMode] = await Promise.all([
+      const [notifications, biometric] = await Promise.all([
         Storage.getItem("notificationsEnabled"),
         Storage.getItem("biometricEnabled"),
-        Storage.getItem("darkModeEnabled").then(async (value) =>
-          value !== null ? value : Storage.getItem("isDarkMode"),
-        ),
       ]);
       if (notifications !== null)
         setNotificationsEnabled(notifications === "true");
       if (biometric !== null) setBiometricEnabled(biometric === "true");
-      if (darkMode !== null) setDarkModeEnabled(darkMode === "true");
     } catch (e) {
       console.error("Load preferences error:", e);
     }
@@ -223,8 +223,6 @@ export default function ProfileScreenV2({ navigation, onLogout }) {
       await Promise.all([
         Storage.setItem("notificationsEnabled", String(notificationsEnabled)),
         Storage.setItem("biometricEnabled", String(biometricEnabled)),
-        Storage.setItem("darkModeEnabled", String(darkModeEnabled)),
-        Storage.setItem("isDarkMode", JSON.stringify(darkModeEnabled)),
       ]);
     } catch (e) {
       console.error("Save preferences error:", e);
@@ -979,19 +977,29 @@ export default function ProfileScreenV2({ navigation, onLogout }) {
           thumbColor="#FFFFFF"
         />
       </View>
-      <View style={[styles.prefRow, isDarkProfile && styles.darkPrefRow]}>
-        <View style={styles.prefText}>
-          <Text style={[styles.prefTitle, isDarkProfile && styles.darkText]}>Dark Mode</Text>
-          <Text style={themedMutedStyle}>
-            Switch this profile module to a darker interface.
-          </Text>
+      <View style={{ gap: spacing.sm, paddingVertical: spacing.md }}>
+        <Text style={[styles.prefTitle, isDarkProfile && styles.darkText]}>Appearance</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {appearanceOptions.map((option) => (
+            <Button
+              key={option}
+              label={option[0].toUpperCase() + option.slice(1)}
+              variant={option === preference ? "primary" : "secondary"}
+              selected={option === preference}
+              disabled={!appearanceReady || savingAppearance}
+              onPress={async () => {
+                setSavingAppearance(true);
+                try {
+                  await changeAppearance(option);
+                } catch {
+                  Alert.alert("Appearance not saved", "Try changing the appearance again.");
+                } finally {
+                  setSavingAppearance(false);
+                }
+              }}
+            />
+          ))}
         </View>
-        <Switch
-          value={darkModeEnabled}
-          onValueChange={setDarkModeEnabled}
-          trackColor={{ false: "#CBD5E1", true: "#0A3D91" }}
-          thumbColor="#FFFFFF"
-        />
       </View>
       <View style={[styles.prefRow, isDarkProfile && styles.darkPrefRow]}>
         <View style={styles.prefText}>

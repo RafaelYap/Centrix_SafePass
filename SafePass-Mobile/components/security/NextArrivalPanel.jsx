@@ -23,6 +23,7 @@ export default function NextArrivalPanel({ arrival, onScan, onCheckInByName }) {
           </View>
           <Text style={[text, styles.name]}>{arrival.name}</Text>
           {arrival.office ? <Text style={text}>{arrival.office}</Text> : null}
+          {arrival.idType ? <Text style={[text, { color: colors.muted }]}>{arrival.idType}</Text> : null}
         </>
       ) : <Text style={[text, { color: colors.muted }]}>No visitors ready for check-in.</Text>}
       <View style={styles.actions}>

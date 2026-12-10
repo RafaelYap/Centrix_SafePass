@@ -24,7 +24,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { ScreenHeader } from "../components/ui/Primitives";
+import { Button, ScreenHeader } from "../components/ui/Primitives";
+import { spacing } from "../theme/tokens";
 import NextArrivalPanel from "../components/security/NextArrivalPanel";
 import { useSafePassTheme } from "../theme/ThemeProvider";
 import * as ImagePicker from 'expo-image-picker';
@@ -3782,82 +3783,15 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       }
     >
       <View style={styles.dashboardShell}>
-      <View style={styles.securityHeroSection}>
-        <LinearGradient
-          colors={['#041E42', '#0A3D91', '#1C6DD0']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.securityHeroCard}
-        >
-          <View style={styles.securityHeroTop}>
-            <View style={styles.securityHeroBadge}>
-              <Ionicons name="shield-checkmark-outline" size={14} color="#D8E8FF" />
-              <Text style={styles.securityHeroBadgeText}>Security Operations Center</Text>
-            </View>
-            <View style={styles.securityHeroShiftBadge}>
-              <Text style={styles.securityHeroShiftText}>On Duty</Text>
-            </View>
-          </View>
-
-          <Text style={styles.securityHeroTitle}>Keep campus access moving safely and visibly.</Text>
-          <Text style={styles.securityHeroSubtitle}>
-            Track approved visitors, monitor live movement, and respond to alerts from one command workspace.
-          </Text>
-
-          <View style={styles.securityHeroActions}>
-            <TouchableOpacity
-              style={styles.securityHeroPrimaryAction}
-              onPress={() => selectGuardSubmodule('nfc-assign')}
-              accessibilityRole="button"
-              accessibilityLabel="Open NFC assignment module"
-            >
-              <Ionicons name="scan-outline" size={18} color="#0A3D91" />
-              <Text style={styles.securityHeroPrimaryActionText}>NFC Scan</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.securityHeroSecondaryAction}
-              onPress={() => selectGuardSubmodule('map-ground')}
-            >
-              <Ionicons name="map-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.securityHeroSecondaryActionText}>Live Map</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.securityHeroStats}>
-            <View style={styles.securityHeroStatCard}>
-              <Text style={styles.securityHeroStatValue}>{visitorStats.activeNow}</Text>
-              <Text style={styles.securityHeroStatLabel}>Active Visitors</Text>
-            </View>
-            <View style={styles.securityHeroStatCard}>
-              <Text style={styles.securityHeroStatValue}>{visitorStats.totalToday}</Text>
-              <Text style={styles.securityHeroStatLabel}>Today's Visits</Text>
-            </View>
-            <View style={styles.securityHeroStatCard}>
-              <Text style={styles.securityHeroStatValue}>{unreadCount}</Text>
-              <Text style={styles.securityHeroStatLabel}>Unread Alerts</Text>
-            </View>
-          </View>
-        </LinearGradient>
-
-        <View style={styles.securityHeroSideCards}>
-          <View style={styles.securityHeroSideCard}>
-            <View style={[styles.securityHeroSideIcon, { backgroundColor: '#EEF5FF' }]}>
-              <Ionicons name="people-circle-outline" size={18} color="#0A3D91" />
-            </View>
-            <Text style={styles.securityHeroSideValue}>{dashboardStats.activeUsers}</Text>
-            <Text style={styles.securityHeroSideLabel}>On-Site Now</Text>
-            <Text style={styles.securityHeroSideMeta}>{visitorStats.pendingApproval} awaiting admin review</Text>
-          </View>
-
-          <View style={styles.securityHeroSideCard}>
-            <View style={[styles.securityHeroSideIcon, { backgroundColor: '#EEF5FF' }]}>
-              <Ionicons name="document-text-outline" size={18} color="#1C6DD0" />
-            </View>
-            <Text style={styles.securityHeroSideValue}>{reports.length}</Text>
-            <Text style={styles.securityHeroSideLabel}>Reports Logged</Text>
-            <Text style={styles.securityHeroSideMeta}>{alerts.length} security alert{alerts.length === 1 ? '' : 's'} tracked</Text>
-          </View>
+      <View style={{ gap: spacing.md, marginBottom: spacing.xl }}>
+        {renderNextArrivalPanel()}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          <Button label="NFC assignment" variant="secondary" onPress={() => selectGuardSubmodule("nfc-assign")} />
+          <Button label="Live map" variant="secondary" onPress={() => selectGuardSubmodule("map-ground")} />
         </View>
+        <Text style={styles.infoLabel}>
+          {`${visitorStats.totalToday} visits today · ${unreadCount} unread alerts · ${dashboardStats.activeUsers} onsite · ${visitorStats.pendingApproval} awaiting review · ${reports.length} reports · ${alerts.length} security alerts`}
+        </Text>
       </View>
 
       <View style={styles.securityWorkspaceGrid}>
@@ -5993,6 +5927,19 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     (visitor) => visitor.status !== "checked_in" && isAwaitingApprovedArrival(visitor) && isCheckInAllowedNow(visitor),
   );
 
+  const renderNextArrivalPanel = () => (
+    <NextArrivalPanel
+      arrival={nextReadyArrival ? {
+        time: formatTime(nextReadyArrival.visitTime || nextReadyArrival.visitDate),
+        name: nextReadyArrival.fullName || "Visitor",
+        office: getVisitorExpectedOfficeLabel(nextReadyArrival),
+        idType: nextReadyArrival.idType,
+      } : null}
+      onScan={() => navigation.navigate("NFCScan")}
+      onCheckInByName={() => handleViewDetails(nextReadyArrival)}
+    />
+  );
+
   function renderMobileFocusPanel() {
     return (
       <View style={[securityMobileStyles.focusPanel, mobileDarkModeEnabled && securityMobileStyles.darkCard]}>
@@ -6162,15 +6109,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const renderMobileMonitor = () => (
     <>
       {renderMobileHeader()}
-      <NextArrivalPanel
-        arrival={nextReadyArrival ? {
-          time: formatTime(nextReadyArrival.visitTime || nextReadyArrival.visitDate),
-          name: nextReadyArrival.fullName || "Visitor",
-          office: nextReadyArrival.appointmentDepartment || nextReadyArrival.assignedOffice || nextReadyArrival.host,
-        } : null}
-        onScan={() => navigation.navigate("NFCScan")}
-        onCheckInByName={() => handleViewDetails(nextReadyArrival)}
-      />
+      {renderNextArrivalPanel()}
       <Text style={mobileDarkModeEnabled ? securityMobileStyles.darkMutedText : undefined}>
         {`${visitorStats.activeNow || 0} inside · ${visitors.approved.length + visitors.notReady.length} expected · ${alerts.length} alerts · ${livePresenceSummary?.total || visitorStats.activeNow || 0} onsite · ${mobileNeedsAttentionVisitors.length} in queue · ${mobileWrongLocationCount} location flags`}
       </Text>

@@ -1,3 +1,4 @@
+import { StatusPill, RecordTime } from "../components/ui/Primitives";
 import Alert from "../utils/Alert";
 import { exportRecordsToCSV } from "../utils/printUtils";
 import { fetchPaginatedRecords } from "../utils/paginatedRecords";
@@ -505,9 +506,9 @@ export default function AccessLogScreen({ navigation }) {
                       <View style={accessLogStyles.logDetails}>
                         <View style={accessLogStyles.logTime}>
                           <Ionicons name="time-outline" size={14} color="#9CA3AF" />
-                          <Text style={accessLogStyles.logTimeText}>
+                          <RecordTime style={accessLogStyles.logTimeText}>
                             {formatFullDate(log.timestamp)}
-                          </Text>
+                          </RecordTime>
                         </View>
 
                         {log.nfcCardId && (
@@ -526,17 +527,10 @@ export default function AccessLogScreen({ navigation }) {
                     </View>
 
                     <View style={accessLogStyles.logStatus}>
-                      <View style={[
-                        accessLogStyles.statusBadge,
-                        { backgroundColor: getStatusBgColor(log.status) }
-                      ]}>
-                        <Text style={[
-                          accessLogStyles.statusBadgeText,
-                          { color: getStatusColor(log.status) }
-                        ]}>
-                          {log.status?.toUpperCase()}
-                        </Text>
-                      </View>
+                      <StatusPill
+                        label={String(log.status || "Recorded").replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase())}
+                        tone={log.status === "granted" ? "success" : log.status === "denied" ? "danger" : "info"}
+                      />
                     </View>
                   </TouchableOpacity>
                 ))}

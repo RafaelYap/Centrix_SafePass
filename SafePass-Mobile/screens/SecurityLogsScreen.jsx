@@ -1,3 +1,4 @@
+import { StatusPill, RecordTime } from "../components/ui/Primitives";
 import Alert from "../utils/Alert";
 import { exportRecordsToCSV } from "../utils/printUtils";
 import { fetchPaginatedRecords } from "../utils/paginatedRecords";
@@ -30,13 +31,13 @@ const formatLogTime = (value) =>
 const getLogMeta = (log = {}) => {
   const type = String(log.type || log.eventType || log.action || log.status || "").toLowerCase();
   if (type.includes("denied") || type.includes("alert") || type.includes("failed")) {
-    return { icon: "alert-circle-outline", color: BRAND.danger, label: "Attention" };
+    return { icon: "alert-circle-outline", color: BRAND.danger, label: "Attention", tone: "danger" };
   }
   if (type.includes("checkout") || type.includes("out")) {
     return { icon: "exit-outline", color: "#475569", label: "Check-out" };
   }
   if (type.includes("checkin") || type.includes("in") || type.includes("granted")) {
-    return { icon: "shield-checkmark-outline", color: BRAND.success, label: "Access" };
+    return { icon: "shield-checkmark-outline", color: BRAND.success, label: "Access", tone: "success" };
   }
   return { icon: "information-circle-outline", color: BRAND.blue, label: "Activity" };
 };
@@ -250,14 +251,14 @@ export default function SecurityLogsScreen({ navigation }) {
                     <Text style={screenStyles.logTitle} numberOfLines={1}>
                       {getLogTitle(log)}
                     </Text>
-                    <Text style={[screenStyles.logType, { color: meta.color }]}>{meta.label}</Text>
+                    <StatusPill label={meta.label} tone={meta.tone} />
                   </View>
                   <Text style={screenStyles.logDescription} numberOfLines={2}>
                     {getLogDescription(log)}
                   </Text>
-                  <Text style={screenStyles.logTime}>
+                  <RecordTime style={screenStyles.logTime}>
                     {formatLogTime(log.createdAt || log.timestamp || log.time || log.updatedAt)}
-                  </Text>
+                  </RecordTime>
                 </View>
               </TouchableOpacity>
             );

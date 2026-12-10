@@ -1,3 +1,4 @@
+import { colors as designColors, statusColors, type } from "../theme/tokens";
 import Alert from '../utils/Alert';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -322,7 +323,15 @@ const buildCheckpointOptions = (rooms = MONITORING_MAP_OFFICES, roomPositions = 
 };
 
 const getResultTone = (result) => {
-  if (!result) return { background: "#EFF6FF", border: "#BFDBFE", icon: "#0A3D91", label: "Ready" };
+  if (!result) return { background: designColors.beacon, border: designColors.line, icon: designColors.night, label: "Ready" };
+  if (result.status === "queued_offline" || result.raw?.code === "WAIT_IN_LOBBY") {
+    return {
+      background: statusColors.warning.surface,
+      border: designColors.line,
+      icon: statusColors.warning.ink,
+      label: result.status === "queued_offline" ? "Saved offline" : "Wait in lobby",
+    };
+  }
   if (!result.success) return { background: "#FEF2F2", border: "#FCA5A5", icon: "#B91C1C", label: "Blocked" };
   if (String(result.action || "").includes("office_departure")) {
     return { background: "#FFF7ED", border: "#FDBA74", icon: "#C2410C", label: "Left Office" };
@@ -1302,9 +1311,14 @@ export default function NFCScanScreen({ navigation }) {
                   />
                 )}
               </Animated.View>
-              <Text style={[styles.tapPadTitle, isCompactStation && styles.tapPadTitleCompact, { color: latestTone.icon }]}>
-                {busy ? "Processing Tap" : latestResult ? latestTone.label : "Ready To Tap"}
+              <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.tapPadTitle, isCompactStation && styles.tapPadTitleCompact, { color: latestTone.icon }]}>
+                {busy ? "Processing tap" : latestResult ? latestTone.label : "Ready to tap"}
               </Text>
+              {!busy && latestResult?.success && latestResult.name ? (
+                <Text style={[styles.tapPadSubtitle, { fontSize: type.lead }]}>
+                  {[latestResult.name, latestResult.checkpoint].filter(Boolean).join(" · ")}
+                </Text>
+              ) : null}
               <Text style={styles.tapPadSubtitle}>
                 {latestResult?.message ||
                   (Platform.OS === "web"
@@ -2778,13 +2792,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   tapPadTitle: {
-    fontSize: 28,
+    fontSize: type.destination,
     fontWeight: "900",
     textAlign: "center",
   },
   tapPadTitleCompact: {
-    fontSize: 23,
-    lineHeight: 29,
+    fontSize: type.heading,
+    lineHeight: 36,
   },
   tapPadSubtitle: {
     marginTop: 10,

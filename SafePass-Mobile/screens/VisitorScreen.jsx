@@ -1,3 +1,4 @@
+import PassCard from "../components/ui/PassCard";
 import Alert from '../utils/Alert';
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -299,21 +300,14 @@ export default function VisitorScreen({ navigation, route }) {
             },
           ]}
         >
-          {/* Card Background with Gradient Effect */}
-          <View style={visitorScreenStyles.cardBackground}>
-            <View style={visitorScreenStyles.cardPattern} />
-            
-            {/* Card Header */}
-            <View style={visitorScreenStyles.cardHeader}>
-              <View>
-                <Text style={visitorScreenStyles.cardTitle}>VISITOR ACCESS</Text>
-                <Text style={visitorScreenStyles.cardSubtitle}>Sapphire International Aviation Academy</Text>
-              </View>
-              <View style={visitorScreenStyles.cardLogo}>
-                <Ionicons name="airplane" size={24} color="#FFFFFF" />
-              </View>
-            </View>
-
+          <PassCard
+            title="Visitor pass"
+            name={visitor.fullName}
+            passId={visitor.id || "VIS-" + Math.random().toString(36).substring(2, 10).toUpperCase()}
+            destination={visitor.department || visitor.host}
+            date={visitor.visitDate ? formatDate(visitor.visitDate) : null}
+            time={visitor.visitTime ? formatTime(visitor.visitTime) : null}
+          >
             {/* Visitor Photo/Initials */}
             <View style={visitorScreenStyles.cardPhotoSection}>
               {visitor.idPhoto ? (
@@ -327,15 +321,6 @@ export default function VisitorScreen({ navigation, route }) {
               )}
             </View>
 
-            {/* Visitor Name */}
-            <Text style={visitorScreenStyles.cardName}>{visitor.fullName}</Text>
-            
-            {/* Visitor ID */}
-            <View style={visitorScreenStyles.cardIdContainer}>
-              <Text style={visitorScreenStyles.cardIdLabel}>ID</Text>
-              <Text style={visitorScreenStyles.cardId}>{visitor.id || 'VIS-' + Math.random().toString(36).substring(2, 10).toUpperCase()}</Text>
-            </View>
-
             {/* QR Code Placeholder */}
             <View style={visitorScreenStyles.qrContainer}>
               <View style={visitorScreenStyles.qrPlaceholder}>
@@ -343,22 +328,7 @@ export default function VisitorScreen({ navigation, route }) {
               </View>
             </View>
 
-            {/* Card Footer */}
-            <View style={visitorScreenStyles.cardFooter}>
-              <View style={visitorScreenStyles.cardFooterItem}>
-                <Ionicons name="calendar-outline" size={14} color="rgba(255,255,255,0.7)" />
-                <Text style={visitorScreenStyles.cardFooterText}>
-                  {formatDate(visitor.visitDate)}
-                </Text>
-              </View>
-              <View style={visitorScreenStyles.cardFooterItem}>
-                <Ionicons name="time-outline" size={14} color="rgba(255,255,255,0.7)" />
-                <Text style={visitorScreenStyles.cardFooterText}>
-                  {formatTime(visitor.visitTime)}
-                </Text>
-              </View>
-            </View>
-          </View>
+          </PassCard>
         </Animated.View>
 
         {/* Quick Actions */}
@@ -370,14 +340,14 @@ export default function VisitorScreen({ navigation, route }) {
             <Text style={visitorScreenStyles.quickActionText}>Add to Wallet</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={visitorScreenStyles.quickAction} onPress={() => Alert.alert("Download", "Downloading pass as PDF")}>
+          <TouchableOpacity style={visitorScreenStyles.quickAction} onPress={() => Alert.alert("Download", "PDF download is unavailable in this app version.")}>
             <View style={[visitorScreenStyles.quickActionIcon, { backgroundColor: '#E6F0FF' }]}>
               <Ionicons name="download-outline" size={20} color="#0A3D91" />
             </View>
             <Text style={visitorScreenStyles.quickActionText}>Download</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={visitorScreenStyles.quickAction} onPress={() => Alert.alert("Email", "Sending pass to your email")}>
+          <TouchableOpacity style={visitorScreenStyles.quickAction} onPress={() => Alert.alert("Email", "Sending a pass by email is unavailable in this app version.")}>
             <View style={[visitorScreenStyles.quickActionIcon, { backgroundColor: '#F3E8FF' }]}>
               <Ionicons name="mail-outline" size={20} color="#1C6DD0" />
             </View>

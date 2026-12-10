@@ -1,3 +1,4 @@
+import PassCard from "../components/ui/PassCard";
 import Alert from '../utils/Alert';
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -273,21 +274,14 @@ export default function VisitorPassScreen({ navigation, route }) {
             },
           ]}
         >
-          {/* Card Background with Gradient Effect */}
-          <View style={visitorPassStyles.cardBackground}>
-            <View style={visitorPassStyles.cardPattern} />
-            
-            {/* Card Header */}
-            <View style={visitorPassStyles.cardHeader}>
-              <View>
-                <Text style={visitorPassStyles.cardTitle}>VISITOR ACCESS</Text>
-                <Text style={visitorPassStyles.cardSubtitle}>Sapphire International Aviation Academy</Text>
-              </View>
-              <View style={visitorPassStyles.cardLogo}>
-                <Ionicons name="airplane" size={24} color="#FFFFFF" />
-              </View>
-            </View>
-
+          <PassCard
+            title="Visitor pass"
+            name={visitor.fullName}
+            passId={visitor._id?.slice(-8) || "VIS-0000"}
+            destination={visitor.appointmentDepartment || visitor.assignedOffice || visitor.host}
+            date={visitor.visitDate ? formatDate(visitor.visitDate) : null}
+            time={visitor.visitTime ? formatTime(visitor.visitTime) : null}
+          >
             {/* Visitor ID Image or Initials */}
             <View style={visitorPassStyles.cardPhotoSection}>
               {visitor.idImage ? (
@@ -304,17 +298,6 @@ export default function VisitorPassScreen({ navigation, route }) {
               )}
             </View>
 
-            {/* Visitor Name */}
-            <Text style={visitorPassStyles.cardName}>{visitor.fullName}</Text>
-            
-            {/* Visitor ID */}
-            <View style={visitorPassStyles.cardIdContainer}>
-              <Text style={visitorPassStyles.cardIdLabel}>ID</Text>
-              <Text style={visitorPassStyles.cardId}>
-                {visitor._id?.slice(-8) || 'VIS-0000'}
-              </Text>
-            </View>
-
             {/* QR Code */}
             <TouchableOpacity 
               style={visitorPassStyles.qrContainer}
@@ -326,22 +309,7 @@ export default function VisitorPassScreen({ navigation, route }) {
               <Text style={visitorPassStyles.qrText}>Tap to view pass details</Text>
             </TouchableOpacity>
 
-            {/* Card Footer */}
-            <View style={visitorPassStyles.cardFooter}>
-              <View style={visitorPassStyles.cardFooterItem}>
-                <Ionicons name="calendar-outline" size={14} color="rgba(255,255,255,0.7)" />
-                <Text style={visitorPassStyles.cardFooterText}>
-                  {formatDate(visitor.visitDate)}
-                </Text>
-              </View>
-              <View style={visitorPassStyles.cardFooterItem}>
-                <Ionicons name="time-outline" size={14} color="rgba(255,255,255,0.7)" />
-                <Text style={visitorPassStyles.cardFooterText}>
-                  {formatTime(visitor.visitTime)}
-                </Text>
-              </View>
-            </View>
-          </View>
+          </PassCard>
         </Animated.View>
 
         {/* Quick Actions */}

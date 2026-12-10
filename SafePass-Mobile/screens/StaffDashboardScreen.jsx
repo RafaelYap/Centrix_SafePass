@@ -22,10 +22,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Button, ListRow, ScreenHeader, StatusPill } from "../components/ui/Primitives";
+import { useSafePassTheme } from "../theme/ThemeProvider";
+import { spacing } from "../theme/tokens";
 import * as ImagePicker from "expo-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { LinearGradient } from "expo-linear-gradient";
 import ApiService from "../utils/ApiService";
 import { localDateKey } from "../utils/attendanceRecords";
 import {
@@ -477,7 +478,8 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
   const [notifications, setNotifications] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [mobileTab, setMobileTab] = useState("dashboard");
-  const [mobileDarkModeEnabled, setMobileDarkModeEnabled] = useState(false);
+  const { colors: workspaceColors, scheme } = useSafePassTheme();
+  const mobileDarkModeEnabled = scheme === "dark";
   const [filter, setFilter] = useState("pending");
   const [expandedModule, setExpandedModule] = useState("home");
   const [selectedSubmodule, setSelectedSubmodule] = useState("home");
@@ -521,43 +523,6 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
   });
   const smartRefreshAtRef = useRef(0);
 
-  const loadStaffThemePreference = useCallback(async () => {
-    try {
-      const savedDarkMode =
-        Platform.OS === "web" && typeof window !== "undefined" && window.localStorage
-          ? window.localStorage.getItem("darkModeEnabled")
-          : typeof AsyncStorage?.getItem === "function"
-            ? await AsyncStorage.getItem("darkModeEnabled")
-            : null;
-      setMobileDarkModeEnabled(savedDarkMode === "true");
-    } catch (error) {
-      console.log("Staff dark mode preference unavailable:", error?.message || error);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadStaffThemePreference();
-
-    const unsubscribeNavigationFocus = navigation?.addListener?.("focus", loadStaffThemePreference);
-
-    if (Platform.OS === "web" && typeof window !== "undefined") {
-      const handleWindowFocus = () => loadStaffThemePreference();
-      const handleStorageChange = (event) => {
-        if (!event?.key || event.key === "darkModeEnabled") {
-          loadStaffThemePreference();
-        }
-      };
-      window.addEventListener("focus", handleWindowFocus);
-      window.addEventListener("storage", handleStorageChange);
-      return () => {
-        unsubscribeNavigationFocus?.();
-        window.removeEventListener("focus", handleWindowFocus);
-        window.removeEventListener("storage", handleStorageChange);
-      };
-    }
-
-    return () => unsubscribeNavigationFocus?.();
-  }, [loadStaffThemePreference, navigation]);
   const itemsPerPage = 5;
 
   const [selectedAppointment, setSelectedAppointment] = useState(null);
@@ -2271,34 +2236,43 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
     );
   };
 
+  const renderStaffPriority = (mobile = false) => (
+    <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
+      {stats.pending > 0 ? (
+        <ListRow
+          title={staffMobileFocusState.title}
+          detail={staffMobileFocusState.message}
+          action={<Button label="Review" variant="action" onPress={() => mobile ? setMobileTab("requests") : selectSubmodule("appointment-request")} />}
+        />
+      ) : null}
+      <ListRow
+        title={nextUpcomingAppointment?.fullName || "No upcoming visitor"}
+        detail={nextUpcomingAppointment
+          ? `Next arrival · ${formatDate(nextUpcomingAppointment.visitDate)} at ${formatTime(nextUpcomingAppointment.visitTime || nextUpcomingAppointment.visitDate)}`
+          : "Your next approved appointment will appear here."}
+        action={<Button label="Schedule" variant="secondary" onPress={() => {
+          if (!mobile) {
+            handleNextArrivalPress();
+          } else {
+            setMobileTab("visitors");
+            if (nextUpcomingAppointment) setDetailAppointment(nextUpcomingAppointment);
+          }
+        }} />}
+      />
+      <Text style={{ color: mobile ? workspaceColors.muted : undefined }}>
+        {`${todaysSchedule.length} scheduled today · ${checkedInNowCount} checked in`}
+      </Text>
+    </View>
+  );
+
   const renderHomeContent = () => (
     <>
-      <LinearGradient colors={["#0A3D91", "#1E4A8C"]} style={styles.heroCard}>
-        <View style={styles.heroHeader}>
-          <View style={styles.heroCopy}>
-            <Text style={styles.heroEyebrow}>Staff Dashboard</Text>
-            <Text style={styles.heroTitle}>Staff Workspace</Text>
-            <Text style={styles.heroSubtitle}>
-              Review visitor requests, schedules, and office updates from one focused view.
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.statsRow}>
-          <View style={styles.heroStat}>
-            <Text style={styles.heroStatValue}>{stats.pending}</Text>
-            <Text style={styles.heroStatLabel}>Pending</Text>
-          </View>
-          <View style={styles.heroStat}>
-            <Text style={styles.heroStatValue}>{checkedInNowCount}</Text>
-            <Text style={styles.heroStatLabel}>Checked In</Text>
-          </View>
-          <View style={styles.heroStat}>
-            <Text style={styles.heroStatValue}>{unreadNotificationsCount}</Text>
-            <Text style={styles.heroStatLabel}>Unread Alerts</Text>
-          </View>
-        </View>
-      </LinearGradient>
+      <ScreenHeader
+        title={profileName}
+        subtitle={user?.department || "Office not assigned"}
+        action={<Button label="Profile" variant="secondary" onPress={handleAssignedOfficePress} />}
+      />
+      {renderStaffPriority()}
 
       <View style={staffVirtualStyles.webNotice}>
         <Ionicons name="phone-portrait-outline" size={20} color="#0A3D91" />
@@ -2310,52 +2284,17 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
         </View>
       </View>
 
-      <View style={styles.homeInsightsGrid}>
-        <HomeHoverPressable style={styles.homeInsightCard} onPress={handleNextArrivalPress}>
-          <View style={styles.homeInsightIconWrap}>
-            <Ionicons name="time-outline" size={18} color="#0A3D91" />
-          </View>
-          <Text style={styles.homeInsightLabel}>Next Arrival</Text>
-          <Text style={styles.homeInsightValue}>
-            {nextUpcomingAppointment?.fullName || "No upcoming visitor"}
-          </Text>
-          <Text style={styles.homeInsightMeta}>
-            {nextUpcomingAppointment
-              ? `${formatDate(nextUpcomingAppointment.visitDate)} at ${formatTime(nextUpcomingAppointment.visitTime)}`
-              : "Your next approved appointment will appear here."}
-          </Text>
-        </HomeHoverPressable>
-
-        <HomeHoverPressable style={styles.homeInsightCard} onPress={handleAssignedOfficePress}>
-          <View style={styles.homeInsightIconWrap}>
-            <Ionicons name="business-outline" size={18} color="#047857" />
-          </View>
-          <Text style={styles.homeInsightLabel}>Assigned Office</Text>
-          <Text style={styles.homeInsightValue}>{user?.department || "Not assigned"}</Text>
-          <Text style={styles.homeInsightMeta}>
-            Manage requests and records routed to your office assignment.
-          </Text>
-        </HomeHoverPressable>
-
-        <HomeHoverPressable style={styles.homeInsightCard} onPress={handleNotificationCenterPress}>
-          <View style={styles.homeInsightHeader}>
-            <View style={styles.homeInsightIconWrap}>
-              <Ionicons name="notifications-outline" size={18} color="#7C3AED" />
+      <View style={{ marginBottom: spacing.lg }}>
+        <ListRow
+          title="Notifications"
+          detail={unreadNotificationsCount ? `${unreadNotificationsCount} unread` : "All caught up"}
+          action={(
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+              <Button label="Open" variant="secondary" onPress={handleNotificationCenterPress} />
+              {unreadNotificationsCount ? <Button label="Mark all read" variant="secondary" onPress={handleMarkAllNotificationsRead} /> : null}
             </View>
-            {unreadNotificationsCount ? (
-              <TouchableOpacity style={styles.homeInsightAction} onPress={handleMarkAllNotificationsRead}>
-                <Text style={styles.homeInsightActionText}>Mark all read</Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-          <Text style={styles.homeInsightLabel}>Notification Center</Text>
-          <Text style={styles.homeInsightValue}>
-            {unreadNotificationsCount ? `${unreadNotificationsCount} new update${unreadNotificationsCount > 1 ? "s" : ""}` : "All caught up"}
-          </Text>
-          <Text style={styles.homeInsightMeta}>
-            Open recent alerts and jump straight into related appointments.
-          </Text>
-        </HomeHoverPressable>
+          )}
+        />
       </View>
 
       <View style={styles.homeWorkspaceGrid}>
@@ -2388,7 +2327,8 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
         ) : (
           <View style={styles.todayScheduleList}>
             {todaysSchedule.map((appointment) => {
-              const statusMeta = getStatusMeta(getAppointmentStatus(appointment));
+              const status = getAppointmentStatus(appointment);
+              const statusMeta = getStatusMeta(status);
               return (
                 <HomeHoverPressable
                   key={appointment._id}
@@ -2403,9 +2343,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
                 >
                   <View style={styles.todayScheduleTopRow}>
                     <Text style={styles.todayScheduleName}>{appointment.fullName}</Text>
-                    <View style={[styles.statusBadge, { backgroundColor: statusMeta.background }]}>
-                      <Text style={[styles.statusBadgeText, { color: statusMeta.color }]}>{statusMeta.label}</Text>
-                    </View>
+                    <StatusPill label={statusMeta.label} tone={status === "approved" ? "success" : "warning"} />
                   </View>
                   <Text style={styles.todayScheduleMeta}>
                     {formatTime(appointment.visitTime)} • {appointment.appointmentDepartment || appointment.assignedOffice || "Assigned department"}
@@ -3448,58 +3386,25 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
   };
 
   const renderMobileHeader = () => (
-    <View style={staffMobileStyles.header}>
-      <View style={staffMobileStyles.headerTop}>
-        <View style={staffMobileStyles.avatar}>
-          <Text style={staffMobileStyles.avatarText}>{profileInitials}</Text>
-        </View>
+    <ScreenHeader
+      title={profileName}
+      subtitle={user?.department || "Office not assigned"}
+      action={
         <View style={staffMobileStyles.headerActions}>
           <TouchableOpacity
             style={staffMobileStyles.headerIconButton}
-            onPress={() => setMobileTab("notifications")}
+            onPress={handleNotificationCenterPress}
+            accessibilityLabel="Open notifications"
           >
-            <Ionicons name="notifications-outline" size={19} color={BRAND.blue} />
-            {unreadNotificationsCount ? <View style={staffMobileStyles.dotBadge} /> : null}
+            <Ionicons name="notifications-outline" size={19} color={workspaceColors.runway} />
+            {unreadNotificationsCount ? <View style={[staffMobileStyles.dotBadge, { backgroundColor: workspaceColors.beacon }]} /> : null}
           </TouchableOpacity>
-          <TouchableOpacity style={staffMobileStyles.headerIconButton} onPress={handleLogout}>
-            <Ionicons name="log-out-outline" size={19} color={BRAND.blue} />
+          <TouchableOpacity style={staffMobileStyles.headerIconButton} onPress={handleLogout} accessibilityLabel="Sign out">
+            <Ionicons name="log-out-outline" size={19} color={workspaceColors.runway} />
           </TouchableOpacity>
         </View>
-      </View>
-      <Text style={staffMobileStyles.eyebrow}>Staff Mobile</Text>
-      <Text style={staffMobileStyles.headerTitle}>Appointment Desk</Text>
-      <Text style={staffMobileStyles.headerSubtitle}>
-        Review requests, track today&apos;s visitors, and keep your office queue moving.
-      </Text>
-      <View style={staffMobileStyles.headerStats}>
-        {[
-          ["Pending", stats.pending],
-          ["Today", todaysSchedule.length],
-          ["Inside", checkedInNowCount],
-        ].map(([label, value]) => (
-          <View key={label} style={staffMobileStyles.headerStatItem}>
-            <Text style={staffMobileStyles.headerStatValue}>{value}</Text>
-            <Text style={staffMobileStyles.headerStatLabel}>{label}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-
-  const renderMobileStats = () => (
-    <View style={staffMobileStyles.statsGrid}>
-      {[
-        { label: "Pending", value: stats.pending, icon: "mail-unread-outline", color: BRAND.warning },
-        { label: "Today", value: todaysSchedule.length, icon: "today-outline", color: BRAND.blue },
-        { label: "Inside", value: checkedInNowCount, icon: "walk-outline", color: BRAND.success },
-      ].map((item) => (
-        <View key={item.label} style={[staffMobileStyles.statCard, mobileDarkModeEnabled && staffMobileStyles.darkCard]}>
-          <Ionicons name={item.icon} size={18} color={item.color} />
-          <Text style={[staffMobileStyles.statValue, mobileDarkModeEnabled && staffMobileStyles.darkPrimaryText]}>{item.value}</Text>
-          <Text style={[staffMobileStyles.statLabel, mobileDarkModeEnabled && staffMobileStyles.darkMutedText]}>{item.label}</Text>
-        </View>
-      ))}
-    </View>
+      }
+    />
   );
 
   const renderMobileFocusPanel = () => (
@@ -3637,8 +3542,8 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
   const renderMobileDashboard = () => (
     <>
       {renderMobileHeader()}
-      {renderMobileStats()}
-      {renderMobileFocusPanel()}
+      {renderStaffPriority(true)}
+      {checkedInNowCount > 0 && stats.pending === 0 ? renderMobileFocusPanel() : null}
       <View style={staffVirtualStyles.card}>
         <View style={staffVirtualStyles.cardTopRow}>
           <View style={staffVirtualStyles.nfcIcon}>

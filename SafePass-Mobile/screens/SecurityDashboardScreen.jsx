@@ -24,7 +24,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { ScreenHeader } from "../components/ui/Primitives";
+import NextArrivalPanel from "../components/security/NextArrivalPanel";
+import { useSafePassTheme } from "../theme/ThemeProvider";
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import DateTimePicker from "../components/DateTimePicker";
@@ -419,7 +421,8 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   // UI State
   const [activeTab, setActiveTab] = useState('dashboard');
   const [securityMobileTab, setSecurityMobileTab] = useState('monitor');
-  const [mobileDarkModeEnabled, setMobileDarkModeEnabled] = useState(false);
+  const { colors: workspaceColors, scheme } = useSafePassTheme();
+  const mobileDarkModeEnabled = scheme === "dark";
   const [expandedModule, setExpandedModule] = useState('home');
   const [selectedSubmodule, setSelectedSubmodule] = useState('home-main');
   const [visitorFilter, setVisitorFilter] = useState('all');
@@ -442,23 +445,6 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showNotificationModal, setShowNotificationModal] = useState(false);
 
-  useEffect(() => {
-    const loadMobileTheme = async () => {
-      try {
-        const savedDarkMode =
-          Platform.OS === "web" && typeof window !== "undefined" && window.localStorage
-            ? window.localStorage.getItem("darkModeEnabled")
-            : typeof AsyncStorage?.getItem === "function"
-              ? await AsyncStorage.getItem("darkModeEnabled")
-              : null;
-        setMobileDarkModeEnabled(savedDarkMode === "true");
-      } catch (error) {
-        console.log("Security dark mode preference unavailable:", error?.message || error);
-      }
-    };
-
-    loadMobileTheme();
-  }, []);
   const [selectedVisitor, setSelectedVisitor] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -5986,103 +5972,26 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   };
 
   const renderMobileHeader = () => (
-    <View style={securityMobileStyles.header}>
-      <View style={securityMobileStyles.headerTop}>
-        <View style={securityMobileStyles.headerCopy}>
-          <Text style={securityMobileStyles.eyebrow}>Security Mobile</Text>
-          <Text style={securityMobileStyles.headerTitle}>Live Command</Text>
-          <View style={securityMobileStyles.headerStatusPill}>
-            <View style={securityMobileStyles.headerStatusDot} />
-            <Text style={securityMobileStyles.headerStatusText}>Checkpoint online</Text>
-          </View>
-        </View>
+    <ScreenHeader
+      title={user?.checkpointName || "Campus checkpoint"}
+      subtitle={["Checkpoint online", user?.badgeNumber].filter(Boolean).join(" · ")}
+      action={
         <View style={securityMobileStyles.headerActions}>
           <TouchableOpacity style={securityMobileStyles.headerButton} onPress={openSecurityNotifications} accessibilityLabel="Open notifications">
-            <Ionicons name="notifications-outline" size={19} color={BRAND.blue} />
-            {unreadCount > 0 ? <View style={securityMobileStyles.dotBadge} /> : null}
+            <Ionicons name="notifications-outline" size={19} color={workspaceColors.runway} />
+            {unreadCount > 0 ? <View style={[securityMobileStyles.dotBadge, { backgroundColor: workspaceColors.beacon }]} /> : null}
           </TouchableOpacity>
-          <TouchableOpacity style={securityMobileStyles.headerButton} onPress={handleLogoutPress}>
-            <Ionicons name="log-out-outline" size={19} color={BRAND.blue} />
+          <TouchableOpacity style={securityMobileStyles.headerButton} onPress={handleLogoutPress} accessibilityLabel="Sign out">
+            <Ionicons name="log-out-outline" size={19} color={workspaceColors.runway} />
           </TouchableOpacity>
         </View>
-      </View>
-      <Text style={securityMobileStyles.headerSubtitle}>
-        Scan arrivals, open the map, or review items that need attention.
-      </Text>
-      <View style={securityMobileStyles.headerStats}>
-        {[
-          ["Inside", visitorStats.activeNow || 0],
-          ["Expected", visitors.approved.length + visitors.notReady.length],
-          ["Alerts", alerts.length || 0],
-        ].map(([label, value]) => (
-          <View key={label} style={securityMobileStyles.headerStatItem}>
-            <Text style={securityMobileStyles.headerStatValue}>{value}</Text>
-            <Text style={securityMobileStyles.headerStatLabel}>{label}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
+      }
+    />
   );
 
-  const renderMobileStatusCard = () => (
-    <View style={[securityMobileStyles.statusCard, mobileDarkModeEnabled && securityMobileStyles.darkCard]}>
-      <View style={securityMobileStyles.statusCardIcon}>
-        <Ionicons name="shield-checkmark-outline" size={22} color={BRAND.success} />
-      </View>
-      <View style={securityMobileStyles.statusCardCopy}>
-        <Text style={[securityMobileStyles.statusCardTitle, mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]}>Current Status</Text>
-        <Text style={[securityMobileStyles.statusCardSubtitle, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>
-          {visitorStats.activeNow} inside - {alerts.length} alert{alerts.length === 1 ? "" : "s"}
-        </Text>
-      </View>
-      <View style={securityMobileStyles.statusCardCount}>
-        <Text style={securityMobileStyles.statusCardCountText}>{livePresenceSummary?.total || 0}</Text>
-        <Text style={securityMobileStyles.statusCardCountLabel}>On site</Text>
-      </View>
-    </View>
+  const nextReadyArrival = mobileNeedsAttentionVisitors.find(
+    (visitor) => visitor.status !== "checked_in" && isAwaitingApprovedArrival(visitor) && isCheckInAllowedNow(visitor),
   );
-
-  function renderMobileMetrics() {
-    return (
-      <View style={securityMobileStyles.statusGrid}>
-      {[
-        {
-          label: "On Site",
-          value: livePresenceSummary?.total || visitorStats.activeNow || 0,
-          helper: "Live presence",
-          icon: "radio-outline",
-          color: BRAND.success,
-          bg: "#ECFDF5",
-        },
-        {
-          label: "Queue",
-          value: mobileNeedsAttentionVisitors.length,
-          helper: "Needs action",
-          icon: "people-outline",
-          color: BRAND.blue,
-          bg: "#EEF5FF",
-        },
-        {
-          label: "Wrong Area",
-          value: mobileWrongLocationCount,
-          helper: "Location flags",
-          icon: "navigate-outline",
-          color: mobileWrongLocationCount ? BRAND.danger : "#64748B",
-          bg: mobileWrongLocationCount ? "#FEF2F2" : "#F8FAFC",
-        },
-      ].map((item) => (
-        <View key={item.label} style={[securityMobileStyles.statusMetricCard, mobileDarkModeEnabled && securityMobileStyles.darkCard]}>
-          <View style={[securityMobileStyles.statusMetricIcon, { backgroundColor: item.bg }]}>
-            <Ionicons name={item.icon} size={18} color={item.color} />
-          </View>
-          <Text style={[securityMobileStyles.statusMetricValue, mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]}>{item.value}</Text>
-          <Text style={[securityMobileStyles.statusMetricLabel, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{item.label}</Text>
-          <Text style={[securityMobileStyles.statusMetricHelper, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{item.helper}</Text>
-        </View>
-      ))}
-      </View>
-    );
-  }
 
   function renderMobileFocusPanel() {
     return (
@@ -6253,7 +6162,18 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const renderMobileMonitor = () => (
     <>
       {renderMobileHeader()}
-      {renderMobileMetrics()}
+      <NextArrivalPanel
+        arrival={nextReadyArrival ? {
+          time: formatTime(nextReadyArrival.visitTime || nextReadyArrival.visitDate),
+          name: nextReadyArrival.fullName || "Visitor",
+          office: nextReadyArrival.appointmentDepartment || nextReadyArrival.assignedOffice || nextReadyArrival.host,
+        } : null}
+        onScan={() => navigation.navigate("NFCScan")}
+        onCheckInByName={() => handleViewDetails(nextReadyArrival)}
+      />
+      <Text style={mobileDarkModeEnabled ? securityMobileStyles.darkMutedText : undefined}>
+        {`${visitorStats.activeNow || 0} inside · ${visitors.approved.length + visitors.notReady.length} expected · ${alerts.length} alerts · ${livePresenceSummary?.total || visitorStats.activeNow || 0} onsite · ${mobileNeedsAttentionVisitors.length} in queue · ${mobileWrongLocationCount} location flags`}
+      </Text>
       {renderMobileFocusPanel()}
       {renderMobileQuickActions()}
       <View style={securityMobileStyles.sectionHeader}>

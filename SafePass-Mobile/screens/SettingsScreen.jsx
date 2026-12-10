@@ -2,6 +2,7 @@ import Alert from "../utils/Alert";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -13,6 +14,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import ApiService from "../utils/ApiService";
+import { useSafePassTheme } from "../theme/ThemeProvider";
+import { appearanceOptions } from "../theme/appearance";
+import { radii, spacing } from "../theme/tokens";
 import { BRAND } from "../components/mobile/MobileRoleComponents";
 
 const settingsRows = [
@@ -37,31 +41,26 @@ const settingsRows = [
 ];
 
 export default function SettingsScreen({ navigation }) {
+  const { colors, preference, appearanceReady, changeAppearance } = useSafePassTheme();
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState("");
   const [settings, setSettings] = useState({
     visitorNotifications: true,
     approvalReminders: true,
     compactCards: false,
-    darkModeEnabled: false,
   });
   const [systemStatus, setSystemStatus] = useState("Syncing");
 
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const [savedDarkMode, savedStaffSettings, healthResponse] = await Promise.allSettled([
-          AsyncStorage.getItem("darkModeEnabled"),
+        const [savedStaffSettings, healthResponse] = await Promise.allSettled([
           AsyncStorage.getItem("staffSettings"),
           ApiService.getSystemHealth(),
         ]);
 
         if (savedStaffSettings.status === "fulfilled" && savedStaffSettings.value) {
           setSettings((current) => ({ ...current, ...JSON.parse(savedStaffSettings.value) }));
-        }
-
-        if (savedDarkMode.status === "fulfilled") {
-          setSettings((current) => ({ ...current, darkModeEnabled: savedDarkMode.value === "true" }));
         }
 
         setSystemStatus(healthResponse.status === "fulfilled" ? "Online" : "Limited");
@@ -86,12 +85,20 @@ export default function SettingsScreen({ navigation }) {
     setSettings(nextSettings);
 
     try {
-      if (key === "darkModeEnabled") {
-        await AsyncStorage.setItem("darkModeEnabled", value ? "true" : "false");
-      }
       await AsyncStorage.setItem("staffSettings", JSON.stringify(nextSettings));
     } catch (error) {
       setSettings(settings);
+      Alert.alert("Settings not saved", error?.message || "Unable to save preferences. Please retry.");
+    } finally {
+      setSavingKey("");
+    }
+  };
+
+  const updateAppearance = async (value) => {
+    setSavingKey("appearance");
+    try {
+      await changeAppearance(value);
+    } catch (error) {
       Alert.alert("Settings not saved", error?.message || "Unable to save preferences. Please retry.");
     } finally {
       setSavingKey("");
@@ -165,23 +172,31 @@ export default function SettingsScreen({ navigation }) {
 
             <View style={screenStyles.section}>
               <Text style={screenStyles.sectionTitle}>Appearance</Text>
-              <View style={screenStyles.settingRow}>
-                <View style={screenStyles.settingIcon}>
-                  <Ionicons name="moon-outline" size={19} color={BRAND.blue} />
-                </View>
-                <View style={screenStyles.settingCopy}>
-                  <Text style={screenStyles.settingTitle}>Mobile dark mode</Text>
-                  <Text style={screenStyles.settingSubtitle}>
-                    Applies to the staff mobile dashboard on the next visit.
-                  </Text>
-                </View>
-                <Switch
-                  value={settings.darkModeEnabled}
-                  onValueChange={(value) => updateSetting("darkModeEnabled", value)}
-                  disabled={Boolean(savingKey)}
-                  trackColor={{ false: "#CBD5E1", true: "#BBD7FF" }}
-                  thumbColor={settings.darkModeEnabled ? BRAND.blue : "#F8FAFC"}
-                />
+              <View accessibilityRole="radiogroup" style={appearanceStyles.options}>
+                {appearanceOptions.map((option) => {
+                  const selected = option === preference;
+                  return (
+                    <TouchableOpacity
+                      key={option}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected, disabled: !appearanceReady || Boolean(savingKey) }}
+                      {...(Platform.OS === "web" ? { "aria-checked": selected } : {})}
+                      disabled={!appearanceReady || Boolean(savingKey)}
+                      onPress={() => updateAppearance(option)}
+                      style={[
+                        appearanceStyles.option,
+                        {
+                          borderColor: selected ? colors.runway : colors.line,
+                          backgroundColor: selected ? colors.runway : colors.surface,
+                        },
+                      ]}
+                    >
+                      <Text style={{ color: selected ? colors.beacon : colors.ink }}>
+                        {option[0].toUpperCase() + option.slice(1)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             </View>
           </>
@@ -349,5 +364,17 @@ const screenStyles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "800",
     color: BRAND.muted,
+  },
+});
+
+const appearanceStyles = StyleSheet.create({
+  options: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  option: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 44,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.small,
+    borderWidth: 1,
   },
 });

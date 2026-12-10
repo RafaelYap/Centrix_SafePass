@@ -1,3 +1,4 @@
+import PassCard from "../components/ui/PassCard";
 import { subscribeNotificationUpdates } from "../utils/notificationEvents";
 ﻿import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
@@ -727,11 +728,6 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       ? "48.5%"
       : "100%";
   const compactCommandMetricCardWidth = viewportWidth <= 560 ? "31%" : commandMetricCardWidth;
-  const approvedFactCardWidth = isWideVisitorDashboard
-    ? "31.8%"
-    : isTabletVisitorDashboard
-      ? "48.5%"
-      : "100%";
   const approvedActionCardWidth = isTabletVisitorDashboard ? "48.5%" : "100%";
   const compactApprovedActionCardWidth = viewportWidth <= 560 ? "100%" : approvedActionCardWidth;
 
@@ -1058,12 +1054,6 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
     : null;
   const compactCommandDeckStyle = isCompactVisitorDashboard && isVisitorHomeSection
     ? visitorDashboardStyles.commandDeckCardCompactHome
-    : null;
-  const compactApprovedHeroStyle = isCompactVisitorDashboard
-    ? visitorDashboardStyles.approvedHeroCardCompact
-    : null;
-  const compactApprovedGradientStyle = isCompactVisitorDashboard
-    ? visitorDashboardStyles.approvedHeroGradientCompact
     : null;
   const approvedSectionHeaderResponsiveStyle = viewportWidth <= 560
     ? { marginBottom: 12 }
@@ -5377,65 +5367,17 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
         viewportHeight={viewportHeight}
         delay={40}
       >
-        <View
-          style={[
-            visitorDashboardStyles.approvedHeroCard,
-            compactApprovedHeroStyle,
-            dashboardSectionResponsiveStyle,
-            dashboardHeroCardResponsiveStyle,
-          ]}
-        >
-          <LinearGradient
-            colors={["#0A3D91", "#1C6DD0", "#0A3D91"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[visitorDashboardStyles.approvedHeroGradient, compactApprovedGradientStyle]}
-          >
-          <View style={visitorDashboardStyles.approvedHeroBadge}>
-            <Ionicons name="shield-checkmark" size={16} color="#0A3D91" />
-            <Text style={visitorDashboardStyles.approvedHeroBadgeText}>Approved Access</Text>
-          </View>
-
-          <View style={visitorDashboardStyles.approvedHeroHeader}>
-            <View style={visitorDashboardStyles.approvedHeroAvatar}>
-              <Text style={visitorDashboardStyles.approvedHeroInitials}>
-                {visitor?.fullName
-                  ?.split(" ")
-                  .map((name) => name[0])
-                  .join("")
-                  .substring(0, 2)
-                  .toUpperCase() || "VP"}
-              </Text>
-            </View>
-            <View style={visitorDashboardStyles.approvedHeroTextWrap}>
-              <Text style={visitorDashboardStyles.approvedHeroTitle}>SafePass Ready</Text>
-              <Text style={visitorDashboardStyles.approvedHeroSubtitle}>
-                Review your schedule and open your pass when you arrive.
-              </Text>
-            </View>
-          </View>
-
-          <View style={visitorDashboardStyles.approvedHeroFacts}>
-            <View style={[visitorDashboardStyles.approvedHeroFactCard, { width: approvedFactCardWidth }]}>
-              <Text style={visitorDashboardStyles.approvedHeroFactLabel}>Visit Date</Text>
-              <Text style={visitorDashboardStyles.approvedHeroFactValue}>
-                {formatDate(visitor?.visitDate)}
-              </Text>
-            </View>
-            <View style={[visitorDashboardStyles.approvedHeroFactCard, { width: approvedFactCardWidth }]}>
-              <Text style={visitorDashboardStyles.approvedHeroFactLabel}>Arrival Time</Text>
-              <Text style={visitorDashboardStyles.approvedHeroFactValue}>
-                {formatTime(visitor?.visitTime)}
-              </Text>
-            </View>
-            <View style={[visitorDashboardStyles.approvedHeroFactCard, { width: approvedFactCardWidth }]}>
-              <Text style={visitorDashboardStyles.approvedHeroFactLabel}>Assigned Office</Text>
-              <Text style={visitorDashboardStyles.approvedHeroFactValue}>
-                {visitor?.appointmentDepartment || visitor?.assignedOffice || visitor?.host || "Front Office"}
-              </Text>
-            </View>
-          </View>
-          </LinearGradient>
+        <View style={[dashboardSectionResponsiveStyle, dashboardHeroCardResponsiveStyle]}>
+          <PassCard
+            title="Visitor pass"
+            status="Approved access"
+            tone="success"
+            destination={visitor?.appointmentDepartment || visitor?.assignedOffice || visitor?.host || "Front Office"}
+            date={formatDate(visitor?.visitDate)}
+            time={formatTime(visitor?.visitTime)}
+            name={visitor?.fullName}
+            tapHint="Review your schedule and open your pass when you arrive."
+          />
         </View>
       </ScrollReveal>
 

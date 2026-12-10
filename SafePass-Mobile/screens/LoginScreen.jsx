@@ -209,7 +209,6 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
   const loginExitAnim = useRef(new Animated.Value(1)).current;
   const slideAnim = useRef(new Animated.Value(skipArrivalSplash ? 0 : 14)).current;
   const logoPulseAnim = useRef(new Animated.Value(0)).current;
-  const statusPulseAnim = useRef(new Animated.Value(1)).current;
   const loginButtonPressAnim = useRef(new Animated.Value(1)).current;
   const loginButtonHoverAnim = useRef(new Animated.Value(0)).current;
   const loginButtonFloatAnim = useRef(new Animated.Value(0)).current;
@@ -303,20 +302,6 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
         }),
       ])
     );
-    const statusPulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(statusPulseAnim, {
-          toValue: 1.04,
-          duration: 1100,
-          useNativeDriver: Platform.OS !== "web",
-        }),
-        Animated.timing(statusPulseAnim, {
-          toValue: 1,
-          duration: 1100,
-          useNativeDriver: Platform.OS !== "web",
-        }),
-      ])
-    );
     const buttonFloat = Animated.loop(
       Animated.sequence([
         Animated.timing(loginButtonFloatAnim, {
@@ -332,15 +317,13 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
       ])
     );
     logoPulse.start();
-    statusPulse.start();
     loginButtonFloatAnim.setValue(0);
 
     return () => {
       logoPulse.stop();
-      statusPulse.stop();
       buttonFloat.stop();
     };
-  }, [fadeAnim, loginButtonFloatAnim, logoPulseAnim, skipArrivalSplash, slideAnim, statusPulseAnim]);
+  }, [fadeAnim, loginButtonFloatAnim, logoPulseAnim, skipArrivalSplash, slideAnim]);
 
   useEffect(() => {
     if (Platform.OS === "web" && typeof document !== "undefined") {
@@ -1234,7 +1217,7 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
         errorMessage.includes("Network request failed") ||
         errorMessage.toLowerCase().includes("cannot connect")
       ) {
-        setLoginError("Server is down or cannot be reached. Please try again.");
+        setLoginError("Could not reach SafePass. Check your connection and try signing in again.");
       } else {
         setLoginError(errorMessage || "Unable to sign in. Please try again.");
       }
@@ -1802,19 +1785,7 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
                     <View style={loginStyles.flightAccentDot} />
                   </View>
                   
-                  {/* API Status Badge */}
-                  <Animated.View style={[
-                    loginStyles.statusBadge,
-                    {
-                      backgroundColor: apiConnected === null ? brandColors.textMuted : apiConnected ? brandColors.success : brandColors.danger,
-                      transform: [{ scale: statusPulseAnim }],
-                    },
-                  ]}>
-                    <View style={loginStyles.statusDot} />
-                    <Text style={loginStyles.statusText}>
-                      {apiConnected === null ? "CHECKING SERVER" : apiConnected ? "SERVER CONNECTED" : "SERVER IS DOWN"}
-                    </Text>
-                  </Animated.View>
+
                 </View>
               </View>
               ) : null}
@@ -1867,18 +1838,7 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
                             ? "Secure access for students, staff, visitors, security, and admins."
                             : "Secure access for students, staff, visitors, and security."}
                         </Text>
-                        <Animated.View style={[
-                          loginStyles.loginVisualStatusBadge,
-                          {
-                            backgroundColor: apiConnected === null ? brandColors.textMuted : apiConnected ? brandColors.success : brandColors.danger,
-                            transform: [{ scale: statusPulseAnim }],
-                          },
-                        ]}>
-                          <View style={loginStyles.statusDot} />
-                          <Text style={loginStyles.statusText}>
-                            {apiConnected === null ? "CHECKING SERVER" : apiConnected ? "SERVER CONNECTED" : "SERVER IS DOWN"}
-                          </Text>
-                        </Animated.View>
+
                       </View>
                       <View style={loginStyles.loginVisualCenter}>
                         {renderLoginCharacterScene(false)}
@@ -2336,15 +2296,7 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
                   ) : null}
                 </>
 
-                {/* Server Info - Only when offline */}
-                {apiConnected === false && (
-                  <View style={loginStyles.infoBox}>
-                    <Ionicons name="information-circle" size={20} color={brandColors.danger} />
-                    <Text style={loginStyles.infoText}>
-                      Server is down or cannot be reached. You can try signing in again when it is back.
-                    </Text>
-                  </View>
-                )}
+
                 </Animated.View>
                 </View>
 

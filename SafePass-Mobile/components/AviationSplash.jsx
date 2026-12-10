@@ -9,6 +9,7 @@ export default function AviationSplash({
   message = "Landing campus access...",
   arrivalMessage,
   duration = 1900,
+  fadeDuration = 420,
   onBeforeFade,
   onDone,
 }) {
@@ -51,7 +52,7 @@ export default function AviationSplash({
       onBeforeFadeRef.current?.();
       Animated.timing(overlayAnim, {
         toValue: 0,
-        duration: 420,
+        duration: fadeDuration,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: Platform.OS !== "web",
         isInteraction: false,
@@ -59,7 +60,7 @@ export default function AviationSplash({
         onDoneRef.current?.();
       });
     });
-  }, [duration, mode, overlayAnim, progressAnim]);
+  }, [duration, fadeDuration, mode, overlayAnim, progressAnim]);
 
   const planeStyle = {
     opacity:

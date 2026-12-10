@@ -1,3 +1,4 @@
+import { colors as designColors } from "../theme/tokens";
 import Alert from '../utils/Alert';
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -345,12 +346,7 @@ export default function HelpScreen({ navigation, route }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={helpStyles.scrollContainer}
       >
-        <LinearGradient
-          colors={sapphireGradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={helpStyles.hero}
-        >
+        <View style={[helpStyles.hero, { backgroundColor: designColors.night }]}>
           <Animated.View style={[helpStyles.heroInner, heroEntranceStyle]}>
             <TouchableOpacity
               style={[helpStyles.backButton, transitionBusy && { opacity: 0.7 }]}
@@ -402,7 +398,7 @@ export default function HelpScreen({ navigation, route }) {
               </View>
             </View>
           </Animated.View>
-        </LinearGradient>
+        </View>
 
         <Animated.View style={[helpStyles.pageShell, contentEntranceStyle]}>
           <View style={helpStyles.topicPanel}>

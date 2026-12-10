@@ -1,11 +1,12 @@
 {
-  "latestVersion": "1.04",
-  "buildNumber": 106,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.04/CentrixMobile.apk",
+  "latestVersion": "1.08",
+  "buildNumber": 108,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.08/CentrixMobile.apk",
   "releaseNotes": [
-    "Fixed mobile Visitor Edit Profile, including form scrolling and in-dialog validation.",
-    "Added an email sign-in code option for eligible accounts."
+    "Updated dashboards and visitor passes with shared appearance settings.",
+    "Added recent Security activity and clearer scanner results.",
+    "Improved map controls and records presentation."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-06T09:18:52Z"
+  "publishedAt": "2026-12-10T02:01:14.074Z"
 }

@@ -1,3 +1,5 @@
+import { Button, ListRow, StatusPill } from "../components/ui/Primitives";
+import { spacing } from "../theme/tokens";
 import { fetchAttendanceRecords } from "../utils/paginatedRecords";
 import Alert from '../utils/Alert';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -6923,14 +6925,10 @@ const loadDashboardData = useCallback(async () => {
         >
           <View style={styles.dashboardOverviewTop}>
             <View style={styles.dashboardOverviewTextBlock}>
-              <Text style={styles.dashboardOverviewEyebrow}>Today at a glance</Text>
-              <Text style={[styles.dashboardOverviewTitle, { color: theme.textPrimary }]}>
-                {(pendingRequests.length || stats.pendingRequests || 0) > 0
-                  ? `${pendingRequests.length || stats.pendingRequests || 0} request${(pendingRequests.length || stats.pendingRequests || 0) > 1 ? "s" : ""} need review`
-                  : "Campus operations look clear"}
-              </Text>
-              <Text style={[styles.dashboardOverviewText, { color: theme.textSecondary }]}>
-                Start with the items that need action. Full records stay organized in the sidebar modules.
+              <Text accessibilityRole="header" style={[styles.dashboardOverviewTitle, { color: theme.textPrimary }]}>
+                {pendingRequests.length || stats.pendingRequests
+                  ? `${pendingRequests.length || stats.pendingRequests} visit ${(pendingRequests.length || stats.pendingRequests) === 1 ? "request needs" : "requests need"} a decision`
+                  : "No visit requests need a decision"}
               </Text>
             </View>
             <TouchableOpacity
@@ -6948,35 +6946,51 @@ const loadDashboardData = useCallback(async () => {
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.dashboardStatsGrid, styles.dashboardStatsGridCompact]}>
-            {[
-              { label: "Pending Requests", value: stats.pendingRequests || 0, icon: "time-outline", color: "#F59E0B" },
-              { label: "Today Visits", value: stats.todayVisits || 0, icon: "calendar-outline", color: "#1C6DD0" },
-              { label: "Live Visitors", value: monitoredMapVisitors.length || stats.activeVisitors || stats.checkedInVisitors || 0, icon: "locate-outline", color: "#10B981" },
-            ].map((item) => (
-              <HoverBubble
-                key={item.label}
-                hoverScale={1.035}
-                style={[
-                  styles.dashboardStatCard,
-                  styles.dashboardStatCardCompact,
-                  {
-                    width: width > 760 ? "32%" : "100%",
-                    backgroundColor: isDarkMode ? "#0F172A" : "#F8FBFE",
-                    borderColor: dashboardLineColor,
-                  },
-                ]}
-              >
-                <View style={styles.dashboardStatHeader}>
-                  <Text style={[styles.dashboardStatLabel, { color: theme.textSecondary }]}>{item.label}</Text>
-                  <View style={[styles.dashboardStatIcon, { backgroundColor: `${item.color}16` }]}>
-                    <Ionicons name={item.icon} size={18} color={item.color} />
+          <View style={{ gap: spacing.sm }}>
+            {pendingRequests.slice(0, 5).map((request) => (
+              <ListRow
+                key={getId(request) || request.email}
+                title={request.fullName || "Visitor"}
+                detail={[
+                  request.purposeOfVisit,
+                  request.appointmentDepartment || request.assignedOffice,
+                  formatDateTime(request.visitDate || request.createdAt),
+                ].filter(Boolean).join(" · ")}
+                action={
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
+                    <StatusPill label="Pending" tone="warning" />
+                    <Button label="Review" variant="secondary" onPress={() => {
+                      setSelectedRequest(request);
+                      setShowRequestDetailsModal(true);
+                    }} />
                   </View>
-                </View>
-                <Text style={[styles.dashboardStatValue, { color: theme.textPrimary }]}>{item.value}</Text>
-              </HoverBubble>
+                }
+              />
             ))}
+            {pendingRequests.length > 5 || (stats.pendingRequests > 0 && pendingRequests.length === 0) ? (
+              <Button label="Open all requests" variant="secondary" onPress={() => handleMenuAction("requests")} />
+            ) : null}
           </View>
+          <Text style={[styles.dashboardOverviewText, { color: theme.textSecondary }]}>
+            {`${stats.todayVisits || 0} visits today · ${monitoredMapVisitors.length || stats.activeVisitors || stats.checkedInVisitors || 0} live visitors`}
+          </Text>
+        </View>
+
+        <View style={{ marginBottom: spacing.xl }}>
+          <Text accessibilityRole="header" style={[styles.dashboardSectionHeading, { color: theme.textPrimary }]}>Today on campus</Text>
+          {recentActivities.length ? (
+            recentActivities.slice(0, 4).map((activity, index) => (
+              <ListRow
+                key={activity._id || `${activity.timestamp || activity.createdAt}-${index}`}
+                title={getActivityLabel(activity.activityType)}
+                detail={[activity.notes || activity.relatedVisitor?.fullName, formatDateTime(activity.timestamp || activity.createdAt)].filter(Boolean).join(" · ")}
+              />
+            ))
+          ) : (
+            <Text style={[styles.dashboardOverviewText, { color: theme.textSecondary }]}>
+              {recentActivitiesError || "No recent campus activity."}
+            </Text>
+          )}
         </View>
 
         <View style={styles.dashboardSectionHeaderRow}>

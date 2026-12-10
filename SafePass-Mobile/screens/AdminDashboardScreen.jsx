@@ -1,3 +1,6 @@
+import { Button, ListRow, StatusPill } from "../components/ui/Primitives";
+import { colors as designColors, spacing } from "../theme/tokens";
+import { useSafePassTheme } from "../theme/ThemeProvider";
 import { fetchAttendanceRecords } from "../utils/paginatedRecords";
 import Alert from '../utils/Alert';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -1154,7 +1157,8 @@ export default function AdminDashboardScreen({ navigation, onLogout }) {
   const [expandedModule, setExpandedModule] = useState("account-management");
   const [selectedSubmodule, setSelectedSubmodule] = useState("dashboard");
   const [accountRecordsMode, setAccountRecordsMode] = useState("all");
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const { scheme, changeAppearance } = useSafePassTheme();
+  const isDarkMode = scheme === "dark";
   const [showAdminMobileMenu, setShowAdminMobileMenu] = useState(false);
 
   // Visit Request States
@@ -3278,13 +3282,11 @@ const loadDashboardData = useCallback(async () => {
           nextSettings = { ...nextSettings, darkMode: JSON.parse(darkModePref) };
         }
         setSettings(nextSettings);
-        setIsDarkMode(!!nextSettings.darkMode);
 
         const response = await ApiService.getSystemSettings();
         if (response?.success && response?.settings) {
           const serverSettings = { ...DEFAULT_ADMIN_SETTINGS, ...response.settings };
           setSettings(serverSettings);
-          setIsDarkMode(!!serverSettings.darkMode);
           await storageSetItem("adminSettings", JSON.stringify(serverSettings));
           await storageSetItem("isDarkMode", JSON.stringify(!!serverSettings.darkMode));
         }
@@ -5139,10 +5141,11 @@ const loadDashboardData = useCallback(async () => {
   };
 
   const handleThemeModeChange = (value) => {
-    setIsDarkMode(value);
+    void changeAppearance(value ? "dark" : "light").catch(() => {
+      Alert.alert("Appearance not saved", "Try changing the appearance again.");
+    });
     setSettings((prev) => ({ ...prev, darkMode: value }));
     storageSetItem("isDarkMode", JSON.stringify(value));
-    storageSetItem("darkModeEnabled", String(value));
   };
 
   const updateSetting = (key, value) => {
@@ -5202,7 +5205,7 @@ const loadDashboardData = useCallback(async () => {
         onPress: async () => {
           const defaultSettings = { ...DEFAULT_ADMIN_SETTINGS };
           setSettings(defaultSettings);
-          setIsDarkMode(false);
+          await changeAppearance("light");
           await storageSetItem("adminSettings", JSON.stringify(defaultSettings));
           await storageSetItem("isDarkMode", JSON.stringify(false));
           try {
@@ -5259,7 +5262,7 @@ const loadDashboardData = useCallback(async () => {
               DATA_FIELDS_STORAGE_KEY,
             ]);
             setSettings(DEFAULT_ADMIN_SETTINGS);
-            setIsDarkMode(false);
+            await changeAppearance("light");
             setManagedRooms(MONITORING_MAP_OFFICES);
             setManagedRoomPositions(MONITORING_MAP_OFFICE_POSITIONS);
             setDataCollectionFields(DEFAULT_DATA_COLLECTION_FIELDS);
@@ -6923,14 +6926,10 @@ const loadDashboardData = useCallback(async () => {
         >
           <View style={styles.dashboardOverviewTop}>
             <View style={styles.dashboardOverviewTextBlock}>
-              <Text style={styles.dashboardOverviewEyebrow}>Today at a glance</Text>
-              <Text style={[styles.dashboardOverviewTitle, { color: theme.textPrimary }]}>
-                {(pendingRequests.length || stats.pendingRequests || 0) > 0
-                  ? `${pendingRequests.length || stats.pendingRequests || 0} request${(pendingRequests.length || stats.pendingRequests || 0) > 1 ? "s" : ""} need review`
-                  : "Campus operations look clear"}
-              </Text>
-              <Text style={[styles.dashboardOverviewText, { color: theme.textSecondary }]}>
-                Start with the items that need action. Full records stay organized in the sidebar modules.
+              <Text accessibilityRole="header" style={[styles.dashboardOverviewTitle, { color: theme.textPrimary }]}>
+                {pendingRequests.length || stats.pendingRequests
+                  ? `${pendingRequests.length || stats.pendingRequests} visit ${(pendingRequests.length || stats.pendingRequests) === 1 ? "request needs" : "requests need"} a decision`
+                  : "No visit requests need a decision"}
               </Text>
             </View>
             <TouchableOpacity
@@ -6948,35 +6947,51 @@ const loadDashboardData = useCallback(async () => {
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.dashboardStatsGrid, styles.dashboardStatsGridCompact]}>
-            {[
-              { label: "Pending Requests", value: stats.pendingRequests || 0, icon: "time-outline", color: "#F59E0B" },
-              { label: "Today Visits", value: stats.todayVisits || 0, icon: "calendar-outline", color: "#1C6DD0" },
-              { label: "Live Visitors", value: monitoredMapVisitors.length || stats.activeVisitors || stats.checkedInVisitors || 0, icon: "locate-outline", color: "#10B981" },
-            ].map((item) => (
-              <HoverBubble
-                key={item.label}
-                hoverScale={1.035}
-                style={[
-                  styles.dashboardStatCard,
-                  styles.dashboardStatCardCompact,
-                  {
-                    width: width > 760 ? "32%" : "100%",
-                    backgroundColor: isDarkMode ? "#0F172A" : "#F8FBFE",
-                    borderColor: dashboardLineColor,
-                  },
-                ]}
-              >
-                <View style={styles.dashboardStatHeader}>
-                  <Text style={[styles.dashboardStatLabel, { color: theme.textSecondary }]}>{item.label}</Text>
-                  <View style={[styles.dashboardStatIcon, { backgroundColor: `${item.color}16` }]}>
-                    <Ionicons name={item.icon} size={18} color={item.color} />
+          <View style={{ gap: spacing.sm }}>
+            {pendingRequests.slice(0, 5).map((request) => (
+              <ListRow
+                key={getId(request) || request.email}
+                title={request.fullName || "Visitor"}
+                detail={[
+                  request.purposeOfVisit,
+                  request.appointmentDepartment || request.assignedOffice,
+                  formatDateTime(request.visitDate || request.createdAt),
+                ].filter(Boolean).join(" · ")}
+                action={
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm }}>
+                    <StatusPill label="Pending" tone="warning" />
+                    <Button label="Review" variant="secondary" onPress={() => {
+                      setSelectedRequest(request);
+                      setShowRequestDetailsModal(true);
+                    }} />
                   </View>
-                </View>
-                <Text style={[styles.dashboardStatValue, { color: theme.textPrimary }]}>{item.value}</Text>
-              </HoverBubble>
+                }
+              />
             ))}
+            {pendingRequests.length > 5 || (stats.pendingRequests > 0 && pendingRequests.length === 0) ? (
+              <Button label="Open all requests" variant="secondary" onPress={() => handleMenuAction("requests")} />
+            ) : null}
           </View>
+          <Text style={[styles.dashboardOverviewText, { color: theme.textSecondary }]}>
+            {`${stats.todayVisits || 0} visits today · ${monitoredMapVisitors.length || stats.activeVisitors || stats.checkedInVisitors || 0} live visitors`}
+          </Text>
+        </View>
+
+        <View style={{ marginBottom: spacing.xl }}>
+          <Text accessibilityRole="header" style={[styles.dashboardSectionHeading, { color: theme.textPrimary }]}>Today on campus</Text>
+          {recentActivities.length ? (
+            recentActivities.slice(0, 4).map((activity, index) => (
+              <ListRow
+                key={activity._id || `${activity.timestamp || activity.createdAt}-${index}`}
+                title={getActivityLabel(activity.activityType)}
+                detail={[activity.notes || activity.relatedVisitor?.fullName, formatDateTime(activity.timestamp || activity.createdAt)].filter(Boolean).join(" · ")}
+              />
+            ))
+          ) : (
+            <Text style={[styles.dashboardOverviewText, { color: theme.textSecondary }]}>
+              {recentActivitiesError || "No recent campus activity."}
+            </Text>
+          )}
         </View>
 
         <View style={styles.dashboardSectionHeaderRow}>
@@ -11839,24 +11854,13 @@ const loadDashboardData = useCallback(async () => {
   return (
     <SafeAreaView style={[styles.safeArea, isDarkMode && { backgroundColor: theme.backgroundColor }]}>
       <StatusBar barStyle={isDarkMode ? "light-content" : "dark-content"} backgroundColor={theme.backgroundColor} />
-      <View style={[styles.mainContainer, isDarkMode && { backgroundColor: theme.backgroundColor }]}>
-        {isAdminMobileLayout && showAdminMobileMenu ? (
-          <TouchableOpacity
-            style={styles.mobileSidebarBackdrop}
-            activeOpacity={1}
-            onPress={() => setShowAdminMobileMenu(false)}
-          />
-        ) : null}
-        {/* Sidebar */}
+      <View style={[styles.mainContainer, isAdminMobileLayout && { flexDirection: "column" }, isDarkMode && { backgroundColor: theme.backgroundColor }]}>
         {!isAdminMobileLayout || showAdminMobileMenu ? (
         <View
           style={[
             styles.sidebar,
-            isAdminMobileLayout && styles.mobileSidebar,
-            isDarkMode && {
-              backgroundColor: theme.sidebarBackground,
-              borderRightColor: "rgba(148, 163, 184, 0.16)",
-            },
+            { backgroundColor: designColors.night, borderRightColor: designColors.darkSurface },
+            isAdminMobileLayout && { height: 320, width: "100%", borderRightWidth: 0 },
           ]}
         >
           <ScrollView ref={sidebarScrollViewRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.sidebarContent}>
@@ -11878,7 +11882,7 @@ const loadDashboardData = useCallback(async () => {
                 styles.sidebarOverviewButton,
                 selectedSubmodule === "dashboard" && styles.sidebarOverviewButtonActive,
                 isDarkMode && styles.darkSidebarButton,
-                isDarkMode && selectedSubmodule === "dashboard" && styles.darkSidebarButtonActive,
+                selectedSubmodule === "dashboard" && { backgroundColor: designColors.beacon },
               ]}
               onPress={() => handleMenuAction("dashboard")}
               hoverScale={1.035}
@@ -11886,7 +11890,7 @@ const loadDashboardData = useCallback(async () => {
               <View style={[styles.sidebarMenuIcon, { backgroundColor: isDarkMode ? "rgba(96,165,250,0.18)" : "rgba(37,99,235,0.16)" }]}>
                 <Ionicons name="grid-outline" size={20} color="#0A3D91" />
               </View>
-              <Text style={[styles.sidebarMenuLabel, selectedSubmodule === "dashboard" && styles.sidebarMenuLabelActive, isDarkMode && styles.darkText]}>
+              <Text style={[styles.sidebarMenuLabel, isDarkMode && styles.darkText, selectedSubmodule === "dashboard" && { color: designColors.night }]}>
                 Dashboard Overview
               </Text>
             </HoverBubble>
@@ -11903,7 +11907,7 @@ const loadDashboardData = useCallback(async () => {
                         styles.sidebarModuleButton,
                         hasSelectedChild && styles.sidebarModuleButtonActive,
                         isDarkMode && styles.darkSidebarModuleButton,
-                        isDarkMode && hasSelectedChild && styles.darkSidebarButtonActive,
+                        hasSelectedChild && { backgroundColor: designColors.beacon },
                       ]}
                       onPress={() => handleModuleToggle(module.key)}
                       hoverScale={1.025}
@@ -11912,7 +11916,7 @@ const loadDashboardData = useCallback(async () => {
                         <Ionicons name={module.icon} size={20} color={module.color} />
                       </View>
                       <View style={styles.sidebarModuleCopy}>
-                        <Text style={[styles.sidebarMenuLabel, hasSelectedChild && styles.sidebarMenuLabelActive, isDarkMode && styles.darkText]}>
+                        <Text style={[styles.sidebarMenuLabel, isDarkMode && styles.darkText, hasSelectedChild && { color: designColors.night }]}>
                           {module.label}
                         </Text>
                         <Text style={[styles.sidebarModuleHint, isDarkMode && styles.darkSidebarMutedText]}>
@@ -11938,7 +11942,7 @@ const loadDashboardData = useCallback(async () => {
                                 styles.sidebarSubmoduleButton,
                                 isSubmoduleActive && styles.sidebarSubmoduleButtonActive,
                                 isDarkMode && styles.darkSidebarSubmoduleButton,
-                                isDarkMode && isSubmoduleActive && styles.darkSidebarButtonActive,
+                                isSubmoduleActive && { backgroundColor: designColors.beacon },
                               ]}
                               onPress={() => selectAdminSubmodule(submodule.key)}
                               hoverScale={1.025}
@@ -11948,7 +11952,7 @@ const loadDashboardData = useCallback(async () => {
                                   styles.sidebarSubmoduleLabel,
                                   isSubmoduleActive && styles.sidebarSubmoduleLabelActive,
                                   isDarkMode && styles.darkSidebarMutedText,
-                                  isDarkMode && isSubmoduleActive && styles.darkText,
+                                  isSubmoduleActive && { color: designColors.night },
                                 ]}
                               >
                                 {submodule.label}

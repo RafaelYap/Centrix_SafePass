@@ -1,7 +1,9 @@
+import { colors as designColors } from "../theme/tokens";
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import CampusMap from "./CampusMap";
+import { Button } from "./ui/Primitives";
 import { MONITORING_MAP_LABELS } from "../utils/monitoringMapConfig";
 
 export default function SharedMonitoringMap({
@@ -28,10 +30,10 @@ export default function SharedMonitoringMap({
   renderHoverCard,
   fullscreen = false,
   initialScale = 1,
-  backgroundColor = "#FFFFFF",
+  backgroundColor = designColors.surface,
   borderColor = "#E2E8F0",
-  mapBackgroundColor = "#FFFFFF",
-  textPrimary = "#0F172A",
+  mapBackgroundColor = designColors.surface,
+  textPrimary = designColors.ink,
   textSecondary = "#64748B",
   summaryItems = [],
   statusLabel = "Live monitoring",
@@ -64,9 +66,7 @@ export default function SharedMonitoringMap({
         </View>
 
         {actionLabel && onActionPress ? (
-          <TouchableOpacity onPress={onActionPress}>
-            <Text style={styles.actionText}>{actionLabel}</Text>
-          </TouchableOpacity>
+          <Button label={actionLabel} variant="secondary" onPress={onActionPress} />
         ) : null}
       </View>
 
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   actionText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#0A3D91",
+    color: designColors.runway,
   },
   summaryRow: {
     flexDirection: "row",

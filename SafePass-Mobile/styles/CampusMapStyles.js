@@ -1,3 +1,4 @@
+import { colors as designColors } from "../theme/tokens";
 // styles/CampusMapStyles.js (Simplified)
 import { StyleSheet, Platform, Dimensions } from "react-native";
 
@@ -6,7 +7,7 @@ const isWeb = Platform.OS === "web";
 
 export default StyleSheet.create({
   mapContainer: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     borderRadius: 20,
     overflow: "hidden",
     borderWidth: 1,
@@ -45,12 +46,13 @@ export default StyleSheet.create({
   },
 
   floorButton: {
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 24,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     borderWidth: 1,
     borderColor: "#E5E7EB",
     gap: 6,
@@ -66,18 +68,18 @@ export default StyleSheet.create({
   },
 
   floorButtonActive: {
-    backgroundColor: "#DC2626",
-    borderColor: "#DC2626",
+    backgroundColor: designColors.runway,
+    borderColor: designColors.runway,
   },
 
   floorButtonText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#6B7280",
+    color: designColors.muted,
   },
 
   floorButtonTextActive: {
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
 
   mapCanvas: {
@@ -167,7 +169,7 @@ export default StyleSheet.create({
   featureItem: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
@@ -203,7 +205,7 @@ export default StyleSheet.create({
     paddingHorizontal: 4,
     borderRadius: 11,
     borderWidth: 1.5,
-    borderColor: "#FFFFFF",
+    borderColor: designColors.surface,
     alignItems: "center",
     justifyContent: "center",
     ...Platform.select({
@@ -231,7 +233,7 @@ export default StyleSheet.create({
     height: 11,
     borderRadius: 5.5,
     borderWidth: 1.5,
-    borderColor: "#FFFFFF",
+    borderColor: designColors.surface,
   },
 
   visitorMarkerSelfLabel: {
@@ -250,7 +252,7 @@ export default StyleSheet.create({
   visitorMarkerSelfLabelText: {
     fontSize: 8,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
 
   mapZoomLayerFullscreen: {
@@ -260,7 +262,7 @@ export default StyleSheet.create({
   visitorMarkerCountText: {
     fontSize: 8.5,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: designColors.surface,
     lineHeight: 11,
   },
 
@@ -281,7 +283,7 @@ export default StyleSheet.create({
     height: 16,
     borderRadius: 8,
     borderWidth: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -313,12 +315,12 @@ export default StyleSheet.create({
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#0A3D91",
+    backgroundColor: designColors.runway,
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: designColors.surface,
     ...Platform.select({
       ios: {
-        shadowColor: "#0F172A",
+        shadowColor: designColors.ink,
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.2,
         shadowRadius: 10,
@@ -334,7 +336,7 @@ export default StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     borderWidth: 1,
     borderColor: "#BFDBFE",
   },
@@ -342,7 +344,7 @@ export default StyleSheet.create({
   destinationMarkerLabelText: {
     fontSize: 9,
     fontWeight: "800",
-    color: "#0A3D91",
+    color: designColors.runway,
   },
 
   routeGuideLayer: {
@@ -358,7 +360,7 @@ export default StyleSheet.create({
     position: "absolute",
     height: 4,
     borderRadius: 999,
-    backgroundColor: "#0A3D91",
+    backgroundColor: designColors.runway,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.82)",
   },
@@ -373,7 +375,7 @@ export default StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     borderWidth: 1,
     borderColor: "#BFDBFE",
     zIndex: 14,
@@ -382,7 +384,7 @@ export default StyleSheet.create({
   routeStartMarkerText: {
     fontSize: 9,
     fontWeight: "900",
-    color: "#0A3D91",
+    color: designColors.runway,
   },
 
   mapEmptyState: {
@@ -431,7 +433,7 @@ export default StyleSheet.create({
   mapEmptyStateTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#0F172A",
+    color: designColors.ink,
     marginBottom: 5,
     textAlign: "center",
   },
@@ -445,7 +447,7 @@ export default StyleSheet.create({
 
   officeLabel: {
     position: "absolute",
-    backgroundColor: "#0A3D91",
+    backgroundColor: designColors.runway,
     borderRadius: 20,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -472,7 +474,7 @@ export default StyleSheet.create({
   officeLabelText: {
     fontSize: 10,
     fontWeight: "600",
-    color: "#FFFFFF",
+    color: designColors.surface,
     flexShrink: 1,
   },
 
@@ -527,7 +529,7 @@ export default StyleSheet.create({
       web: { boxShadow: "0px 8px 18px rgba(15,23,42,0.12)" },
       android: { elevation: 3 },
       ios: {
-        shadowColor: "#0F172A",
+        shadowColor: designColors.ink,
         shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.12,
         shadowRadius: 18,
@@ -555,7 +557,7 @@ export default StyleSheet.create({
   },
 
   mapControlButtonPrimary: {
-    backgroundColor: "#0A3D91",
+    backgroundColor: designColors.runway,
   },
 
   activeVisitorsBadge: {
@@ -575,7 +577,7 @@ export default StyleSheet.create({
   activeVisitorsBadgeText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
 
   zoomLevelBadge: {
@@ -593,7 +595,7 @@ export default StyleSheet.create({
   zoomLevelText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
 
   floorLegend: {
@@ -607,14 +609,14 @@ export default StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#DCE5F1",
+    borderColor: designColors.line,
     zIndex: 20,
   },
 
   floorLegendTitle: {
     fontSize: 11,
     fontWeight: "900",
-    color: "#0F172A",
+    color: designColors.ink,
     marginBottom: 8,
     textTransform: "uppercase",
   },
@@ -648,7 +650,7 @@ export default StyleSheet.create({
     bottom: 30,
     left: -60,
     width: 220,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     borderRadius: 12,
     padding: 12,
     ...Platform.select({
@@ -785,6 +787,6 @@ export default StyleSheet.create({
   hoverCardButtonText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
 });

@@ -1,3 +1,4 @@
+import { colors as designColors } from "../theme/tokens";
 import React, { useState } from "react";
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
 
@@ -46,7 +47,7 @@ export default function DateTimePicker({ value, mode = "date", onChange, minimum
               <TouchableOpacity onPress={dismiss} accessibilityRole="button" style={styles.cancel}>
                 <Text>Cancel</Text>
               </TouchableOpacity>
-              <button type="submit" style={{ background: "#0A3D91", color: "white", border: 0, borderRadius: 8, padding: "12px 20px", cursor: "pointer" }}>Apply</button>
+              <button type="submit" style={{ background: designColors.runway, color: "white", border: 0, borderRadius: 8, padding: "12px 20px", cursor: "pointer" }}>Apply</button>
             </View>
           </form>
         </View>
@@ -57,8 +58,8 @@ export default function DateTimePicker({ value, mode = "date", onChange, minimum
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "rgba(15,23,42,0.6)", padding: 20 },
-  card: { width: "100%", maxWidth: 380, backgroundColor: "#FFFFFF", padding: 24, borderRadius: 16 },
-  title: { fontSize: 20, fontWeight: "700", marginBottom: 18, color: "#0F172A" },
+  card: { width: "100%", maxWidth: 380, backgroundColor: designColors.surface, padding: 24, borderRadius: 16 },
+  title: { fontSize: 20, fontWeight: "700", marginBottom: 18, color: designColors.ink },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: 12, marginTop: 20 },
   cancel: { padding: 12 },
 });

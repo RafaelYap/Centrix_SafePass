@@ -99,6 +99,13 @@ const getActivityActor = (item) => {
 export default function NFCManagementScreen({ navigation }) {
   const cardInputRef = useRef(null);
   const [cards, setCards] = useState([]);
+  const [cardSearch, setCardSearch] = useState("");
+  const normalizedCardSearch = cardSearch.trim().toLowerCase();
+  const visibleCards = normalizedCardSearch
+    ? cards.filter((card) => [card.userName, card.email, card.cardNumber, card.role].some(
+        (value) => String(value || "").toLowerCase().includes(normalizedCardSearch),
+      ))
+    : cards;
   const [users, setUsers] = useState([]);
   const [recentActivity, setRecentActivity] = useState([]);
   const [selectedUserId, setSelectedUserId] = useState("");
@@ -457,7 +464,7 @@ export default function NFCManagementScreen({ navigation }) {
             placeholderTextColor="#94A3B8"
           />
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.userChipRow}>
+          <View style={styles.userChipRow}>
             {filteredUsers.slice(0, 20).map((user) => {
               const isSelected = String(user._id) === String(selectedUserId);
               const chipColor = roleChipColor(user.role);
@@ -478,7 +485,7 @@ export default function NFCManagementScreen({ navigation }) {
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
+          </View>
 
           {selectedUser ? (
             <View style={styles.selectedUserPanel}>
@@ -549,13 +556,20 @@ export default function NFCManagementScreen({ navigation }) {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Issued NFC Cards</Text>
-          {cards.length === 0 ? (
+          <TextInput
+            accessibilityLabel="Search issued cards"
+            style={styles.searchInput}
+            placeholder="Search issued cards"
+            value={cardSearch}
+            onChangeText={setCardSearch}
+          />
+          {visibleCards.length === 0 ? (
             <View style={styles.emptyPanel}>
               <Ionicons name="card-outline" size={32} color="#94A3B8" />
-              <Text style={styles.emptyPanelText}>No NFC cards have been issued yet.</Text>
+              <Text style={styles.emptyPanelText}>{cards.length ? "No cards match this search." : "No NFC cards have been issued yet."}</Text>
             </View>
           ) : (
-            cards.map((card) => {
+            visibleCards.map((card) => {
               const chipColor = roleChipColor(card.role);
               const isBusy = busyAction === `revoke-${card.userId}`;
               return (

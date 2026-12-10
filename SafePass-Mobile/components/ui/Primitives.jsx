@@ -34,6 +34,15 @@ export function StatusPill({ label, tone = "info" }) {
   );
 }
 
+export function RecordTime({ children, style }) {
+  const { customFonts } = useSafePassTheme();
+  return (
+    <Text style={[style, { fontVariant: ["tabular-nums"] }, customFonts && { fontFamily: "BarlowSemibold" }]}>
+      {children}
+    </Text>
+  );
+}
+
 export function ScreenHeader({ title, subtitle, action }) {
   const { colors, customFonts } = useSafePassTheme();
   return (

@@ -1,3 +1,4 @@
+import { StatusPill, RecordTime } from "../components/ui/Primitives";
 import { fetchPaginatedRecords } from "../utils/paginatedRecords";
 import Alert from '../utils/Alert';
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -578,27 +579,9 @@ export default function ReportsScreen({ navigation }) {
                       {log.purpose || log.department || log.office || "Campus Access"} •{" "}
                       {log.checkpointName || log.location || "Main Gate"}
                     </Text>
-                    <Text style={styles.logTime}>{timeStr}</Text>
+                    <RecordTime style={styles.logTime}>{timeStr}</RecordTime>
                   </View>
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      isGranted ? styles.statusGranted : isDenied ? styles.statusDenied : styles.statusDefault,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusText,
-                        isGranted
-                          ? styles.statusTextGranted
-                          : isDenied
-                          ? styles.statusTextDenied
-                          : styles.statusTextDefault,
-                      ]}
-                    >
-                      {statusStr}
-                    </Text>
-                  </View>
+                  <StatusPill label={statusStr.charAt(0) + statusStr.slice(1).toLowerCase().replace(/_/g, " ")} tone={isGranted ? "success" : isDenied ? "danger" : "info"} />
                 </View>
               );
             })

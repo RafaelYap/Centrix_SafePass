@@ -1,3 +1,4 @@
+import { StatusPill } from "../components/ui/Primitives";
 import { fetchPaginatedRecords } from "../utils/paginatedRecords";
 import Alert from '../utils/Alert';
 import React, { useState, useEffect } from "react";
@@ -476,15 +477,10 @@ export default function VisitorManagementScreen({ navigation, route }) {
                 <Text style={visitorManagementStyles.visitorName}>{visitor.fullName}</Text>
                 <Text style={visitorManagementStyles.visitorEmail}>{visitor.email}</Text>
               </View>
-              <View style={[visitorManagementStyles.statusBadge, { 
-                backgroundColor: getStatusColor(visitor.status) + '20' 
-              }]}>
-                <Text style={[visitorManagementStyles.statusText, { 
-                  color: getStatusColor(visitor.status) 
-                }]}>
-                  {getStatusDisplay(visitor.status)}
-                </Text>
-              </View>
+              <StatusPill
+                label={getStatusDisplay(visitor.status)}
+                tone={["approved", "checked_in", "checked_out"].includes(visitor.status) ? "success" : visitor.status === "rejected" ? "danger" : "warning"}
+              />
             </View>
 
             <View style={visitorManagementStyles.cardDetails}>

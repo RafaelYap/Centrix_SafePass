@@ -1,3 +1,4 @@
+import { StatusPill, RecordTime } from "../components/ui/Primitives";
 import Alert from '../utils/Alert';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -54,24 +55,6 @@ const titleCase = (value = "") =>
     .replace(/_/g, " ")
     .replace(/\b\w/g, (match) => match.toUpperCase()) || "Unknown";
 
-const getStatusColor = (status = "") => {
-  const normalized = String(status || "").toLowerCase();
-  switch (normalized) {
-    case "late":
-      return { background: "#FEF3C7", text: "#92400E" };
-    case "inside":
-    case "present":
-      return { background: "#DCFCE7", text: "#166534" };
-    case "checked_out":
-    case "completed":
-      return { background: "#E0F2FE", text: "#075985" };
-    case "expired":
-    case "no_show":
-      return { background: "#FEE2E2", text: "#B91C1C" };
-    default:
-      return { background: "#E2E8F0", text: "#475569" };
-  }
-};
 
 const groupAttendanceByDate = (records = []) => {
   const groups = records.reduce((map, record) => {
@@ -427,7 +410,7 @@ export default function AttendanceRecordsScreen({ navigation }) {
               <View key={group.key} style={styles.dateGroup}>
                 <Text style={styles.dateGroupTitle}>{group.label}</Text>
                 {group.entries.map((record) => {
-                  const statusColors = getStatusColor(record.status);
+
                   return (
                     <TouchableOpacity
                       key={record._id}
@@ -442,25 +425,21 @@ export default function AttendanceRecordsScreen({ navigation }) {
                             {titleCase(record.userType)} | {record.location || "No location"}
                           </Text>
                         </View>
-                        <View style={[styles.statusBadge, { backgroundColor: statusColors.background }]}>
-                          <Text style={[styles.statusBadgeText, { color: statusColors.text }]}>
-                            {titleCase(record.status)}
-                          </Text>
-                        </View>
+                        <StatusPill label={titleCase(record.status)} tone={record.status === "checked_in" || record.status === "checked_out" ? "success" : "info"} />
                       </View>
 
                       <View style={styles.recordDetailsGrid}>
                         <View style={styles.recordDetailCard}>
                           <Text style={styles.recordDetailLabel}>Check In</Text>
-                          <Text style={styles.recordDetailValue}>{formatDateTime(record.checkInTime)}</Text>
+                          <RecordTime style={styles.recordDetailValue}>{formatDateTime(record.checkInTime)}</RecordTime>
                         </View>
                         <View style={styles.recordDetailCard}>
                           <Text style={styles.recordDetailLabel}>Check Out</Text>
-                          <Text style={styles.recordDetailValue}>{formatDateTime(record.checkOutTime)}</Text>
+                          <RecordTime style={styles.recordDetailValue}>{formatDateTime(record.checkOutTime)}</RecordTime>
                         </View>
                         <View style={styles.recordDetailCard}>
                           <Text style={styles.recordDetailLabel}>Last Tap</Text>
-                          <Text style={styles.recordDetailValue}>{formatDateTime(record.lastTapTime)}</Text>
+                          <RecordTime style={styles.recordDetailValue}>{formatDateTime(record.lastTapTime)}</RecordTime>
                         </View>
                         <View style={styles.recordDetailCard}>
                           <Text style={styles.recordDetailLabel}>Module</Text>

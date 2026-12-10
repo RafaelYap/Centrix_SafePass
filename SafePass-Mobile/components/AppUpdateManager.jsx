@@ -1,3 +1,4 @@
+import { colors as designColors } from "../theme/tokens";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -87,7 +88,7 @@ export default function AppUpdateManager() {
     >
       <View style={styles.backdrop}>
         <View style={styles.card} accessibilityRole="alert">
-          <View style={styles.iconWrap}><Ionicons name="cloud-download-outline" size={28} color="#FFFFFF" /></View>
+          <View style={styles.iconWrap}><Ionicons name="cloud-download-outline" size={28} color={designColors.surface} /></View>
           <Text style={styles.title}>New Update Available</Text>
           <Text style={styles.subtitle}>A newer CentrixMobile release is ready to install.</Text>
 
@@ -113,7 +114,7 @@ export default function AppUpdateManager() {
           {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
 
           <Pressable style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]} onPress={install} disabled={downloading} accessibilityRole="button">
-            {downloading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>{error ? "RETRY UPDATE" : "UPDATE NOW"}</Text>}
+            {downloading ? <ActivityIndicator color={designColors.surface} /> : <Text style={styles.primaryText}>{error ? "RETRY UPDATE" : "UPDATE NOW"}</Text>}
           </Pressable>
           {!update.forceUpdate ? (
             <Pressable style={styles.laterButton} onPress={() => setUpdate(null)} disabled={downloading} accessibilityRole="button">
@@ -128,7 +129,7 @@ export default function AppUpdateManager() {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(3,18,39,0.78)", alignItems: "center", justifyContent: "center", padding: 20 },
-  card: { width: "100%", maxWidth: 420, borderRadius: 24, backgroundColor: "#FFFFFF", padding: 24, alignItems: "center" },
+  card: { width: "100%", maxWidth: 420, borderRadius: 24, backgroundColor: designColors.surface, padding: 24, alignItems: "center" },
   iconWrap: { width: 56, height: 56, borderRadius: 18, backgroundColor: brandColors.blue, alignItems: "center", justifyContent: "center", marginBottom: 16 },
   title: { color: brandColors.navy, fontSize: 22, fontWeight: "900", textAlign: "center" },
   subtitle: { color: "#60708A", fontSize: 14, lineHeight: 20, textAlign: "center", marginTop: 7 },
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
   progressText: { color: "#60708A", fontSize: 12, fontWeight: "700", textAlign: "center", marginTop: 6 },
   error: { width: "100%", color: "#B42318", backgroundColor: "#FEF3F2", borderRadius: 10, padding: 10, fontSize: 12, lineHeight: 18, marginTop: 12 },
   primaryButton: { width: "100%", minHeight: 50, borderRadius: 14, backgroundColor: brandColors.blue, alignItems: "center", justifyContent: "center", marginTop: 18 },
-  primaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900", letterSpacing: 0.6 },
+  primaryText: { color: designColors.surface, fontSize: 14, fontWeight: "900", letterSpacing: 0.6 },
   laterButton: { paddingVertical: 14, paddingHorizontal: 24 },
   laterText: { color: "#60708A", fontSize: 13, fontWeight: "900", letterSpacing: 0.7 },
   required: { color: "#B42318", fontSize: 12, fontWeight: "800", marginTop: 12, textAlign: "center" },

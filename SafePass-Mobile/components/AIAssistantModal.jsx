@@ -1,3 +1,4 @@
+import { colors as designColors } from "../theme/tokens";
 import Alert from '../utils/Alert';
 // components/AIAssistantModal.jsx
 import React, { useState, useEffect, useRef } from 'react';
@@ -159,22 +160,22 @@ export default function AIAssistantModal({ visible, onClose, onFillForm, current
             style={aiAssistantStyles.header}
           >
             <View style={aiAssistantStyles.headerContent}>
-              <Ionicons name="chatbubble-ellipses" size={28} color="#FFFFFF" />
+              <Ionicons name="chatbubble-ellipses" size={28} color={designColors.surface} />
               <Text style={aiAssistantStyles.headerTitle}>AI Assistant</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={aiAssistantStyles.closeButton}>
-              <Ionicons name="close" size={24} color="#FFFFFF" />
+              <Ionicons name="close" size={24} color={designColors.surface} />
             </TouchableOpacity>
           </LinearGradient>
 
           {/* Quick Actions */}
           <View style={aiAssistantStyles.quickActions}>
             <TouchableOpacity style={aiAssistantStyles.quickAction} onPress={handleUploadID}>
-              <Ionicons name="camera" size={20} color="#0A3D91" />
+              <Ionicons name="camera" size={20} color={designColors.runway} />
               <Text style={aiAssistantStyles.quickActionText}>Scan ID</Text>
             </TouchableOpacity>
             <TouchableOpacity style={aiAssistantStyles.quickAction} onPress={handleAutoFill}>
-              <Ionicons name="flash" size={20} color="#0A3D91" />
+              <Ionicons name="flash" size={20} color={designColors.runway} />
               <Text style={aiAssistantStyles.quickActionText}>Demo Fill</Text>
             </TouchableOpacity>
           </View>
@@ -195,7 +196,7 @@ export default function AIAssistantModal({ visible, onClose, onFillForm, current
               >
                 {msg.role === 'assistant' && (
                   <View style={aiAssistantStyles.assistantIcon}>
-                    <Ionicons name="chatbubble" size={16} color="#0A3D91" />
+                    <Ionicons name="chatbubble" size={16} color={designColors.runway} />
                   </View>
                 )}
                 <Text style={[
@@ -208,7 +209,7 @@ export default function AIAssistantModal({ visible, onClose, onFillForm, current
             ))}
             {isProcessing && (
               <View style={aiAssistantStyles.loadingBubble}>
-                <ActivityIndicator size="small" color="#0A3D91" />
+                <ActivityIndicator size="small" color={designColors.runway} />
                 <Text style={aiAssistantStyles.loadingText}>AI is thinking...</Text>
               </View>
             )}
@@ -233,7 +234,7 @@ export default function AIAssistantModal({ visible, onClose, onFillForm, current
               onPress={handleSendMessage}
               disabled={!userInput.trim() || isProcessing}
             >
-              <Ionicons name="send" size={20} color="#FFFFFF" />
+              <Ionicons name="send" size={20} color={designColors.surface} />
             </TouchableOpacity>
           </View>
         </Animated.View>

@@ -1,3 +1,4 @@
+import { colors as designColors } from "../theme/tokens";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -140,7 +141,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     opacity: 0.14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
   },
   title: {
     position: "absolute",

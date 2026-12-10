@@ -1,3 +1,4 @@
+import { colors as designColors } from "../theme/tokens";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -308,7 +309,7 @@ export default function WebMapScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={MapStyles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
+      <StatusBar barStyle="light-content" backgroundColor={designColors.ink} />
 
       <LinearGradient
         colors={["#0F172A", "#1E3A8A", "#0A3D91"]}
@@ -319,7 +320,7 @@ export default function WebMapScreen({ navigation, route }) {
           style={MapStyles.backButton}
           activeOpacity={0.8}
         >
-          <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+          <Ionicons name="arrow-back" size={22} color={designColors.surface} />
         </TouchableOpacity>
 
         <View style={MapStyles.headerTitleWrap}>
@@ -331,7 +332,7 @@ export default function WebMapScreen({ navigation, route }) {
           style={MapStyles.headerAction}
           onPress={() => setIsMapFullscreen(true)}
         >
-          <Ionicons name="expand-outline" size={18} color="#FFFFFF" />
+          <Ionicons name="expand-outline" size={18} color={designColors.surface} />
         </TouchableOpacity>
       </LinearGradient>
 
@@ -345,7 +346,7 @@ export default function WebMapScreen({ navigation, route }) {
         >
           <View style={MapStyles.heroTopRow}>
             <View style={MapStyles.heroBadge}>
-              <Ionicons name="navigate-circle-outline" size={16} color="#0A3D91" />
+              <Ionicons name="navigate-circle-outline" size={16} color={designColors.runway} />
               <Text style={MapStyles.heroBadgeText}>Turn-by-Turn Wayfinder</Text>
             </View>
             <Text style={MapStyles.heroSupportText}>
@@ -379,7 +380,7 @@ export default function WebMapScreen({ navigation, route }) {
                     <Ionicons
                       name="location-outline"
                       size={12}
-                      color={selectedOriginName === orig ? "#FFFFFF" : "#0A3D91"}
+                      color={selectedOriginName === orig ? "#FFFFFF" : designColors.runway}
                     />
                     <Text
                       style={[
@@ -436,7 +437,7 @@ export default function WebMapScreen({ navigation, route }) {
                 style={MapStyles.sectionChip}
                 onPress={() => setIsMapFullscreen(true)}
               >
-                <Ionicons name="expand-outline" size={14} color="#0A3D91" />
+                <Ionicons name="expand-outline" size={14} color={designColors.runway} />
                 <Text style={MapStyles.sectionChipText}>Fullscreen</Text>
               </TouchableOpacity>
             </View>
@@ -470,7 +471,7 @@ export default function WebMapScreen({ navigation, route }) {
                 <Ionicons
                   name={selectedLocation.icon}
                   size={20}
-                  color="#0F172A"
+                  color={designColors.ink}
                 />
               </View>
             </View>
@@ -498,7 +499,7 @@ export default function WebMapScreen({ navigation, route }) {
                 <Ionicons
                   name="arrow-back"
                   size={16}
-                  color={activeStepIndex === 0 ? "#94A3B8" : "#0A3D91"}
+                  color={activeStepIndex === 0 ? "#94A3B8" : designColors.runway}
                 />
                 <Text
                   style={[
@@ -531,13 +532,13 @@ export default function WebMapScreen({ navigation, route }) {
                       : "arrow-forward"
                   }
                   size={16}
-                  color="#FFFFFF"
+                  color={designColors.surface}
                 />
               </TouchableOpacity>
             </View>
 
             <View style={MapStyles.routeNoticeCard}>
-              <Ionicons name="information-circle-outline" size={18} color="#0A3D91" />
+              <Ionicons name="information-circle-outline" size={18} color={designColors.runway} />
               <Text style={MapStyles.routeNoticeText}>
                 {selectedLocation.arrivalNote}
               </Text>
@@ -611,7 +612,7 @@ export default function WebMapScreen({ navigation, route }) {
                 <Ionicons
                   name={cat.icon}
                   size={14}
-                  color={selectedCategory === cat.id ? "#FFFFFF" : "#0F172A"}
+                  color={selectedCategory === cat.id ? "#FFFFFF" : designColors.ink}
                 />
                 <Text
                   style={[
@@ -650,7 +651,7 @@ export default function WebMapScreen({ navigation, route }) {
                   <Ionicons
                     name={location.icon}
                     size={22}
-                    color={isSelected ? "#FFFFFF" : "#041E42"}
+                    color={isSelected ? "#FFFFFF" : designColors.night}
                   />
                 </View>
 
@@ -678,7 +679,7 @@ export default function WebMapScreen({ navigation, route }) {
                   }}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="information-circle-outline" size={20} color="#0A3D91" />
+                  <Ionicons name="information-circle-outline" size={20} color={designColors.runway} />
                 </TouchableOpacity>
               </TouchableOpacity>
             );
@@ -704,7 +705,7 @@ export default function WebMapScreen({ navigation, route }) {
           <View style={localStyles.modalCard}>
             <View style={localStyles.modalHeader}>
               <View style={localStyles.modalTitleRow}>
-                <Ionicons name={selectedRoomDetail?.icon || "business"} size={22} color="#0A3D91" />
+                <Ionicons name={selectedRoomDetail?.icon || "business"} size={22} color={designColors.runway} />
                 <Text style={localStyles.modalTitle}>{selectedRoomDetail?.name}</Text>
               </View>
               <TouchableOpacity
@@ -742,7 +743,7 @@ export default function WebMapScreen({ navigation, route }) {
                   setSelectedRoomDetail(null);
                 }}
               >
-                <Ionicons name="navigate" size={16} color="#FFFFFF" />
+                <Ionicons name="navigate" size={16} color={designColors.surface} />
                 <Text style={localStyles.modalRouteBtnText}>Navigate to this Room</Text>
               </TouchableOpacity>
             </View>
@@ -766,7 +767,7 @@ export default function WebMapScreen({ navigation, route }) {
               style={MapStyles.fullscreenCloseButton}
               onPress={() => setIsMapFullscreen(false)}
             >
-              <Ionicons name="close" size={24} color="#FFFFFF" />
+              <Ionicons name="close" size={24} color={designColors.surface} />
             </TouchableOpacity>
           </View>
 
@@ -796,7 +797,7 @@ export default function WebMapScreen({ navigation, route }) {
 
 const localStyles = StyleSheet.create({
   routeSelectBar: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     borderRadius: 14,
     padding: 12,
     marginBottom: 14,
@@ -828,16 +829,16 @@ const localStyles = StyleSheet.create({
     marginRight: 8,
   },
   chipPillActive: {
-    backgroundColor: "#0A3D91",
-    borderColor: "#0A3D91",
+    backgroundColor: designColors.runway,
+    borderColor: designColors.runway,
   },
   chipPillText: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#0F172A",
+    color: designColors.ink,
   },
   chipPillTextActive: {
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
   activeStepBox: {
     backgroundColor: "#EFF6FF",
@@ -856,20 +857,20 @@ const localStyles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#0A3D91",
+    backgroundColor: designColors.runway,
     alignItems: "center",
     justifyContent: "center",
   },
   stepIndexBadgeText: {
     fontSize: 13,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
   activeStepTitle: {
     flex: 1,
     fontSize: 14,
     fontWeight: "800",
-    color: "#0F172A",
+    color: designColors.ink,
     lineHeight: 20,
   },
   stepperControls: {
@@ -884,15 +885,15 @@ const localStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     borderWidth: 1,
     borderColor: "#CBD5E1",
     paddingVertical: 10,
     borderRadius: 12,
   },
   stepNavBtnPrimary: {
-    backgroundColor: "#0A3D91",
-    borderColor: "#0A3D91",
+    backgroundColor: designColors.runway,
+    borderColor: designColors.runway,
   },
   stepNavBtnSuccess: {
     backgroundColor: "#166534",
@@ -904,7 +905,7 @@ const localStyles = StyleSheet.create({
   stepNavBtnText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0A3D91",
+    color: designColors.runway,
   },
   stepNavBtnTextDisabled: {
     color: "#94A3B8",
@@ -912,7 +913,7 @@ const localStyles = StyleSheet.create({
   stepNavBtnTextPrimary: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
   stepRowActive: {
     backgroundColor: "#EFF6FF",
@@ -920,13 +921,13 @@ const localStyles = StyleSheet.create({
     padding: 6,
   },
   stepIndexActive: {
-    backgroundColor: "#0A3D91",
+    backgroundColor: designColors.runway,
   },
   stepIndexTextActive: {
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
   stepTextActive: {
-    color: "#0A3D91",
+    color: designColors.runway,
     fontWeight: "800",
   },
   categoryScroll: {
@@ -934,10 +935,11 @@ const localStyles = StyleSheet.create({
     marginBottom: 14,
   },
   categoryChip: {
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     borderWidth: 1,
     borderColor: "#E2E8F0",
     paddingHorizontal: 12,
@@ -946,16 +948,16 @@ const localStyles = StyleSheet.create({
     marginRight: 8,
   },
   categoryChipActive: {
-    backgroundColor: "#0A3D91",
-    borderColor: "#0A3D91",
+    backgroundColor: designColors.runway,
+    borderColor: designColors.runway,
   },
   categoryChipText: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#0F172A",
+    color: designColors.ink,
   },
   categoryChipTextActive: {
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
   modalBackdrop: {
     flex: 1,
@@ -967,7 +969,7 @@ const localStyles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 500,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     borderRadius: 20,
     overflow: "hidden",
   },
@@ -989,7 +991,7 @@ const localStyles = StyleSheet.create({
   modalTitle: {
     fontSize: 16,
     fontWeight: "900",
-    color: "#0F172A",
+    color: designColors.ink,
   },
   modalCloseBtn: {
     width: 32,
@@ -1004,7 +1006,7 @@ const localStyles = StyleSheet.create({
   },
   modalDescription: {
     fontSize: 14,
-    color: "#475569",
+    color: designColors.muted,
     lineHeight: 20,
     marginBottom: 14,
   },
@@ -1027,20 +1029,20 @@ const localStyles = StyleSheet.create({
   modalMetaValue: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: designColors.ink,
   },
   modalRouteBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#0A3D91",
+    backgroundColor: designColors.runway,
     paddingVertical: 12,
     borderRadius: 12,
   },
   modalRouteBtnText: {
     fontSize: 14,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: designColors.surface,
   },
 });

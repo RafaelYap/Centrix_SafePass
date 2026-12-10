@@ -1,3 +1,4 @@
+import { colors as designColors } from "../theme/tokens";
 // components/CampusMap.jsx (Simplified - No Demo Data)
 import React, { useRef, useState, useEffect } from "react";
 import {
@@ -463,7 +464,7 @@ const CampusMap = ({
       return { label: "Live now", state: TRACKING_FRESHNESS.LIVE, color: "#10B981" };
     }
     if (diffSeconds < 180) {
-      return { label: `${Math.max(1, Math.floor(diffSeconds / 60))}m ago`, state: TRACKING_FRESHNESS.RECENT, color: "#0A3D91" };
+      return { label: `${Math.max(1, Math.floor(diffSeconds / 60))}m ago`, state: TRACKING_FRESHNESS.RECENT, color: designColors.runway };
     }
     if (diffSeconds < 900) {
       return { label: `${Math.floor(diffSeconds / 60)}m ago`, state: TRACKING_FRESHNESS.AGING, color: "#F59E0B" };
@@ -528,7 +529,7 @@ const CampusMap = ({
       <View style={styles.mapEmptyState} pointerEvents="none">
         <View style={styles.mapEmptyStateCard}>
           <View style={styles.mapEmptyStateIcon}>
-            <Ionicons name="location-outline" size={22} color="#0A3D91" />
+            <Ionicons name="location-outline" size={22} color={designColors.runway} />
           </View>
           <Text style={styles.mapEmptyStateTitle}>No live visitors on this floor</Text>
           <Text style={styles.mapEmptyStateText}>
@@ -607,7 +608,7 @@ const CampusMap = ({
           accessibilityLabel={`Office ${office.name}`}
         >
           <View style={styles.officeLabelContent}>
-            <Ionicons name={office.icon} size={12} color="#FFFFFF" />
+            <Ionicons name={office.icon} size={12} color={designColors.surface} />
             <Text style={styles.officeLabelText} numberOfLines={1} ellipsizeMode="tail">
               {getCompactOfficeLabel(office.name)}
             </Text>
@@ -824,7 +825,7 @@ const CampusMap = ({
             ]}
           />
           <View style={styles.destinationMarkerPin}>
-            <Ionicons name={marker.icon || "navigate"} size={13} color="#FFFFFF" />
+            <Ionicons name={marker.icon || "navigate"} size={13} color={designColors.surface} />
           </View>
           <View style={styles.destinationMarkerLabel}>
             <Text style={styles.destinationMarkerLabelText} numberOfLines={1}>
@@ -930,7 +931,7 @@ const CampusMap = ({
             },
           ]}
         >
-          <Ionicons name="arrow-forward" size={10} color="#FFFFFF" />
+          <Ionicons name="arrow-forward" size={10} color={designColors.surface} />
         </Animated.View>
         <Animated.View
           style={[
@@ -1144,35 +1145,35 @@ const CampusMap = ({
             onPress={handleZoomIn}
             accessibilityLabel="Zoom map in"
           >
-            <Ionicons name="add" size={20} color="#FFFFFF" />
+            <Ionicons name="add" size={20} color={designColors.surface} />
           </MapPressable>
           <MapPressable
             style={styles.mapControlButton}
             onPress={handleZoomOut}
             accessibilityLabel="Zoom map out"
           >
-            <Ionicons name="remove" size={20} color="#0A3D91" />
+            <Ionicons name="remove" size={20} color={designColors.runway} />
           </MapPressable>
           <MapPressable
             style={styles.mapControlButton}
             onPress={handleCenterDestination}
             accessibilityLabel="Center on destination"
           >
-            <Ionicons name="navigate-outline" size={19} color="#0A3D91" />
+            <Ionicons name="navigate-outline" size={19} color={designColors.runway} />
           </MapPressable>
           <MapPressable
             style={styles.mapControlButton}
             onPress={handleReset}
             accessibilityLabel="Reset map view"
           >
-            <Ionicons name="scan-outline" size={19} color="#0A3D91" />
+            <Ionicons name="scan-outline" size={19} color={designColors.runway} />
           </MapPressable>
         </View>
         
         {/* Active Visitors Count */}
         {showActiveVisitorsBadge ? (
           <View style={styles.activeVisitorsBadge}>
-            <Ionicons name="people" size={16} color="#FFFFFF" />
+            <Ionicons name="people" size={16} color={designColors.surface} />
             <Text style={styles.activeVisitorsBadgeText}>
               {visibleVisitors.length} Active
             </Text>

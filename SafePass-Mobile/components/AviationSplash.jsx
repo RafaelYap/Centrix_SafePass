@@ -1,3 +1,4 @@
+import { colors as designColors } from "../theme/tokens";
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, Image, Platform, StyleSheet, Text, View } from "react-native";
 import { brandColors } from "../styles/brandColors";
@@ -198,11 +199,11 @@ const styles = StyleSheet.create({
     width: 78,
     height: 78,
     borderRadius: 39,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     marginBottom: 18,
   },
   eyebrow: {
-    color: "#FFFFFF",
+    color: designColors.surface,
     fontSize: 13,
     fontWeight: "900",
     textTransform: "uppercase",
@@ -229,7 +230,7 @@ const styles = StyleSheet.create({
     width: 58,
     height: 14,
     borderRadius: 999,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     position: "relative",
     borderWidth: 1,
     borderColor: "rgba(216,232,255,0.72)",
@@ -242,7 +243,7 @@ const styles = StyleSheet.create({
     height: 10,
     borderTopRightRadius: 12,
     borderBottomRightRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: designColors.surface,
     transform: [{ skewX: "-16deg" }],
   },
   planeWindowRow: {

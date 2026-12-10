@@ -1,3 +1,4 @@
+import { colors as designColors } from "../theme/tokens";
 import React, { useEffect, useState } from 'react';
 import { AppState, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -98,15 +99,15 @@ export default function NotificationInbox({ currentUser }) {
   };
   return <>
     {banner && <TouchableOpacity accessibilityRole="button" onPress={() => { setBanner(null); setOpen(true); }}
-      style={{ position: 'absolute', top: 48, left: 16, right: 16, padding: 16, backgroundColor: '#0A3D91', borderRadius: 12, elevation: 12, zIndex: 100 }}>
+      style={{ position: 'absolute', top: 48, left: 16, right: 16, padding: 16, backgroundColor: designColors.runway, borderRadius: 12, elevation: 12, zIndex: 100 }}>
       <Text style={{ color: 'white', fontWeight: '700' }}>{banner.title}</Text>
       <Text numberOfLines={3} style={{ color: 'white', marginTop: 4 }}>{banner.message}</Text>
     </TouchableOpacity>}
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open notifications${notices.length ? `, ${notices.length} unread` : ''}`} onPress={() => setOpen(true)}
-      style={{ position: 'absolute', right: 16, bottom: 88, width: 52, height: 52, borderRadius: 26, backgroundColor: '#0A3D91', alignItems: 'center', justifyContent: 'center', elevation: 6 }}>
-      <Ionicons name="notifications-outline" size={24} color="#FFFFFF" />
+      style={{ position: 'absolute', right: 16, bottom: 88, width: 52, height: 52, borderRadius: 26, backgroundColor: designColors.runway, alignItems: 'center', justifyContent: 'center', elevation: 6 }}>
+      <Ionicons name="notifications-outline" size={24} color={designColors.surface} />
       {notices.length ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 21, height: 21, borderRadius: 11, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DC2626' }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{notices.length > 99 ? '99+' : notices.length}</Text>
+        <Text style={{ color: designColors.surface, fontSize: 11, fontWeight: '800' }}>{notices.length > 99 ? '99+' : notices.length}</Text>
       </View> : null}
     </TouchableOpacity>
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -114,24 +115,24 @@ export default function NotificationInbox({ currentUser }) {
         <View style={{ width: '100%', maxWidth: 520, maxHeight: '85%', backgroundColor: '#F8FAFC', borderRadius: 20, padding: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <View>
-              <Text style={{ fontSize: 22, fontWeight: '700', color: '#0F172A' }}>Notifications</Text>
+              <Text style={{ fontSize: 22, fontWeight: '700', color: designColors.ink }}>Notifications</Text>
               <Text style={{ color: '#64748B', marginTop: 4 }}>{notices.length} unread</Text>
             </View>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close notifications" onPress={() => setOpen(false)} style={{ padding: 10 }}>
-              <Text style={{ color: '#0A3D91', fontWeight: '700' }}>Close</Text>
+              <Text style={{ color: designColors.runway, fontWeight: '700' }}>Close</Text>
             </TouchableOpacity>
           </View>
           <ScrollView contentContainerStyle={{ paddingBottom: 8 }}>
-            {historyLoading && !history.length ? <Text style={{ color: '#475569' }}>Loading notifications…</Text> : null}
+            {historyLoading && !history.length ? <Text style={{ color: designColors.muted }}>Loading notifications…</Text> : null}
             {historyError ? <Text style={{ color: '#B42318', marginBottom: 12 }}>{historyError}</Text> : null}
-            {!historyLoading && !historyError && history.length === 0 ? <Text style={{ color: '#475569' }}>No notifications yet.</Text> : null}
+            {!historyLoading && !historyError && history.length === 0 ? <Text style={{ color: designColors.muted }}>No notifications yet.</Text> : null}
             {history.map((notice) => {
               const unread = !notice.readBy?.some((entry) => String(entry.user?._id || entry.user) === String(account._id));
               return <View key={notice._id} style={{ backgroundColor: 'white', borderWidth: 1, borderColor: unread ? '#B8CFF5' : '#E2E8F0', padding: 16, borderRadius: 12, marginBottom: 10 }}>
-                <Text style={{ fontWeight: '700', color: '#0F172A' }}>{notice.title}</Text>
+                <Text style={{ fontWeight: '700', color: designColors.ink }}>{notice.title}</Text>
                 <Text style={{ marginTop: 6, color: '#334155', lineHeight: 20 }}>{notice.message}</Text>
                 {unread ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ busy: markingNoticeId === notice._id }} disabled={markingNoticeId !== null} onPress={() => read(notice)} style={{ paddingTop: 12, paddingBottom: 4, opacity: markingNoticeId !== null ? 0.6 : 1 }}>
-                  <Text style={{ color: '#0A3D91', fontWeight: '700' }}>{markingNoticeId === notice._id ? 'Saving...' : 'Mark as read'}</Text>
+                  <Text style={{ color: designColors.runway, fontWeight: '700' }}>{markingNoticeId === notice._id ? 'Saving...' : 'Mark as read'}</Text>
                 </TouchableOpacity> : <Text style={{ color: '#64748B', marginTop: 10, fontSize: 12 }}>Read</Text>}
               </View>;
             })}

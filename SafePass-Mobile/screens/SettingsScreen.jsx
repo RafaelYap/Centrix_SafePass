@@ -2,6 +2,7 @@ import Alert from "../utils/Alert";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -179,6 +180,7 @@ export default function SettingsScreen({ navigation }) {
                       key={option}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: selected, disabled: !appearanceReady || Boolean(savingKey) }}
+                      {...(Platform.OS === "web" ? { "aria-checked": selected } : {})}
                       disabled={!appearanceReady || Boolean(savingKey)}
                       onPress={() => updateAppearance(option)}
                       style={[

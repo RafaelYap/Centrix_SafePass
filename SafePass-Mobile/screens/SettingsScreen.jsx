@@ -1,3 +1,4 @@
+import { Button, ScreenHeader } from "../components/ui/Primitives";
 import Alert from "../utils/Alert";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -106,16 +107,12 @@ export default function SettingsScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={screenStyles.safeArea}>
-      <View style={screenStyles.header}>
-        <TouchableOpacity style={screenStyles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={22} color={BRAND.blue} />
-        </TouchableOpacity>
-        <View style={screenStyles.headerCopy}>
-          <Text style={screenStyles.eyebrow}>SafePass</Text>
-          <Text style={screenStyles.title}>System Settings</Text>
-        </View>
-      </View>
+    <SafeAreaView style={[screenStyles.safeArea, { backgroundColor: colors.paper }]}>
+      <ScreenHeader
+        title="System settings"
+        subtitle="SafePass"
+        action={<Button label="Back" variant="secondary" onPress={() => navigation.goBack()} />}
+      />
 
       <ScrollView contentContainerStyle={screenStyles.content} showsVerticalScrollIndicator={false}>
         <View style={screenStyles.hero}>

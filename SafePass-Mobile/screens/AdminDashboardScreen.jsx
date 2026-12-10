@@ -1,5 +1,6 @@
 import { Button, ListRow, StatusPill } from "../components/ui/Primitives";
-import { spacing } from "../theme/tokens";
+import { colors as designColors, spacing } from "../theme/tokens";
+import { useSafePassTheme } from "../theme/ThemeProvider";
 import { fetchAttendanceRecords } from "../utils/paginatedRecords";
 import Alert from '../utils/Alert';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -1156,7 +1157,8 @@ export default function AdminDashboardScreen({ navigation, onLogout }) {
   const [expandedModule, setExpandedModule] = useState("account-management");
   const [selectedSubmodule, setSelectedSubmodule] = useState("dashboard");
   const [accountRecordsMode, setAccountRecordsMode] = useState("all");
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const { scheme, changeAppearance } = useSafePassTheme();
+  const isDarkMode = scheme === "dark";
   const [showAdminMobileMenu, setShowAdminMobileMenu] = useState(false);
 
   // Visit Request States
@@ -3280,13 +3282,11 @@ const loadDashboardData = useCallback(async () => {
           nextSettings = { ...nextSettings, darkMode: JSON.parse(darkModePref) };
         }
         setSettings(nextSettings);
-        setIsDarkMode(!!nextSettings.darkMode);
 
         const response = await ApiService.getSystemSettings();
         if (response?.success && response?.settings) {
           const serverSettings = { ...DEFAULT_ADMIN_SETTINGS, ...response.settings };
           setSettings(serverSettings);
-          setIsDarkMode(!!serverSettings.darkMode);
           await storageSetItem("adminSettings", JSON.stringify(serverSettings));
           await storageSetItem("isDarkMode", JSON.stringify(!!serverSettings.darkMode));
         }
@@ -5141,10 +5141,11 @@ const loadDashboardData = useCallback(async () => {
   };
 
   const handleThemeModeChange = (value) => {
-    setIsDarkMode(value);
+    void changeAppearance(value ? "dark" : "light").catch(() => {
+      Alert.alert("Appearance not saved", "Try changing the appearance again.");
+    });
     setSettings((prev) => ({ ...prev, darkMode: value }));
     storageSetItem("isDarkMode", JSON.stringify(value));
-    storageSetItem("darkModeEnabled", String(value));
   };
 
   const updateSetting = (key, value) => {
@@ -5204,7 +5205,7 @@ const loadDashboardData = useCallback(async () => {
         onPress: async () => {
           const defaultSettings = { ...DEFAULT_ADMIN_SETTINGS };
           setSettings(defaultSettings);
-          setIsDarkMode(false);
+          await changeAppearance("light");
           await storageSetItem("adminSettings", JSON.stringify(defaultSettings));
           await storageSetItem("isDarkMode", JSON.stringify(false));
           try {
@@ -5261,7 +5262,7 @@ const loadDashboardData = useCallback(async () => {
               DATA_FIELDS_STORAGE_KEY,
             ]);
             setSettings(DEFAULT_ADMIN_SETTINGS);
-            setIsDarkMode(false);
+            await changeAppearance("light");
             setManagedRooms(MONITORING_MAP_OFFICES);
             setManagedRoomPositions(MONITORING_MAP_OFFICE_POSITIONS);
             setDataCollectionFields(DEFAULT_DATA_COLLECTION_FIELDS);
@@ -11853,24 +11854,13 @@ const loadDashboardData = useCallback(async () => {
   return (
     <SafeAreaView style={[styles.safeArea, isDarkMode && { backgroundColor: theme.backgroundColor }]}>
       <StatusBar barStyle={isDarkMode ? "light-content" : "dark-content"} backgroundColor={theme.backgroundColor} />
-      <View style={[styles.mainContainer, isDarkMode && { backgroundColor: theme.backgroundColor }]}>
-        {isAdminMobileLayout && showAdminMobileMenu ? (
-          <TouchableOpacity
-            style={styles.mobileSidebarBackdrop}
-            activeOpacity={1}
-            onPress={() => setShowAdminMobileMenu(false)}
-          />
-        ) : null}
-        {/* Sidebar */}
+      <View style={[styles.mainContainer, isAdminMobileLayout && { flexDirection: "column" }, isDarkMode && { backgroundColor: theme.backgroundColor }]}>
         {!isAdminMobileLayout || showAdminMobileMenu ? (
         <View
           style={[
             styles.sidebar,
-            isAdminMobileLayout && styles.mobileSidebar,
-            isDarkMode && {
-              backgroundColor: theme.sidebarBackground,
-              borderRightColor: "rgba(148, 163, 184, 0.16)",
-            },
+            { backgroundColor: designColors.night, borderRightColor: designColors.darkSurface },
+            isAdminMobileLayout && { height: 320, width: "100%", borderRightWidth: 0 },
           ]}
         >
           <ScrollView ref={sidebarScrollViewRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.sidebarContent}>
@@ -11892,7 +11882,7 @@ const loadDashboardData = useCallback(async () => {
                 styles.sidebarOverviewButton,
                 selectedSubmodule === "dashboard" && styles.sidebarOverviewButtonActive,
                 isDarkMode && styles.darkSidebarButton,
-                isDarkMode && selectedSubmodule === "dashboard" && styles.darkSidebarButtonActive,
+                selectedSubmodule === "dashboard" && { backgroundColor: designColors.beacon },
               ]}
               onPress={() => handleMenuAction("dashboard")}
               hoverScale={1.035}
@@ -11900,7 +11890,7 @@ const loadDashboardData = useCallback(async () => {
               <View style={[styles.sidebarMenuIcon, { backgroundColor: isDarkMode ? "rgba(96,165,250,0.18)" : "rgba(37,99,235,0.16)" }]}>
                 <Ionicons name="grid-outline" size={20} color="#0A3D91" />
               </View>
-              <Text style={[styles.sidebarMenuLabel, selectedSubmodule === "dashboard" && styles.sidebarMenuLabelActive, isDarkMode && styles.darkText]}>
+              <Text style={[styles.sidebarMenuLabel, isDarkMode && styles.darkText, selectedSubmodule === "dashboard" && { color: designColors.night }]}>
                 Dashboard Overview
               </Text>
             </HoverBubble>
@@ -11917,7 +11907,7 @@ const loadDashboardData = useCallback(async () => {
                         styles.sidebarModuleButton,
                         hasSelectedChild && styles.sidebarModuleButtonActive,
                         isDarkMode && styles.darkSidebarModuleButton,
-                        isDarkMode && hasSelectedChild && styles.darkSidebarButtonActive,
+                        hasSelectedChild && { backgroundColor: designColors.beacon },
                       ]}
                       onPress={() => handleModuleToggle(module.key)}
                       hoverScale={1.025}
@@ -11926,7 +11916,7 @@ const loadDashboardData = useCallback(async () => {
                         <Ionicons name={module.icon} size={20} color={module.color} />
                       </View>
                       <View style={styles.sidebarModuleCopy}>
-                        <Text style={[styles.sidebarMenuLabel, hasSelectedChild && styles.sidebarMenuLabelActive, isDarkMode && styles.darkText]}>
+                        <Text style={[styles.sidebarMenuLabel, isDarkMode && styles.darkText, hasSelectedChild && { color: designColors.night }]}>
                           {module.label}
                         </Text>
                         <Text style={[styles.sidebarModuleHint, isDarkMode && styles.darkSidebarMutedText]}>
@@ -11952,7 +11942,7 @@ const loadDashboardData = useCallback(async () => {
                                 styles.sidebarSubmoduleButton,
                                 isSubmoduleActive && styles.sidebarSubmoduleButtonActive,
                                 isDarkMode && styles.darkSidebarSubmoduleButton,
-                                isDarkMode && isSubmoduleActive && styles.darkSidebarButtonActive,
+                                isSubmoduleActive && { backgroundColor: designColors.beacon },
                               ]}
                               onPress={() => selectAdminSubmodule(submodule.key)}
                               hoverScale={1.025}
@@ -11962,7 +11952,7 @@ const loadDashboardData = useCallback(async () => {
                                   styles.sidebarSubmoduleLabel,
                                   isSubmoduleActive && styles.sidebarSubmoduleLabelActive,
                                   isDarkMode && styles.darkSidebarMutedText,
-                                  isDarkMode && isSubmoduleActive && styles.darkText,
+                                  isSubmoduleActive && { color: designColors.night },
                                 ]}
                               >
                                 {submodule.label}

@@ -20,7 +20,7 @@ import SocialDock from "../components/SocialDock";
 import AviationSplash from "../components/AviationSplash";
 import { useAviationTransition } from "../utils/AviationTransitionContext";
 import roleSelectStyles from "../styles/RoleSelectStyles";
-import { brandColors, sapphireGradient } from "../styles/brandColors";
+import { brandColors } from "../styles/brandColors";
 import Logo from "../assets/LogoSapphire.jpg";
 
 const isWeb = Platform.OS === "web";
@@ -706,12 +706,7 @@ export default function RoleSelectScreen({ navigation, route }) {
           )}
         >
           <Animated.View style={[entranceStyle, pageMotionStyle, mobileHeroScrollStyle]}>
-            <LinearGradient
-              colors={sapphireGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={roleSelectStyles.mobileHero}
-            >
+            <View style={[roleSelectStyles.mobileHero, { backgroundColor: brandColors.navy }]}>
             <View style={roleSelectStyles.mobileBrandRow}>
               <Image source={Logo} style={roleSelectStyles.mobileLogo} resizeMode="contain" />
               <View style={roleSelectStyles.mobileBrandCopy}>
@@ -783,7 +778,7 @@ export default function RoleSelectScreen({ navigation, route }) {
                 </TouchableOpacity>
               </Animated.View>
             </View>
-            </LinearGradient>
+            </View>
           </Animated.View>
 
           <Animated.View style={[roleSelectStyles.mobileSection, mobileFeatureEntranceStyle, mobileSectionScrollStyle]}>

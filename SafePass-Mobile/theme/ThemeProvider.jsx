@@ -81,6 +81,7 @@ export default function ThemeProvider({ children }) {
   return (
     <ThemeContext.Provider value={{
       colors: palettes[resolvedScheme],
+      scheme: resolvedScheme,
       preference,
       appearanceReady,
       changeAppearance,

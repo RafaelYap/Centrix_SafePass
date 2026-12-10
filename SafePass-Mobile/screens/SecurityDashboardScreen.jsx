@@ -24,7 +24,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Button, ScreenHeader } from "../components/ui/Primitives";
+import { spacing } from "../theme/tokens";
+import NextArrivalPanel from "../components/security/NextArrivalPanel";
+import { useSafePassTheme } from "../theme/ThemeProvider";
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import DateTimePicker from "../components/DateTimePicker";
@@ -419,7 +422,8 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   // UI State
   const [activeTab, setActiveTab] = useState('dashboard');
   const [securityMobileTab, setSecurityMobileTab] = useState('monitor');
-  const [mobileDarkModeEnabled, setMobileDarkModeEnabled] = useState(false);
+  const { colors: workspaceColors, scheme } = useSafePassTheme();
+  const mobileDarkModeEnabled = scheme === "dark";
   const [expandedModule, setExpandedModule] = useState('home');
   const [selectedSubmodule, setSelectedSubmodule] = useState('home-main');
   const [visitorFilter, setVisitorFilter] = useState('all');
@@ -442,23 +446,6 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showNotificationModal, setShowNotificationModal] = useState(false);
 
-  useEffect(() => {
-    const loadMobileTheme = async () => {
-      try {
-        const savedDarkMode =
-          Platform.OS === "web" && typeof window !== "undefined" && window.localStorage
-            ? window.localStorage.getItem("darkModeEnabled")
-            : typeof AsyncStorage?.getItem === "function"
-              ? await AsyncStorage.getItem("darkModeEnabled")
-              : null;
-        setMobileDarkModeEnabled(savedDarkMode === "true");
-      } catch (error) {
-        console.log("Security dark mode preference unavailable:", error?.message || error);
-      }
-    };
-
-    loadMobileTheme();
-  }, []);
   const [selectedVisitor, setSelectedVisitor] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -1587,7 +1574,10 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         .filter((log, index, items) =>
           index === items.findIndex((item) => String(item?._id) === String(log?._id)),
         )
-        .sort((left, right) => new Date(right?.timestamp || 0) - new Date(left?.timestamp || 0));
+        .sort((left, right) =>
+          (Date.parse(right?.timestamp || right?.createdAt) || 0) -
+          (Date.parse(left?.timestamp || left?.createdAt) || 0),
+        );
       setVisitors(collections);
       setVisitorStats(stats);
       setAnalytics(operationalAnalytics);
@@ -3796,82 +3786,16 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       }
     >
       <View style={styles.dashboardShell}>
-      <View style={styles.securityHeroSection}>
-        <LinearGradient
-          colors={['#041E42', '#0A3D91', '#1C6DD0']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.securityHeroCard}
-        >
-          <View style={styles.securityHeroTop}>
-            <View style={styles.securityHeroBadge}>
-              <Ionicons name="shield-checkmark-outline" size={14} color="#D8E8FF" />
-              <Text style={styles.securityHeroBadgeText}>Security Operations Center</Text>
-            </View>
-            <View style={styles.securityHeroShiftBadge}>
-              <Text style={styles.securityHeroShiftText}>On Duty</Text>
-            </View>
-          </View>
-
-          <Text style={styles.securityHeroTitle}>Keep campus access moving safely and visibly.</Text>
-          <Text style={styles.securityHeroSubtitle}>
-            Track approved visitors, monitor live movement, and respond to alerts from one command workspace.
-          </Text>
-
-          <View style={styles.securityHeroActions}>
-            <TouchableOpacity
-              style={styles.securityHeroPrimaryAction}
-              onPress={() => selectGuardSubmodule('nfc-assign')}
-              accessibilityRole="button"
-              accessibilityLabel="Open NFC assignment module"
-            >
-              <Ionicons name="scan-outline" size={18} color="#0A3D91" />
-              <Text style={styles.securityHeroPrimaryActionText}>NFC Scan</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.securityHeroSecondaryAction}
-              onPress={() => selectGuardSubmodule('map-ground')}
-            >
-              <Ionicons name="map-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.securityHeroSecondaryActionText}>Live Map</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.securityHeroStats}>
-            <View style={styles.securityHeroStatCard}>
-              <Text style={styles.securityHeroStatValue}>{visitorStats.activeNow}</Text>
-              <Text style={styles.securityHeroStatLabel}>Active Visitors</Text>
-            </View>
-            <View style={styles.securityHeroStatCard}>
-              <Text style={styles.securityHeroStatValue}>{visitorStats.totalToday}</Text>
-              <Text style={styles.securityHeroStatLabel}>Today's Visits</Text>
-            </View>
-            <View style={styles.securityHeroStatCard}>
-              <Text style={styles.securityHeroStatValue}>{unreadCount}</Text>
-              <Text style={styles.securityHeroStatLabel}>Unread Alerts</Text>
-            </View>
-          </View>
-        </LinearGradient>
-
-        <View style={styles.securityHeroSideCards}>
-          <View style={styles.securityHeroSideCard}>
-            <View style={[styles.securityHeroSideIcon, { backgroundColor: '#EEF5FF' }]}>
-              <Ionicons name="people-circle-outline" size={18} color="#0A3D91" />
-            </View>
-            <Text style={styles.securityHeroSideValue}>{dashboardStats.activeUsers}</Text>
-            <Text style={styles.securityHeroSideLabel}>On-Site Now</Text>
-            <Text style={styles.securityHeroSideMeta}>{visitorStats.pendingApproval} awaiting admin review</Text>
-          </View>
-
-          <View style={styles.securityHeroSideCard}>
-            <View style={[styles.securityHeroSideIcon, { backgroundColor: '#EEF5FF' }]}>
-              <Ionicons name="document-text-outline" size={18} color="#1C6DD0" />
-            </View>
-            <Text style={styles.securityHeroSideValue}>{reports.length}</Text>
-            <Text style={styles.securityHeroSideLabel}>Reports Logged</Text>
-            <Text style={styles.securityHeroSideMeta}>{alerts.length} security alert{alerts.length === 1 ? '' : 's'} tracked</Text>
-          </View>
+      {renderRecentActivity(true)}
+      <View style={{ gap: spacing.md, marginBottom: spacing.xl }}>
+        {renderNextArrivalPanel()}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          <Button label="NFC assignment" variant="secondary" onPress={() => selectGuardSubmodule("nfc-assign")} />
+          <Button label="Live map" variant="secondary" onPress={() => selectGuardSubmodule("map-ground")} />
         </View>
+        <Text style={styles.infoLabel}>
+          {`${visitorStats.totalToday} visits today · ${unreadCount} unread alerts · ${dashboardStats.activeUsers} onsite · ${visitorStats.pendingApproval} awaiting review · ${reports.length} reports · ${alerts.length} security alerts`}
+        </Text>
       </View>
 
       <View style={styles.securityWorkspaceGrid}>
@@ -5986,103 +5910,39 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   };
 
   const renderMobileHeader = () => (
-    <View style={securityMobileStyles.header}>
-      <View style={securityMobileStyles.headerTop}>
-        <View style={securityMobileStyles.headerCopy}>
-          <Text style={securityMobileStyles.eyebrow}>Security Mobile</Text>
-          <Text style={securityMobileStyles.headerTitle}>Live Command</Text>
-          <View style={securityMobileStyles.headerStatusPill}>
-            <View style={securityMobileStyles.headerStatusDot} />
-            <Text style={securityMobileStyles.headerStatusText}>Checkpoint online</Text>
-          </View>
-        </View>
+    <ScreenHeader
+      title={user?.checkpointName || "Campus checkpoint"}
+      subtitle={["Checkpoint online", user?.badgeNumber].filter(Boolean).join(" · ")}
+      action={
         <View style={securityMobileStyles.headerActions}>
           <TouchableOpacity style={securityMobileStyles.headerButton} onPress={openSecurityNotifications} accessibilityLabel="Open notifications">
-            <Ionicons name="notifications-outline" size={19} color={BRAND.blue} />
-            {unreadCount > 0 ? <View style={securityMobileStyles.dotBadge} /> : null}
+            <Ionicons name="notifications-outline" size={19} color={workspaceColors.runway} />
+            {unreadCount > 0 ? <View style={[securityMobileStyles.dotBadge, { backgroundColor: workspaceColors.beacon }]} /> : null}
           </TouchableOpacity>
-          <TouchableOpacity style={securityMobileStyles.headerButton} onPress={handleLogoutPress}>
-            <Ionicons name="log-out-outline" size={19} color={BRAND.blue} />
+          <TouchableOpacity style={securityMobileStyles.headerButton} onPress={handleLogoutPress} accessibilityLabel="Sign out">
+            <Ionicons name="log-out-outline" size={19} color={workspaceColors.runway} />
           </TouchableOpacity>
         </View>
-      </View>
-      <Text style={securityMobileStyles.headerSubtitle}>
-        Scan arrivals, open the map, or review items that need attention.
-      </Text>
-      <View style={securityMobileStyles.headerStats}>
-        {[
-          ["Inside", visitorStats.activeNow || 0],
-          ["Expected", visitors.approved.length + visitors.notReady.length],
-          ["Alerts", alerts.length || 0],
-        ].map(([label, value]) => (
-          <View key={label} style={securityMobileStyles.headerStatItem}>
-            <Text style={securityMobileStyles.headerStatValue}>{value}</Text>
-            <Text style={securityMobileStyles.headerStatLabel}>{label}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
+      }
+    />
   );
 
-  const renderMobileStatusCard = () => (
-    <View style={[securityMobileStyles.statusCard, mobileDarkModeEnabled && securityMobileStyles.darkCard]}>
-      <View style={securityMobileStyles.statusCardIcon}>
-        <Ionicons name="shield-checkmark-outline" size={22} color={BRAND.success} />
-      </View>
-      <View style={securityMobileStyles.statusCardCopy}>
-        <Text style={[securityMobileStyles.statusCardTitle, mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]}>Current Status</Text>
-        <Text style={[securityMobileStyles.statusCardSubtitle, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>
-          {visitorStats.activeNow} inside - {alerts.length} alert{alerts.length === 1 ? "" : "s"}
-        </Text>
-      </View>
-      <View style={securityMobileStyles.statusCardCount}>
-        <Text style={securityMobileStyles.statusCardCountText}>{livePresenceSummary?.total || 0}</Text>
-        <Text style={securityMobileStyles.statusCardCountLabel}>On site</Text>
-      </View>
-    </View>
+  const nextReadyArrival = mobileNeedsAttentionVisitors.find(
+    (visitor) => visitor.status !== "checked_in" && isAwaitingApprovedArrival(visitor) && isCheckInAllowedNow(visitor),
   );
 
-  function renderMobileMetrics() {
-    return (
-      <View style={securityMobileStyles.statusGrid}>
-      {[
-        {
-          label: "On Site",
-          value: livePresenceSummary?.total || visitorStats.activeNow || 0,
-          helper: "Live presence",
-          icon: "radio-outline",
-          color: BRAND.success,
-          bg: "#ECFDF5",
-        },
-        {
-          label: "Queue",
-          value: mobileNeedsAttentionVisitors.length,
-          helper: "Needs action",
-          icon: "people-outline",
-          color: BRAND.blue,
-          bg: "#EEF5FF",
-        },
-        {
-          label: "Wrong Area",
-          value: mobileWrongLocationCount,
-          helper: "Location flags",
-          icon: "navigate-outline",
-          color: mobileWrongLocationCount ? BRAND.danger : "#64748B",
-          bg: mobileWrongLocationCount ? "#FEF2F2" : "#F8FAFC",
-        },
-      ].map((item) => (
-        <View key={item.label} style={[securityMobileStyles.statusMetricCard, mobileDarkModeEnabled && securityMobileStyles.darkCard]}>
-          <View style={[securityMobileStyles.statusMetricIcon, { backgroundColor: item.bg }]}>
-            <Ionicons name={item.icon} size={18} color={item.color} />
-          </View>
-          <Text style={[securityMobileStyles.statusMetricValue, mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]}>{item.value}</Text>
-          <Text style={[securityMobileStyles.statusMetricLabel, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{item.label}</Text>
-          <Text style={[securityMobileStyles.statusMetricHelper, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{item.helper}</Text>
-        </View>
-      ))}
-      </View>
-    );
-  }
+  const renderNextArrivalPanel = () => (
+    <NextArrivalPanel
+      arrival={nextReadyArrival ? {
+        time: formatTime(nextReadyArrival.visitTime || nextReadyArrival.visitDate),
+        name: nextReadyArrival.fullName || "Visitor",
+        office: getVisitorExpectedOfficeLabel(nextReadyArrival),
+        idType: nextReadyArrival.idType,
+      } : null}
+      onScan={() => navigation.navigate("NFCScan")}
+      onCheckInByName={() => handleViewDetails(nextReadyArrival)}
+    />
+  );
 
   function renderMobileFocusPanel() {
     return (
@@ -6253,7 +6113,11 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const renderMobileMonitor = () => (
     <>
       {renderMobileHeader()}
-      {renderMobileMetrics()}
+      {renderRecentActivity()}
+      {renderNextArrivalPanel()}
+      <Text style={mobileDarkModeEnabled ? securityMobileStyles.darkMutedText : undefined}>
+        {`${visitorStats.activeNow || 0} inside · ${visitors.approved.length + visitors.notReady.length} expected · ${alerts.length} alerts · ${livePresenceSummary?.total || visitorStats.activeNow || 0} onsite · ${mobileNeedsAttentionVisitors.length} in queue · ${mobileWrongLocationCount} location flags`}
+      </Text>
       {renderMobileFocusPanel()}
       {renderMobileQuickActions()}
       <View style={securityMobileStyles.sectionHeader}>
@@ -6310,6 +6174,37 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     </>
   );
 
+  const renderActivityRow = (log, index) => {
+    const display = getMobileLogDisplay(log);
+    const notes = typeof log.notes === "string" ? log.notes.trim() : "";
+    return (
+      <View key={log._id || `${log.timestamp || log.createdAt}-${index}`} style={[securityMobileStyles.logCard, mobileDarkModeEnabled && securityMobileStyles.darkCard]}>
+        <View style={[securityMobileStyles.logIcon, { backgroundColor: `${display.color}16` }]}>
+          <Ionicons name={display.icon} size={18} color={display.color} />
+        </View>
+        <View style={securityMobileStyles.logCopy}>
+          <Text style={[securityMobileStyles.logTitle, mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]}>{display.title}</Text>
+          <Text style={[securityMobileStyles.logMessage, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{display.message}</Text>
+          {notes && notes !== display.title && notes !== display.message ? (
+            <Text style={[securityMobileStyles.logMessage, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{notes}</Text>
+          ) : null}
+          <Text style={[securityMobileStyles.logTime, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{formatDateTime(log.timestamp || log.createdAt)}</Text>
+        </View>
+      </View>
+    );
+  };
+
+  const renderRecentActivity = (desktop = false) => (
+    <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
+      <Text accessibilityRole="header" style={[securityMobileStyles.sectionTitle, !desktop && mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]}>Recent activity</Text>
+      <View style={securityMobileStyles.feedList}>
+        {recentAccess.length
+          ? recentAccess.slice(0, 5).map(renderActivityRow)
+          : <MobileEmptyState dark={mobileDarkModeEnabled} icon="time-outline" title="No recent activity" />}
+      </View>
+    </View>
+  );
+
   const renderMobileLogs = () => (
     <>
       <View style={securityMobileStyles.compactHeader}>
@@ -6322,21 +6217,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       </View>
       <View style={securityMobileStyles.feedList}>
         {mobileLogItems.length ? (
-          mobileLogItems.slice(0, 12).map((log, index) => {
-            const display = getMobileLogDisplay(log);
-            return (
-              <View key={log._id || `${log.timestamp}-${index}`} style={[securityMobileStyles.logCard, mobileDarkModeEnabled && securityMobileStyles.darkCard]}>
-                <View style={[securityMobileStyles.logIcon, { backgroundColor: `${display.color}16` }]}>
-                  <Ionicons name={display.icon} size={18} color={display.color} />
-                </View>
-                <View style={securityMobileStyles.logCopy}>
-                  <Text style={[securityMobileStyles.logTitle, mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]} numberOfLines={1}>{display.title}</Text>
-                  <Text style={[securityMobileStyles.logMessage, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]} numberOfLines={1}>{display.message}</Text>
-                  <Text style={[securityMobileStyles.logTime, mobileDarkModeEnabled && securityMobileStyles.darkMutedText]}>{formatDateTime(log.timestamp || log.createdAt)}</Text>
-                </View>
-              </View>
-            );
-          })
+          mobileLogItems.slice(0, 12).map(renderActivityRow)
         ) : (
           <MobileEmptyState dark={mobileDarkModeEnabled} icon="list-outline" title="No activity found" message="Try another filter or search term." />
         )}

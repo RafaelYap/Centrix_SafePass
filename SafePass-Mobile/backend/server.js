@@ -13757,7 +13757,7 @@ app.get("/api/admin/users", authMiddleware, async (req, res) => {
 
     const [users, total] = await Promise.all([
       User.find(query)
-        .select("-password +recoveryEmail")
+        .select("-password +recoveryEmail +verificationEmail")
         .skip(skip)
         .limit(parsedLimit)
         .sort({ createdAt: -1 })
@@ -13785,7 +13785,7 @@ app.get("/api/admin/users/:id", authMiddleware, async (req, res) => {
       return res.status(403).json({ success: false, message: "Access denied" });
     }
 
-    const user = await User.findById(req.params.id).select("-password +recoveryEmail");
+    const user = await User.findById(req.params.id).select("-password +recoveryEmail +verificationEmail");
 
     if (!user) {
       return res
@@ -14128,7 +14128,7 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
 
     existingUser.set({ ...updates, updatedAt: new Date() });
     await existingUser.save();
-    const user = await User.findById(existingUser._id).select("-password +recoveryEmail");
+    const user = await User.findById(existingUser._id).select("-password +recoveryEmail +verificationEmail");
 
     const visitorSync = await syncVisitorRecordsForUserUpdate(existingUser, user);
 

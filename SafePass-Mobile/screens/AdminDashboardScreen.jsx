@@ -4520,6 +4520,18 @@ const loadDashboardData = useCallback(async () => {
     });
   };
 
+  const renderOtpEmail = () => (
+    <View style={[styles.userEditorHalfField, styles.inputGroup]}>
+      <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>OTP email</Text>
+      <Text style={[styles.userProfileEmail, isDarkMode && styles.darkTextSecondary]}>
+        {selectedUser?.verificationEmail || "No separate OTP email verified"}
+      </Text>
+      <Text style={[styles.userProfileEmail, isDarkMode && styles.darkTextSecondary]}>
+        The account owner verifies this address under Sign-in details.
+      </Text>
+    </View>
+  );
+
   const renderRecoveryEmailField = () => (
     <View style={[styles.userEditorHalfField, styles.inputGroup]}>
       <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Recovery Email</Text>
@@ -7975,7 +7987,7 @@ const loadDashboardData = useCallback(async () => {
               {renderEditUserFieldError("username")}
             </View>
             <View style={[styles.userEditorHalfField, styles.inputGroup]}>
-              <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Email</Text>
+              <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Login email</Text>
               <TextInput
                 style={[styles.input, isDarkMode && { backgroundColor: "#111827", borderColor: theme.borderColor, color: "#F8FBFE" }]}
                 value={editUserData.email}
@@ -7987,6 +7999,7 @@ const loadDashboardData = useCallback(async () => {
               />
               {renderEditUserFieldError("email")}
             </View>
+            {renderOtpEmail()}
             {renderRecoveryEmailField()}
             <View style={[styles.userEditorHalfField, styles.inputGroup]}>
               <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Phone</Text>
@@ -13295,8 +13308,9 @@ const loadDashboardData = useCallback(async () => {
                 {selectedUser?.firstName} {selectedUser?.lastName}
               </Text>
               <Text style={[styles.userProfileEmail, isDarkMode && styles.darkTextSecondary]}>
-                {selectedUser?.email || "No email available"}
+                Login email: {selectedUser?.email || "Not set"}
               </Text>
+              {renderOtpEmail()}
 
               <View style={styles.userProfileBadgeRow}>
                 <View style={[styles.userProfileBadge, { backgroundColor: `${getRoleColor(selectedUser?.role)}14` || "rgba(59,130,246,0.12)" }]}>
@@ -13553,7 +13567,7 @@ const loadDashboardData = useCallback(async () => {
                     {renderEditUserFieldError("username")}
                   </View>
                   <View style={[styles.userEditorHalfField, styles.inputGroup]}>
-                    <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Email</Text>
+                    <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Login email</Text>
                     <TextInput
                       style={[
                         styles.input,
@@ -13572,6 +13586,7 @@ const loadDashboardData = useCallback(async () => {
                     />
                     {renderEditUserFieldError("email")}
                   </View>
+                  {renderOtpEmail()}
                   {renderRecoveryEmailField()}
                 </View>
                 <View style={styles.userEditorGrid}>

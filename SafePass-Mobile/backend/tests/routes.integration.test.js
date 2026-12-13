@@ -1684,3 +1684,24 @@ test("staff using the saved OTP email button are told when no separate address i
   assert.match(response.body.message, /No OTP email is saved/);
   assert.equal(response.body.destination, undefined);
 });
+
+test("signed SMS OTP accepts +63 and can be used only once in the requesting login session", async () => {
+  persistActiveUser("flex-sms-owner", "staff", { phone: "09171235131" });
+  const first = await loginWithPassword("flex-sms-owner@example.com");
+  const second = await loginWithPassword("flex-sms-owner@example.com");
+  const { response, code } = await captureLoggedOtp(() => requestJson("/api/auth/request-otp", {
+    method: "POST",
+    headers: authHeader(first.body.token),
+    body: { phoneNumber: "+639171235131" },
+  }));
+  assert.equal(response.status, 200);
+  assert.match(code, /^\d{6}$/);
+  const verify = (token) => requestJson("/api/auth/verify-otp", {
+    method: "POST",
+    headers: authHeader(token),
+    body: { phoneNumber: "09171235131", otpCode: code },
+  });
+  assert.equal((await verify(second.body.token)).status, 400);
+  assert.equal((await verify(first.body.token)).status, 200);
+  assert.equal((await verify(first.body.token)).status, 400);
+});

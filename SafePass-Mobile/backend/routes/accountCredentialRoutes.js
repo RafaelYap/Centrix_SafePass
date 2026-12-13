@@ -6,6 +6,7 @@
 // test database only, the existing log-only code mode).
 const crypto = require("crypto");
 const express = require("express");
+const { isOtpSender } = require("../utils/verificationMail");
 const {
   buildSignInDetails,
   isEmailVerified,
@@ -29,7 +30,7 @@ module.exports = function createAccountCredentialRoutes({
   User,
   authMiddleware,
   otpStore,
-  sendEmail,
+  sendVerificationEmail,
   sendPhoneOtp,
   getPhoneOtpDeliveryProvider,
   isPhoneOtpBackendLogModeEnabled,
@@ -46,7 +47,7 @@ module.exports = function createAccountCredentialRoutes({
 
   const normalizeValue = (channel, value) => {
     if (!isEmailChannel(channel)) return normalizePhilippineMobile(value);
-    if (typeof value !== "string" || value.length > 254 || !isValidEmail(value)) return "";
+    if (typeof value !== "string" || value.length > 254 || !isValidEmail(value) || isOtpSender(value)) return "";
     return channel === "verificationEmail" ? normalizeVerificationEmail(value) : normalizeEmail(value);
   };
 
@@ -72,11 +73,7 @@ module.exports = function createAccountCredentialRoutes({
         console.log(`\n========== SIGN-IN EMAIL CODE (local test) ==========\nEmail  : ${value}\nOTP    : ${code}\n=====================================================\n`);
         return { ok: true };
       }
-      const delivery = await sendEmail(
-        value,
-        "Confirm your SafePass email",
-        `Your SafePass code is ${code}. Enter it in Sign-in details to confirm this email. It expires in 10 minutes. If you didn't ask for this, ignore this email.`,
-      );
+      const delivery = await sendVerificationEmail(value, code, CODE_TTL_MS / 60000);
       return delivery?.delivered
         ? { ok: true }
         : { ok: false, status: 502, message: "We couldn't send the email. Check the address and try again." };

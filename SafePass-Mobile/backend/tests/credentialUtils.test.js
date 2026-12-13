@@ -46,3 +46,21 @@ test("sign-in details and masks never expose more than needed", () => {
   assert.equal(maskEmail("maria@example.com"), "m***@example.com");
   assert.equal(maskPhone("+639171234567"), "0917***4567");
 });
+
+test("verification mail sends the backend code and expiry from the dedicated mailbox", async () => {
+  const { createVerificationMail, OTP_SENDER } = require("../utils/verificationMail");
+  const messages = [];
+  const send = createVerificationMail({
+    async sendMail(message) {
+      messages.push(message);
+      return { accepted: [message.to] };
+    },
+  });
+  assert.equal((await send("owner@example.com", "530182", 5)).delivered, true);
+  assert.deepEqual(messages[0].from, { name: "SafePass", address: OTP_SENDER });
+  assert.equal(messages[0].to, "owner@example.com");
+  assert.equal(messages[0].subject, "SafePass - Verification OTP");
+  assert.match(messages[0].text, /530182.*5 minutes/);
+  assert.equal((await send("Sapphire.SafePass+staff@googlemail.com", "530182", 5)).delivered, false);
+  assert.equal(messages.length, 1);
+});

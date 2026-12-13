@@ -17,11 +17,14 @@ const AppSettings = require("./models/AppSettings");
 const Counter = require("./models/Counter");
 const {
   classifyLoginIdentifier,
+  normalizePhilippineMobile,
   isEmailVerified,
   isPhoneVerified,
+  maskEmail,
   isSharedRecoveryInbox,
   normalizeVerificationEmail,
 } = require("./utils/credentialUtils");
+const { OTP_SENDER, isOtpSender, createVerificationMail } = require("./utils/verificationMail");
 const createAccountCredentialRoutes = require("./routes/accountCredentialRoutes");
 const {
   allowUnverifiedSession,
@@ -2647,6 +2650,7 @@ const officeTapAccessMiddleware = (req, res, next) => {
 
 // ========== EMAIL DELIVERY ==========
 let mailTransporter = null;
+let verificationMailTransporter = null;
 let nodemailerLoadError = null;
 let mailTransporterVerified = false;
 
@@ -2670,6 +2674,16 @@ try {
         user: mailUser,
         pass: mailPass,
       },
+    });
+    if (mailHost === "smtp.gmail.com" && isOtpSender(mailUser)) {
+      verificationMailTransporter = mailTransporter;
+    }
+  }
+  const otpMailPass = String(process.env.OTP_MAIL_PASS || "").trim();
+  if (process.env.NODE_ENV !== "test" && otpMailPass) {
+    verificationMailTransporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: { user: OTP_SENDER, pass: otpMailPass },
     });
   }
 } catch (error) {
@@ -2755,7 +2769,14 @@ const generateUniqueAcademicId = async ({ role = "student", fieldName = "student
   return candidate;
 };
 
+const sendVerificationEmail = createVerificationMail(verificationMailTransporter);
+
 const sendEmail = async (to, subject, body, options = {}) => {
+  // Gmail can rewrite From to the authenticated mailbox. Keep the OTP mailbox
+  // outside general mail even when MAIL_FROM names a different address.
+  if (isOtpSender(process.env.MAIL_USER) || isOtpSender(getMailFromAddress())) {
+    return { success: false, delivered: false, error: "Configure a separate sender for non-OTP mail." };
+  }
   if (mailTransporter) {
     try {
       const info = await mailTransporter.sendMail({
@@ -2851,7 +2872,7 @@ const sendVerificationEmailSimulation = async (req, user) => {
 };
 
 const createRegistrationOtp = async (user) => {
-  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpCode = crypto.randomInt(100000, 1000000).toString();
   const otpHash = crypto.createHash("sha256").update(otpCode).digest("hex");
   const expiresAt = new Date(Date.now() + 1000 * 60 * 10);
 
@@ -2861,25 +2882,7 @@ const createRegistrationOtp = async (user) => {
   user.verificationTokenHash = "";
   user.verificationExpiresAt = null;
 
-  const emailResult = await sendEmail(
-    user.email,
-    "Sapphire SafePass Visitor Verification Code",
-    [
-      `Good day, ${getEmailGreetingName(user)}.`,
-      "",
-      "Thank you for creating your Sapphire SafePass visitor account.",
-      "Enter the one-time password below in the SafePass app to verify your account:",
-      "",
-      `OTP Code: ${otpCode}`,
-      "",
-      "This code will expire in 10 minutes.",
-      "For your security, do not share this code with anyone. SafePass will never ask for your OTP outside the app.",
-      "",
-      "If you did not request this code, you may safely ignore this email.",
-      "",
-      getSupportEmailSignature(),
-    ].join("\n"),
-  );
+  const emailResult = await sendVerificationEmail(user.email, otpCode, 10);
 
   console.log(`Visitor registration OTP generated for ${user.email}.`);
   logSensitiveDebug(`Visitor registration OTP for ${user.email}: ${otpCode}`);
@@ -6792,7 +6795,7 @@ app.post("/api/auth/request-password-reset", async (req, res) => {
     }
 
     const user = await User.findOne({ email });
-    if (user) {
+    if (user && !isOtpSender(user.email)) {
       const otp = await createPasswordResetOtp(req, user);
       if (!otp.emailResult?.success) {
         return res.status(500).json({
@@ -9083,7 +9086,8 @@ const getSignInEmailDestinations = async (user, token) => {
   if (user.email === "admin@sapphire.edu" && normalizeUserRoleValue(user.role) === "admin" &&
       user.isActive !== false && !["inactive", "suspended", "pending"].includes(user.status) &&
       token?.stage === PASSWORD_STAGE && age >= 0 && age < 600000 &&
-      Date.parse(expiresAt) > Date.now() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmail)) {
+      Date.parse(expiresAt) > Date.now() && !isOtpSender(recoveryEmail) &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmail)) {
     destinations.push(recoveryEmail);
   }
   if (user.status === "active" && user.isActive !== false) {
@@ -9101,14 +9105,18 @@ const getSignInEmailDestinations = async (user, token) => {
   return { destinations, pending, verifiedOtpEmail };
 };
 
-app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
-  const { user } = req;
-  const { destinations, pending, verifiedOtpEmail } = await getSignInEmailDestinations(user, req.tokenPayload);
-  const allowed = pending ? [...destinations, pending] : destinations;
-  const input = req.body?.email;
-  const defaultDestination = supportsAdminOtpEmailAssignment(user.role)
+const defaultSignInOtpEmail = (user, { destinations, pending, verifiedOtpEmail }) =>
+  supportsAdminOtpEmailAssignment(user.role)
     ? pending || verifiedOtpEmail
     : destinations[0];
+
+app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
+  const { user } = req;
+  const contacts = await getSignInEmailDestinations(user, req.tokenPayload);
+  const { destinations, pending } = contacts;
+  const allowed = pending ? [...destinations, pending] : destinations;
+  const input = req.body?.email;
+  const defaultDestination = defaultSignInOtpEmail(user, contacts);
   if (allowed.length === 0 || (input === undefined && !defaultDestination)) {
     return res.status(403).json({
       success: false,
@@ -9118,9 +9126,9 @@ app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMidd
 
   const destination = input === undefined
     ? defaultDestination
-    : typeof input === "string" && allowed.find((address) =>
+    : typeof input === "string" && isValidEmailValue(input) && allowed.find((address) =>
         normalizeVerificationEmail(input) === normalizeVerificationEmail(address));
-  if (!destination) {
+  if (!destination || isOtpSender(destination)) {
     return res.status(403).json({ success: false, message: "Enter the email address enabled for this account’s sign-in verification." });
   }
 
@@ -9138,8 +9146,8 @@ app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMidd
   const code = crypto.randomInt(100000, 1000000).toString();
   const challenge = { code, email: destination, pending: destination === pending, createdAt: Date.now(), attempts: 0, sending: true };
   otpStore.set(key, challenge);
-  const delivery = await sendEmail(destination, "Your Sapphire SafePass sign-in code",
-    `Your SafePass sign-in code is ${code}. It expires in 5 minutes.`);
+  const recipient = typeof input === "string" ? normalizeEmailValue(input) : destination;
+  const delivery = await sendVerificationEmail(recipient, code, 5);
   if (!delivery.delivered) {
     otpStore.delete(key);
     return res.status(502).json({ success: false, message: "Email delivery failed. Try again or use SMS." });
@@ -9150,8 +9158,7 @@ app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMidd
   setTimeout(() => {
     if (otpStore.get(key) === challenge) otpStore.delete(key);
   }, 300000).unref();
-  const [name, domain] = destination.split("@");
-  return res.json({ success: true, destination: `${name[0]}***@${domain}` });
+  return res.json({ success: true, destination: maskEmail(recipient) });
 });
 
 app.post("/api/auth/verify-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
@@ -9254,7 +9261,7 @@ app.post("/api/auth/request-otp", async (req, res) => {
 
   try {
     const { phoneNumber, method } = req.body;
-    const cleanPhone = normalizePhoneForOtp(phoneNumber);
+    const cleanPhone = normalizePhilippineMobile(phoneNumber);
 
     if (!/^09\d{9}$/.test(cleanPhone)) {
       return res.status(400).json({
@@ -9380,6 +9387,7 @@ app.post("/api/auth/request-otp", async (req, res) => {
       code: otpCode,
       expiresAt: Date.now() + 5 * 60 * 1000,
       attempts: 0,
+      ...(signInToken?.jti ? { signInSession: signInToken.jti } : {}),
       ...(recoverySession ? { recoverySession } : {}),
     });
     logPhoneOtpForDemo({
@@ -9411,7 +9419,7 @@ app.post("/api/auth/verify-otp", async (req, res) => {
 
   try {
     const { phoneNumber, otpCode, tempToken } = req.body;
-    const cleanPhone = normalizePhoneForOtp(phoneNumber);
+    const cleanPhone = normalizePhilippineMobile(phoneNumber);
     const cleanOtpCode = normalizeOtpCode(otpCode);
 
     if (!/^09\d{9}$/.test(cleanPhone)) {
@@ -9466,7 +9474,9 @@ app.post("/api/auth/verify-otp", async (req, res) => {
 
     const storedData = otpStore.get(cleanPhone);
 
-    if (!storedData || (placeholder && storedData.recoverySession !== recoverySession)) {
+    if (!storedData ||
+        (storedData.signInSession && storedData.signInSession !== signInToken?.jti) ||
+        (placeholder && storedData.recoverySession !== recoverySession)) {
       return res.status(400).json({
         success: false,
         verified: false,
@@ -13965,11 +13975,11 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
     if (updates.recoveryEmail !== undefined) {
       const value = updates.recoveryEmail;
       const recoveryEmail = typeof value === "string" ? normalizeEmailValue(value) : null;
-      if (recoveryEmail === null ||
+      if (recoveryEmail === null || isOtpSender(recoveryEmail || "") ||
           (recoveryEmail && (recoveryEmail.length > 254 || !isValidEmailValue(recoveryEmail)))) {
         return res.status(400).json({
           success: false,
-          message: "Enter a valid recovery email or leave it blank.",
+          message: "Enter a separate recovery email or leave it blank. The OTP sender cannot be used for recovery.",
           field: "recoveryEmail",
         });
       }
@@ -14284,7 +14294,8 @@ app.post("/api/admin/users/:id/approve-recovery", async (req, res) => {
       return res.status(404).json({ success: false, message: "Active account not found." });
     }
 
-    const destination = user.recoveryEmail || process.env.SHARED_RECOVERY_EMAIL;
+    const destination = [user.recoveryEmail, process.env.SHARED_RECOVERY_EMAIL]
+      .find((email) => email && !isOtpSender(email));
     if (!destination || !isValidEmailValue(destination)) {
       return res.status(409).json({ success: false, message: "Configure a recovery email before approving recovery." });
     }
@@ -15414,7 +15425,7 @@ app.use(
     User,
     authMiddleware,
     otpStore,
-    sendEmail,
+    sendVerificationEmail,
     sendPhoneOtp,
     getPhoneOtpDeliveryProvider,
     isPhoneOtpBackendLogModeEnabled,

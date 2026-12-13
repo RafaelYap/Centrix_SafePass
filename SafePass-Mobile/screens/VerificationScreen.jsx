@@ -1,3 +1,4 @@
+import { normalizePhilippineMobileNumber } from "../utils/phoneValidation";
 import Alert from '../utils/Alert';
 // VerificationScreen.jsx - COMPLETELY FIXED with proper AsyncStorage
 import React, { useState, useEffect, useRef } from "react";
@@ -70,7 +71,9 @@ export default function VerificationScreen({ navigation }) {
   const scaleAnim = useRef(new Animated.Value(0.95)).current;
   const otpInputRef = useRef(null);
   
+  const [contactInput, setContactInput] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const emailInputRef = useRef(undefined);
   const [otpCode, setOtpCode] = useState("");
   const [emailDestination, setEmailDestination] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -82,14 +85,6 @@ export default function VerificationScreen({ navigation }) {
   const [phoneError, setPhoneError] = useState("");
   const [otpError, setOtpError] = useState("");
   const [otpNotice, setOtpNotice] = useState(null);
-
-  const normalizeOtpLocalPhoneInput = (value = "") => {
-    const digitsOnly = String(value || "").replace(/[^0-9]/g, "");
-    const withoutCountryCode = digitsOnly.startsWith("63")
-      ? digitsOnly.slice(2)
-      : digitsOnly;
-    return withoutCountryCode.replace(/^0+/, "").slice(0, 10);
-  };
 
   const userRole = normalizeRole(userData?.role) || "visitor";
 
@@ -187,15 +182,6 @@ export default function VerificationScreen({ navigation }) {
     ]).start();
   }, []);
 
-  useEffect(() => {
-    if (!userData?.phone) return;
-
-    let cleanPhone = String(userData.phone).replace(/[^\d]/g, "");
-    if (cleanPhone.startsWith("63")) cleanPhone = cleanPhone.slice(2);
-    if (cleanPhone.startsWith("0")) cleanPhone = cleanPhone.slice(1);
-    setPhoneNumber(cleanPhone.slice(0, 10));
-  }, [userData?.phone]);
-
   // This timer is only the resend cooldown. The SMS OTP itself remains valid
   // until the backend expiry window ends.
   useEffect(() => {
@@ -210,37 +196,15 @@ export default function VerificationScreen({ navigation }) {
     return () => clearInterval(interval);
   }, [otpSent, otpTimer]);
 
-  const validatePhoneNumber = () => {
-    setPhoneError("");
-    if (!phoneNumber.trim()) {
-      setPhoneError("Phone number is required");
-      return false;
-    }
-    
-    const cleanPhone = normalizeOtpLocalPhoneInput(phoneNumber);
-    const philippinePatterns = [
-      /^9\d{9}$/,
-    ];
-    
-    const isValid = philippinePatterns.some(pattern => pattern.test(cleanPhone));
-    
-    if (!isValid) {
-      setPhoneError("Enter a valid Philippine mobile number (e.g., 9123456789)");
-      return false;
-    }
-    return true;
-  };
-
-  const requestOtp = async () => {
-    if (!validatePhoneNumber()) return;
-    
+  const requestOtp = async (cleanPhone) => {
     setIsLoading(true);
     try {
-      const cleanPhone = `0${normalizeOtpLocalPhoneInput(phoneNumber)}`;
+
       
       const response = await ApiService.requestOtp(cleanPhone, "sms", tempToken);
       
       if (response.success) {
+        setPhoneNumber(cleanPhone);
         const usesBackendOtp = response.deliveryMode === "backend_log";
         setOtpSent(true);
         setShowPhoneInput(false);
@@ -250,7 +214,7 @@ export default function VerificationScreen({ navigation }) {
           title: usesBackendOtp ? "Test OTP Generated" : "SMS Submitted",
           message: usesBackendOtp
             ? `A test OTP for ${cleanPhone} is available in the backend logs.`
-            : `The SMS provider accepted the code for ${cleanPhone}. Delivery may take a moment.`,
+            : "The SMS provider accepted the code. Delivery may take a moment.",
           detail: usesBackendOtp
             ? "Open the latest backend terminal log entry marked PHONE OTP BACKEND FALLBACK. The code expires in 5 minutes."
             : "It expires in 5 minutes. If it expires, request a new code.",
@@ -266,10 +230,11 @@ export default function VerificationScreen({ navigation }) {
     }
   };
 
-  const requestEmailOtp = async () => {
+  const requestEmailOtp = async (address) => {
     setIsLoading(true);
     try {
-      const response = await ApiService.requestSignInEmailOtp(tempToken);
+      const response = await ApiService.requestSignInEmailOtp(tempToken, address);
+      emailInputRef.current = address;
       setEmailDestination(response.destination);
       setOtpSent(true);
       setShowPhoneInput(false);
@@ -283,6 +248,14 @@ export default function VerificationScreen({ navigation }) {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const requestCode = () => {
+    const input = contactInput.trim();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input)) return requestEmailOtp(input);
+    const phone = normalizePhilippineMobileNumber(input);
+    if (/^\+?[\d\s()-]+$/.test(input) && /^09\d{9}$/.test(phone)) return requestOtp(phone);
+    setPhoneError("Enter an email address or a Philippine mobile number such as 09171234567 or +639171234567.");
   };
 
   const handleOtpChange = (text) => {
@@ -299,7 +272,7 @@ export default function VerificationScreen({ navigation }) {
 
     setIsLoading(true);
     try {
-      const cleanPhone = `0${normalizeOtpLocalPhoneInput(phoneNumber)}`;
+      const cleanPhone = phoneNumber;
       
       const response = emailDestination
         ? await ApiService.verifySignInEmailOtp(otpCode, tempToken)
@@ -326,8 +299,8 @@ export default function VerificationScreen({ navigation }) {
       setOtpCode("");
       setOtpError("");
       setOtpNotice(null);
-      if (emailDestination) requestEmailOtp();
-      else requestOtp();
+      if (emailDestination) requestEmailOtp(emailInputRef.current);
+      else requestOtp(phoneNumber);
     }
   };
 
@@ -420,6 +393,7 @@ export default function VerificationScreen({ navigation }) {
     setOtpNotice(null);
     setPhoneError("");
     setPhoneNumber("");
+    emailInputRef.current = undefined;
   };
 
   const formatTimer = (seconds) => {
@@ -428,14 +402,7 @@ export default function VerificationScreen({ navigation }) {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const formatPhoneDisplay = (phone) => {
-    if (!phone) return "";
-    const clean = phone.replace(/[\s\.\-]/g, '');
-    if (clean.length >= 10) {
-      return clean.replace(/(\d{4})(\d{3})(\d{4})/, '$1 $2 $3');
-    }
-    return phone;
-  };
+
 
   return (
     <SafeAreaView style={verificationStyles.safeArea}>
@@ -593,7 +560,7 @@ export default function VerificationScreen({ navigation }) {
 
                 <Text style={verificationStyles.panelMetaValue}>
                   {email || "User"} · {verificationConfig.roleLabel} ·{" "}
-                  {emailDestination ? "Email verification" : otpSent ? "Text message" : "Phone verification"}
+                  {emailDestination ? "Email verification" : otpSent ? "Text message" : "Choose your destination"}
                 </Text>
 
                 {!otpVerified && (
@@ -617,45 +584,32 @@ export default function VerificationScreen({ navigation }) {
                     {showPhoneInput ? (
                       <View style={verificationStyles.card}>
                         <View style={verificationStyles.panelHeader}>
-                          <Text style={verificationStyles.sectionTitle}>{verificationConfig.setupTitle}</Text>
+                          <Text style={verificationStyles.sectionTitle}>Get a verification code</Text>
                           <Text style={verificationStyles.sectionSubtitle}>
-                            {verificationConfig.setupSubtitle}
+                            Enter the OTP email or mobile number saved for your SafePass account.
                           </Text>
                         </View>
 
                         <View style={verificationStyles.inputGroup}>
-                          <Text style={verificationStyles.label}>Mobile Number</Text>
-                          <View style={[
-                            verificationStyles.inputContainer,
-                            phoneError && verificationStyles.inputError
-                          ]}>
-                            <View style={verificationStyles.countryCode}>
-                              <Text style={verificationStyles.countryCodeText}>+63</Text>
-                            </View>
+                          <Text style={verificationStyles.label}>Email or mobile number</Text>
+                          <View style={[verificationStyles.inputContainer, phoneError && verificationStyles.inputError]}>
                             <TextInput
                               style={verificationStyles.input}
-                              placeholder="912 345 6789"
-                              accessibilityLabel="Mobile number without country code"
-                              autoComplete="tel-national"
+                              placeholder="user@example.com or +639171234567"
+                              accessibilityLabel="Email or mobile number"
+                              autoCapitalize="none"
+                              autoCorrect={false}
                               placeholderTextColor="#9CA3AF"
-                              value={phoneNumber}
-                              onChangeText={(text) => {
-                                const cleaned = normalizeOtpLocalPhoneInput(text);
-                                setPhoneNumber(cleaned);
+                              value={contactInput}
+                              onChangeText={(value) => {
+                                setContactInput(value);
                                 setPhoneError("");
                               }}
-                              keyboardType="phone-pad"
-                              maxLength={10}
+                              maxLength={254}
                               editable={!isLoading}
                             />
                           </View>
-                          {phoneError ? (
-                            <Text style={verificationStyles.errorText}>{phoneError}</Text>
-                          ) : (
-                            <Text style={verificationStyles.helperText}>
-                              Enter your mobile number without the first 0. If you type 0, we will remove it for you.
-                            </Text>
-                          )}
+                          {phoneError ? <Text style={verificationStyles.errorText}>{phoneError}</Text> : null}
                         </View>
 
                         <TouchableOpacity
@@ -663,7 +617,7 @@ export default function VerificationScreen({ navigation }) {
                             verificationStyles.sendButton,
                             isLoading && verificationStyles.buttonDisabled
                           ]}
-                          onPress={requestOtp}
+                          onPress={requestCode}
                           disabled={isLoading}
                           activeOpacity={0.8}
                         >
@@ -678,7 +632,7 @@ export default function VerificationScreen({ navigation }) {
                         </TouchableOpacity>
                         <TouchableOpacity
                           style={verificationStyles.changeMethodButton}
-                          onPress={requestEmailOtp}
+                          onPress={() => requestEmailOtp()}
                           disabled={isLoading || !tempToken}
                         >
                           <Text style={verificationStyles.changeMethodText}>Send code to my saved OTP email</Text>
@@ -698,7 +652,7 @@ export default function VerificationScreen({ navigation }) {
                             We sent a 6-digit verification code to
                           </Text>
                           <Text style={verificationStyles.phoneNumberDisplay}>
-                            {emailDestination || formatPhoneDisplay(phoneNumber)}
+                            {emailDestination || `${phoneNumber.slice(0, 2)}******${phoneNumber.slice(-3)}`}
                           </Text>
                         </View>
 
@@ -824,7 +778,7 @@ export default function VerificationScreen({ navigation }) {
                         {!emailDestination && (
                           <TouchableOpacity
                             style={verificationStyles.changeMethodButton}
-                            onPress={requestEmailOtp}
+                            onPress={() => requestEmailOtp()}
                             disabled={isLoading || !tempToken}
                           >
                             <Text style={verificationStyles.changeMethodText}>Send code to my saved OTP email</Text>
@@ -838,7 +792,7 @@ export default function VerificationScreen({ navigation }) {
                         >
                           <Ionicons name="arrow-back-outline" size={14} color="#6B7280" />
                           <Text style={verificationStyles.changeMethodText}>
-                            {emailDestination ? "Use SMS instead" : "Use a different phone number"}
+                            Use a different email or mobile number
                           </Text>
                         </TouchableOpacity>
                       </View>

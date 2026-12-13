@@ -63,7 +63,11 @@ for (const mode of ['date', 'time']) {
       createElement: (type, props, ...children) => { const element = { type, props, children }; elements.push(element); return element; },
     };
     const rn = { Modal: 'Modal', View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity', StyleSheet: { create: value => value } };
-    const context = { exports: {}, require: name => name === 'react' ? react : rn };
+    const context = { exports: {}, require(name) {
+      if (name === 'react') return react;
+      if (name === '../theme/tokens') return { colors: { runway: '#0A3D91', surface: '#FFFFFF', ink: '#0F172A' } };
+      return rn;
+    } };
     vm.runInNewContext(code, context);
     const calls = [];
     context.exports.default({ value: new Date(2026, 8, 19, 9, 30), mode, onChange: (...args) => calls.push(args) });

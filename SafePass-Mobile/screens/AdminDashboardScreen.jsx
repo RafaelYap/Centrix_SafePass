@@ -1,3 +1,5 @@
+import { resolveRecordedCheckpoint } from "../utils/checkpointMap";
+import { localDateKey } from "../utils/attendanceRecords";
 import { Button, ListRow, StatusPill } from "../components/ui/Primitives";
 import { colors as designColors, spacing } from "../theme/tokens";
 import { useSafePassTheme } from "../theme/ThemeProvider";
@@ -937,7 +939,6 @@ const AdminThemeToggle = ({ isDarkMode, onToggle, compact = false }) => (
 );
 
 const ADMIN_MAP_FLOORS = ADMIN_MODULE_FLOORS;
-const clampValue = (value, min, max) => Math.max(min, Math.min(max, value));
 
 const normalizeMonitoringFloor = (floorId) => (floorId === "mezzanine" ? "first" : floorId);
 
@@ -1030,112 +1031,6 @@ const getAdminMapFilterKey = (activityType, accessType = "") => {
   if (/(checkin|checkout|tap|location|completed|redirect)/.test(type) || ["entry", "exit"].includes(accessType)) return "movement";
   return "all";
 };
-
-const getActivityCoordinates = (activity, index = 0) => {
-  const haystack = [
-    activity?.location,
-    activity?.notes,
-    activity?.activityType,
-    activity?.relatedVisitor?.assignedOffice,
-    activity?.relatedVisitor?.host,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-
-  const zones = [
-    { keywords: ["gate", "checkpoint", "entry"], x: 18, y: 78 },
-    { keywords: ["admin"], x: 78, y: 22 },
-    { keywords: ["staff", "faculty", "office"], x: 64, y: 42 },
-    { keywords: ["security"], x: 24, y: 30 },
-    { keywords: ["hangar", "aviation", "academy"], x: 46, y: 62 },
-    { keywords: ["appointment"], x: 54, y: 28 },
-  ];
-
-  const baseZone =
-    zones.find((zone) => zone.keywords.some((keyword) => haystack.includes(keyword))) ||
-    { x: 48, y: 48 };
-
-  const offsetX = ((index % 4) - 1.5) * 5;
-  const offsetY = ((Math.floor(index / 4) % 3) - 1) * 5;
-
-  return {
-    x: clampValue(baseZone.x + offsetX, 8, 92),
-    y: clampValue(baseZone.y + offsetY, 10, 90),
-  };
-};
-
-const getActivityFloor = (activity) => {
-  const haystack = [
-    activity?.location,
-    activity?.notes,
-    activity?.activityType,
-    activity?.relatedVisitor?.assignedOffice,
-    activity?.relatedVisitor?.host,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-
-  if (
-    [
-      "conference room",
-      "chairman",
-      "flight operations",
-      "head of training",
-      "i.t room",
-      "it room",
-      "faculty room",
-      "academy director",
-      "sto",
-      "mezzanine",
-    ].some((keyword) => haystack.includes(keyword))
-  ) {
-    return "first";
-  }
-
-  if (["hr department", "it department", "second floor"].some((keyword) => haystack.includes(keyword))) {
-    return "second";
-  }
-
-  if (["library", "cafeteria", "third floor"].some((keyword) => haystack.includes(keyword))) {
-    return "third";
-  }
-
-  return "ground";
-};
-
-const hasVisitorLiveLocation = (visitor) =>
-  Boolean(
-    visitor?.currentLocation?.isActive &&
-      visitor?.currentLocation?.floor &&
-      Number.isFinite(Number(visitor?.currentLocation?.coordinates?.x)) &&
-      Number.isFinite(Number(visitor?.currentLocation?.coordinates?.y)),
-  );
-
-const getVisitorMonitorFloor = (visitor) =>
-  hasVisitorLiveLocation(visitor)
-    ? visitor.currentLocation.floor
-    : getActivityFloor({
-    location: visitor?.assignedOffice,
-    notes: visitor?.purposeOfVisit,
-    relatedVisitor: visitor,
-  });
-
-const getVisitorMonitorCoordinates = (visitor, index = 0) =>
-  hasVisitorLiveLocation(visitor)
-    ? {
-        x: Number(visitor.currentLocation.coordinates.x),
-        y: Number(visitor.currentLocation.coordinates.y),
-      }
-    : getActivityCoordinates(
-        {
-          location: visitor?.assignedOffice,
-          notes: visitor?.purposeOfVisit,
-          relatedVisitor: visitor,
-        },
-        index,
-      );
 
 export default function AdminDashboardScreen({ navigation, onLogout }) {
   const { width: viewportWidth } = useWindowDimensions();
@@ -1355,9 +1250,10 @@ export default function AdminDashboardScreen({ navigation, onLogout }) {
   });
   const [selectedMapActivity, setSelectedMapActivity] = useState(null);
   const [hoveredMapVisitor, setHoveredMapVisitor] = useState(null);
-  const [adminLiveVisitorLocations, setAdminLiveVisitorLocations] = useState([]);
+  const [adminLiveVisitorLocations, setAdminLiveVisitorLocations] = useState(null);
   const [showAdminMapModal, setShowAdminMapModal] = useState(false);
   const [adminMapFilter, setAdminMapFilter] = useState("all");
+  const [mapActivityDate, setMapActivityDate] = useState("all");
   const [lastAdminMapRefreshAt, setLastAdminMapRefreshAt] = useState(null);
   const [selectedAdminMapFloor, setSelectedAdminMapFloor] = useState("ground");
   const [selectedAdminMapOffice, setSelectedAdminMapOffice] = useState("all");
@@ -3361,7 +3257,6 @@ const loadDashboardData = useCallback(async () => {
       return true;
     } catch (error) {
       console.error("Load admin live visitor locations error:", error);
-      setAdminLiveVisitorLocations([]);
       return false;
     }
   };
@@ -3490,213 +3385,72 @@ const loadDashboardData = useCallback(async () => {
     [recentActivities],
   );
 
+  const checkpointMapActivities = useMemo(() => {
+    const today = localDateKey(new Date());
+    return mapActivities.filter((activity) => {
+      if (selectedAdminMapOffice !== "all" &&
+          normalizeMapText(activity.location) !== normalizeMapText(selectedAdminMapOffice)) return false;
+      if (mapActivityDate === "all") return true;
+      const timestamp = new Date(activity.timestamp || activity.createdAt || "");
+      return Number.isFinite(timestamp.getTime()) && localDateKey(timestamp) === today;
+    });
+  }, [mapActivities, mapActivityDate, selectedAdminMapOffice]);
+
   const filteredMapActivities = useMemo(() => {
-    if (adminMapFilter === "all") return mapActivities;
-    return mapActivities.filter((activity) => getAdminMapFilterKey(activity?.activityType, activity?.accessType) === adminMapFilter);
-  }, [adminMapFilter, mapActivities]);
+    if (adminMapFilter === "all") return checkpointMapActivities;
+    return checkpointMapActivities.filter((activity) => getAdminMapFilterKey(activity?.activityType, activity?.accessType) === adminMapFilter);
+  }, [adminMapFilter, checkpointMapActivities]);
 
   const mapActivityCounts = useMemo(
-    () => countMapActivitiesByFilter(mapActivities, getAdminMapFilterKey),
-    [mapActivities],
+    () => countMapActivitiesByFilter(checkpointMapActivities, getAdminMapFilterKey),
+    [checkpointMapActivities],
   );
 
-  const findManagedRoomForVisitor = useCallback(
-    (visitor) => {
-      const location = visitor?.currentLocation || {};
-      const candidates = [
-        location.checkpointId,
-        location.office,
-        visitor?.assignedOffice,
-        visitor?.appointmentDepartment,
-        visitor?.host,
-      ]
-        .map((value) => normalizeMapText(value))
-        .filter(Boolean);
-
-      if (candidates.length === 0) return null;
-
-      return (
-        managedRooms.find((room) => {
-          const roomId = normalizeMapText(room.id);
-          const roomName = normalizeMapText(room.name);
-          return candidates.some(
-            (candidate) =>
-              candidate === roomId ||
-              candidate === roomName ||
-              roomId.includes(candidate) ||
-              candidate.includes(roomName),
-          );
-        }) || null
-      );
-    },
-    [managedRooms],
-  );
-
-  const getManagedVisitorMapLocation = useCallback(
-    (visitor, index = 0) => {
-      const matchedRoom = findManagedRoomForVisitor(visitor);
-      const position = matchedRoom ? managedRoomPositions?.[matchedRoom.id] : null;
-
-      if (
-        matchedRoom &&
-        position &&
-        Number.isFinite(Number(position.x)) &&
-        Number.isFinite(Number(position.y))
-      ) {
-        return {
-          floor: matchedRoom.floor || getVisitorMonitorFloor(visitor),
-          office: matchedRoom.name,
-          coordinates: {
-            x: Number(position.x),
-            y: Number(position.y),
-          },
-        };
-      }
-
-      return {
-        floor: getVisitorMonitorFloor(visitor),
-        office:
-          visitor?.currentLocation?.office ||
-          visitor?.assignedOffice ||
-          visitor?.host ||
-          "On-site visitor",
-        coordinates: getVisitorMonitorCoordinates(visitor, index),
+  const monitoredMapVisitors = useMemo(() => {
+    const requestById = new Map(visitRequests.map((visitor) => [String(visitor?._id || visitor?.id || ""), visitor]));
+    const checkpointVisitors = adminLiveVisitorLocations ?? visitRequests.filter(
+      (visitor) => visitor.status === "checked_in" && visitor.currentLocation?.isActive,
+    );
+    return checkpointVisitors.flatMap((record) => {
+      if (record.status === "exited" || record.status === "checked_out") return [];
+      const visitorId = String(record.visitorId || record.id || record._id || "");
+      if (!visitorId) return [];
+      const matched = requestById.get(visitorId);
+      const recordedOffice = record.lastTappedOffice || record.currentLocation;
+      const current = typeof record.currentLocation === "object"
+        ? record.currentLocation
+        : { ...record, office: typeof recordedOffice === "string" ? recordedOffice : "", lastSeenAt: record.lastScanTime };
+      const checkpoint = resolveRecordedCheckpoint(current, managedRooms, managedRoomPositions);
+      if (!checkpoint) return [];
+      const timestamp = checkpoint.lastSeenAt || record.checkedInAt || matched?.checkedInAt;
+      const sourceVisitor = {
+        ...matched,
+        _id: visitorId,
+        fullName: matched?.fullName || record.fullName || record.name,
+        status: "checked_in",
+        currentLocation: checkpoint,
       };
-    },
-    [findManagedRoomForVisitor, managedRoomPositions],
-  );
-
-  const monitoredMapVisitors = useMemo(
-    () => {
-      const checkedInRequestVisitors = visitRequests
-        .filter((visitor) => visitor?.status === "checked_in")
-        .slice(0, 18)
-        .map((visitor, index) => {
-          const managedLocation = getManagedVisitorMapLocation(visitor, index);
-          return {
-            id: visitor?._id || `checked-in-visitor-${index}`,
-            name: visitor?.fullName || "Checked-In Visitor",
-            purpose: visitor?.purposeOfVisit || "On-site visit",
-            status: "checked_in",
-            location: {
-              floor: managedLocation.floor,
-              office: managedLocation.office,
-              source: visitor?.currentLocation?.source || "system_estimate",
-              timestamp:
-                visitor?.currentLocation?.lastSeenAt ||
-                visitor?.checkedInAt ||
-                visitor?.updatedAt ||
-                visitor?.createdAt,
-              coordinates: managedLocation.coordinates,
-            },
-            activityType: "security_checkin",
-            eventLabel: "Checked In",
-            lastUpdate:
-              visitor?.currentLocation?.lastSeenAt ||
-              visitor?.checkedInAt ||
-              visitor?.updatedAt ||
-              visitor?.createdAt,
-            detail: managedLocation.office || "Visitor is currently on site.",
-            sourceVisitor: visitor,
-          };
-        });
-
-      if (!adminLiveVisitorLocations.length) {
-        return checkedInRequestVisitors;
-      }
-
-      const requestById = new Map(
-        visitRequests.map((visitor) => [String(visitor?._id || visitor?.id || ""), visitor]),
-      );
-
-      return adminLiveVisitorLocations.slice(0, 40).map((liveVisitor, index) => {
-        const visitorId = String(liveVisitor?.visitorId || liveVisitor?.id || liveVisitor?._id || "");
-        const matchedVisitor = requestById.get(visitorId) || null;
-        const coordinates = liveVisitor?.coordinates || {};
-        const liveLocation = {
-          floor: liveVisitor?.floor || matchedVisitor?.currentLocation?.floor || "ground",
-          office:
-            liveVisitor?.office ||
-            liveVisitor?.currentLocation ||
-            matchedVisitor?.currentLocation?.office ||
-            matchedVisitor?.assignedOffice ||
-            "Campus",
-          source: liveVisitor?.source || matchedVisitor?.currentLocation?.source || "checkpoint",
-          timestamp:
-            liveVisitor?.lastScanTime ||
-            liveVisitor?.checkedInAt ||
-            matchedVisitor?.currentLocation?.lastSeenAt ||
-            matchedVisitor?.checkedInAt ||
-            new Date().toISOString(),
-          coordinates:
-            Number.isFinite(Number(coordinates.x)) && Number.isFinite(Number(coordinates.y))
-              ? { x: Number(coordinates.x), y: Number(coordinates.y) }
-              : getVisitorMonitorCoordinates(matchedVisitor || liveVisitor, index),
-        };
-        const sourceVisitor = matchedVisitor
-          ? {
-              ...matchedVisitor,
-              currentLocation: {
-                ...(matchedVisitor.currentLocation || {}),
-                floor: liveLocation.floor,
-                office: liveLocation.office,
-                source: liveLocation.source,
-                lastSeenAt: liveLocation.timestamp,
-                coordinates: liveLocation.coordinates,
-                checkpointId: liveVisitor?.checkpointId || matchedVisitor.currentLocation?.checkpointId || "",
-                statusLabel: liveVisitor?.statusLabel || matchedVisitor.currentLocation?.statusLabel || "",
-                isActive: liveVisitor?.status !== "exited",
-              },
-            }
-          : {
-              _id: visitorId,
-              fullName: liveVisitor?.name || "Checked-In Visitor",
-              email: liveVisitor?.email || "",
-              phoneNumber: liveVisitor?.phone || "",
-              purposeOfVisit: liveVisitor?.purpose || "On-site visit",
-              assignedOffice: liveLocation.office,
-              status: "checked_in",
-              checkedInAt: liveVisitor?.checkedInAt || liveVisitor?.lastScanTime || "",
-              currentLocation: liveLocation,
-            };
-
-        return {
-          id: visitorId || `live-visitor-${index}`,
-          name: sourceVisitor.fullName || liveVisitor?.name || "Checked-In Visitor",
-          purpose: sourceVisitor.purposeOfVisit || liveVisitor?.purpose || "On-site visit",
-          status: "checked_in",
-          location: liveLocation,
-          activityType: "security_checkin",
-          eventLabel: liveVisitor?.statusLabel || "Checked In",
-          lastUpdate: liveLocation.timestamp,
-          detail: liveLocation.office || "Visitor is currently on site.",
-          sourceVisitor,
-          nfcCardId: sourceVisitor.nfcCardId || liveVisitor?.nfcCardId || "",
-        };
-      });
-    },
-    [adminLiveVisitorLocations, getManagedVisitorMapLocation, visitRequests],
-  );
+      return [{
+        id: visitorId,
+        name: sourceVisitor.fullName || "Visitor",
+        purpose: matched?.purposeOfVisit || record.purpose || "On-site visit",
+        status: "checked_in",
+        location: { ...checkpoint, timestamp },
+        activityType: "security_checkin",
+        eventLabel: record.statusLabel || checkpoint.statusLabel || "Checked in",
+        lastUpdate: timestamp,
+        detail: checkpoint.office,
+        sourceVisitor,
+        nfcCardId: matched?.nfcCardId || record.nfcCardId || "",
+      }];
+    });
+  }, [adminLiveVisitorLocations, managedRooms, managedRoomPositions, visitRequests]);
 
   const visibleAdminMapVisitors = useMemo(
-    () =>
-      monitoredMapVisitors.filter((visitor) => {
-        const visitorFloor = normalizeMonitoringFloor(visitor?.location?.floor);
-        const selectedFloor = normalizeMonitoringFloor(selectedAdminMapFloor);
-
-        if (visitorFloor && visitorFloor !== selectedFloor) {
-          return false;
-        }
-
-        if (
-          selectedAdminMapOffice !== "all" &&
-          visitor?.location?.office !== selectedAdminMapOffice
-        ) {
-          return false;
-        }
-
-        return true;
-      }),
+    () => monitoredMapVisitors.filter((visitor) =>
+      normalizeMonitoringFloor(visitor.location.floor) === normalizeMonitoringFloor(selectedAdminMapFloor) &&
+      (selectedAdminMapOffice === "all" || visitor.location.office === selectedAdminMapOffice),
+    ),
     [monitoredMapVisitors, selectedAdminMapFloor, selectedAdminMapOffice],
   );
 
@@ -6282,10 +6036,16 @@ const loadDashboardData = useCallback(async () => {
           icon: "radio-outline",
         },
         {
-          label: "Tracked now",
+          label: "Mapped check-ins",
           value: visibleAdminMapVisitors.length,
           meta: `${monitoredMapVisitors.length} checked-in visitors`,
           icon: "location-outline",
+        },
+        {
+          label: "Registered checkpoints",
+          value: managedRooms.filter((room) => room.id !== "all" && managedRoomPositions[room.id]).length,
+          meta: "Configured on the campus map",
+          icon: "radio-outline",
         },
         {
           label: "Selected view",
@@ -6333,7 +6093,8 @@ const loadDashboardData = useCallback(async () => {
   );
 
   const renderAdminMapActivityItem = (activity, index, keySuffix = "activity") => {
-    const marker = visibleAdminMapVisitors[index];
+    const visitorId = getId(activity.relatedVisitor) || activity.visitorId || activity.relatedVisitor;
+    const marker = visitorId && visibleAdminMapVisitors.find((visitor) => visitor.id === String(visitorId));
     const filterKey = getAdminMapFilterKey(activity?.activityType, activity?.accessType);
     const tone =
       filterKey === "issues" ? "#EF4444" :
@@ -6344,7 +6105,8 @@ const loadDashboardData = useCallback(async () => {
     return (
       <TouchableOpacity
         key={activity._id || `${activity.activityType}-${index}-${keySuffix}`}
-        onPress={() => marker && setSelectedMapActivity(marker)}
+        onPress={() => setSelectedMapActivity(marker)}
+        disabled={!marker}
         style={[
           styles.adminMapActivityItem,
           index === 0 && { borderTopWidth: 0 },
@@ -6389,7 +6151,23 @@ const loadDashboardData = useCallback(async () => {
         },
       ]}
     >
-      <Text style={[styles.adminMapFilterLabel, isDarkMode && styles.darkTextSecondary]}>Activity Type</Text>
+      <Text style={[styles.adminMapFilterLabel, isDarkMode && styles.darkTextSecondary]}>
+        Recorded activity · {selectedAdminMapOffice === "all" ? "All checkpoints" : selectedAdminMapOffice}
+      </Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.adminMapFilterRow}>
+        {[["all", "Recent records"], ["today", "Today"]].map(([key, label]) => (
+          <TouchableOpacity
+            key={key}
+            accessibilityRole="button"
+            accessibilityState={{ selected: mapActivityDate === key }}
+            style={[styles.adminMapFilterChip, mapActivityDate === key && styles.adminMapFilterChipActive]}
+            onPress={() => setMapActivityDate(key)}
+          >
+            <Text style={[styles.adminMapFilterChipText, mapActivityDate === key && styles.adminMapFilterChipTextActive]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+      <Text style={[styles.adminMapFilterLabel, isDarkMode && styles.darkTextSecondary]}>Activity type</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.adminMapFilterRow}>
         {adminMapFilters.map((filterItem) => {
           const isActive = adminMapFilter === filterItem.key;
@@ -6427,7 +6205,7 @@ const loadDashboardData = useCallback(async () => {
         <View>
           <Text style={[styles.adminMonitoringDockTitle, isDarkMode && styles.darkText]}>Campus Monitoring</Text>
           <Text style={[styles.adminMonitoringDockSubtitle, isDarkMode && styles.darkTextSecondary]}>
-            Shared live map for approved visitors, check-ins, and admin actions.
+            Review checked-in visitors and recorded checkpoint activity.
           </Text>
         </View>
         <TouchableOpacity onPress={() => setShowAdminMapDock(false)} style={styles.adminMonitoringDockClose}>
@@ -6438,8 +6216,8 @@ const loadDashboardData = useCallback(async () => {
       <ScrollView style={styles.adminMonitoringDockBody} showsVerticalScrollIndicator={false}>
         {renderAdminMapOperationalStrip()}
         <SharedMonitoringMap
-          title="Live Monitoring Map"
-          subtitle="Dashboard monitoring panel for admin and security."
+          title="Last recorded checkpoints"
+          subtitle="Review checkpoint records and campus activity."
           iconName="radio-outline"
           iconColor={ADMIN_BLUE}
           actionLabel="Expand"
@@ -6548,7 +6326,7 @@ const loadDashboardData = useCallback(async () => {
         <View style={[styles.adminMapSection, { backgroundColor: theme.cardBackground, borderColor: theme.borderColor }]}>
           {renderAdminMapOperationalStrip()}
           <SharedMonitoringMap
-            title="Live Monitoring Map"
+            title="Last recorded checkpoints"
             subtitle="Track approvals, appointment requests, and gate activity with the same shared monitoring map used by security."
             iconName="map-outline"
             iconColor={ADMIN_BLUE}
@@ -14409,7 +14187,7 @@ const loadDashboardData = useCallback(async () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.adminMapModalContent, isDarkMode && { backgroundColor: theme.cardBackground, borderColor: theme.borderColor }]}>
             <View style={[styles.adminMapModalHeader, isDarkMode && { borderBottomColor: theme.borderColor }]}>
-              <Text style={[styles.adminMapModalTitle, isDarkMode && styles.darkText]}>Live Monitoring Map</Text>
+              <Text style={[styles.adminMapModalTitle, isDarkMode && styles.darkText]}>Last recorded checkpoints</Text>
               <TouchableOpacity onPress={() => setShowAdminMapModal(false)}>
                 <Ionicons name="close" size={24} color={isDarkMode ? "#94A3B8" : "#6B7280"} />
               </TouchableOpacity>
@@ -14418,7 +14196,7 @@ const loadDashboardData = useCallback(async () => {
             <ScrollView style={styles.adminMapModalBody} showsVerticalScrollIndicator={false}>
               {renderAdminMapOperationalStrip()}
               <SharedMonitoringMap
-                title="Live Monitoring Map"
+                title="Last recorded checkpoints"
                 subtitle="Shared monitoring map for approved visitors, check-ins, and real-time administrative activity."
                 iconName="map-outline"
                 iconColor={ADMIN_BLUE}

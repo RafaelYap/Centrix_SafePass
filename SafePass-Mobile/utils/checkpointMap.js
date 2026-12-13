@@ -1,0 +1,66 @@
+const normalizeCheckpoint = (value) =>
+  String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+export function getMapCoordinates(coordinates) {
+  const { x, y } = coordinates || {};
+  if ([x, y].some((value) => !["number", "string"].includes(typeof value) || String(value).trim() === "" || !Number.isFinite(Number(value)))) {
+    return null;
+  }
+  if ([x, y].some((value) => Number(value) < 0 || Number(value) > 100)) return null;
+  return { x: Number(x), y: Number(y) };
+}
+
+export function resolveRecordedCheckpoint(location, rooms, positions) {
+  const { checkpointId, office, coordinates, source, lastSeenAt } = location || {};
+  if (/estimate|assigned_office|simulat/i.test(source || "")) return null;
+  const checkpoint = normalizeCheckpoint(checkpointId);
+  const name = normalizeCheckpoint(office);
+  if (!checkpoint && !name) return null;
+  if (!checkpoint && !lastSeenAt) return null;
+  const floorKey = (value) => value === "mezzanine" ? "first" : value;
+  const matchingRooms = name ? rooms.filter((item) => normalizeCheckpoint(item.name) === name &&
+    (!location.floor || floorKey(item.floor) === floorKey(location.floor))) : [];
+  const room = (checkpoint && rooms.find((item) => normalizeCheckpoint(item.id) === checkpoint)) ||
+    (matchingRooms.length === 1 ? matchingRooms[0] : null);
+  const position = getMapCoordinates(room && positions?.[room.id]) || getMapCoordinates(coordinates);
+  const floor = room?.floor || location.floor;
+  if (!position || !floor) return null;
+  return { ...location, floor, office: room?.name || office || checkpointId, coordinates: position };
+}
+
+export function layoutCheckpointLabels(labels, { width, height, zoom, markerCoordinates = [] }) {
+  const markers = markerCoordinates.map(getMapCoordinates).filter(Boolean).map(({ x, y }) => ({
+    x: x * width * zoom / 100,
+    y: y * height * zoom / 100,
+  }));
+  const prioritized = labels.map((label, index) => ({
+    label,
+    index,
+    priority: label.emphasis || /gate|entrance|exit|lobby|security|registrar|conference/i.test(label.text) ? 1 : 0,
+  })).sort((left, right) => right.priority - left.priority || left.index - right.index);
+  const positioned = [];
+  for (const { label } of prioritized) {
+    const lines = String(label.text || "").split("\n");
+    const fontSize = 12;
+    const labelWidth = Math.min(144, Math.max(34, Math.ceil(Math.max(...lines.map((line) => line.length)) * 7.2) + 12));
+    const labelHeight = lines.length * 15 + 4;
+    const center = Number.parseFloat(label.x) * width * zoom / 100;
+    const top = Number.parseFloat(label.y) * height * zoom / 100;
+    if (!Number.isFinite(center) || !Number.isFinite(top)) continue;
+    const box = { left: center - labelWidth / 2, right: center + labelWidth / 2, top, bottom: top + labelHeight };
+    for (const marker of markers) {
+      const clearance = 15;
+      if (marker.x + clearance > box.left && marker.x - clearance < box.right &&
+          marker.y + clearance > box.top && marker.y - clearance < box.bottom) {
+        box.top = marker.y + clearance;
+        box.bottom = box.top + labelHeight;
+      }
+    }
+    if (positioned.some(({ box: other }) =>
+      box.left < other.right + 3 && box.right + 3 > other.left &&
+      box.top < other.bottom + 3 && box.bottom + 3 > other.top,
+    )) continue;
+    positioned.push({ label, box, fontSize, labelWidth, labelHeight, lineCount: lines.length, offsetY: box.top - top });
+  }
+  return positioned;
+}

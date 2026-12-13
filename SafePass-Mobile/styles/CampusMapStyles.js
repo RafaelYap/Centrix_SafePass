@@ -479,6 +479,9 @@ export default StyleSheet.create({
   },
 
   mapTextLabel: {
+    backgroundColor: designColors.surface,
+    borderRadius: 4,
+    paddingHorizontal: 4,
     position: "absolute",
     minWidth: 24,
     minHeight: 10,
@@ -499,7 +502,6 @@ export default StyleSheet.create({
     fontWeight: "900",
     color: "#111827",
     textAlign: "center",
-    textTransform: "uppercase",
     includeFontPadding: false,
     ...Platform.select({
       web: {
@@ -538,9 +540,9 @@ export default StyleSheet.create({
   },
 
   mapControlButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: "#EEF5FF",
     justifyContent: "center",
     alignItems: "center",
@@ -599,10 +601,8 @@ export default StyleSheet.create({
   },
 
   floorLegend: {
-    position: "absolute",
-    bottom: 16,
-    left: 16,
-    right: 16,
+    marginHorizontal: 16,
+    marginVertical: 6,
     maxWidth: 520,
     backgroundColor: "rgba(255, 255, 255, 0.96)",
     paddingHorizontal: 14,
@@ -610,7 +610,6 @@ export default StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: designColors.line,
-    zIndex: 20,
   },
 
   floorLegendTitle: {

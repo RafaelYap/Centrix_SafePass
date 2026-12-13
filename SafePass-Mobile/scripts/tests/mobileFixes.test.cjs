@@ -51,6 +51,7 @@ test('Attendance screen renders its Modal after loading', () => {
   rn.StyleSheet = { create: x => x };
   const screen = load('screens/AttendanceRecordsScreen.jsx', {
     react, 'react-native': rn, 'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
+    '../components/ui/Primitives': { StatusPill: 'StatusPill', RecordTime: 'RecordTime' },
     '@expo/vector-icons': { Ionicons: 'Ionicons' }, '../utils/ApiService': {},
     '../utils/Alert': { alert() {} },
     '../utils/saveCsv': {}, '../utils/printUtils': {}, '../utils/attendanceExport': {},

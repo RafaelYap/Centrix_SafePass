@@ -1,6 +1,6 @@
-import { colors as designColors } from "../theme/tokens";
+import { colors as designColors, statusColors } from "../theme/tokens";
 // components/CampusMap.jsx (Simplified - No Demo Data)
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import styles from "../styles/CampusMapStyles";
+import { getMapCoordinates, layoutCheckpointLabels } from "../utils/checkpointMap";
 
 const TRACKING_FRESHNESS = {
   LIVE: "live",
@@ -96,7 +97,6 @@ const CampusMap = ({
   const maxMapScale = viewportWidth < 480 && !fullscreen ? 2.2 : 3;
   const safeInitialScale = Math.max(0.5, Math.min(Number(initialScale) || 1, maxMapScale));
   const [mapScale, setMapScale] = useState(safeInitialScale);
-  const [mapPan, setMapPan] = useState({ x: 0, y: 0 });
   const [activeFloor, setActiveFloor] = useState(selectedFloor || defaultFloorId);
   const [imageError, setImageError] = useState(false);
   const [hoveredVisitorGroupKey, setHoveredVisitorGroupKey] = useState(null);
@@ -112,11 +112,12 @@ const CampusMap = ({
   const gestureStartDistanceRef = useRef(null);
   const mapSizeRef = useRef({ width: 0, height: 500 });
   const hasMountedRef = useRef(false);
-  const markerInverseScale = scaleAnim.interpolate({
-    inputRange: [0.5, 1, 3],
-    outputRange: [2, 1, 0.333],
-    extrapolate: "clamp",
-  });
+  const markerInverseScale = useMemo(() => Animated.divide(1, scaleAnim), [scaleAnim]);
+  const [stageSize, setStageSize] = useState(null);
+  const [selectedVisitorGroupKey, setSelectedVisitorGroupKey] = useState(null);
+  const rememberStageSize = ({ nativeEvent: { layout: { width, height } } }) => {
+    setStageSize((previous) => previous?.width === width && previous?.height === height ? previous : { width, height });
+  };
 
   useEffect(() => {
     mapScaleRef.current = mapScale;
@@ -144,7 +145,6 @@ const CampusMap = ({
   const setPanPosition = (nextPan, animated = true) => {
     const clampedPan = clampPan(nextPan);
     mapPanRef.current = clampedPan;
-    setMapPan(clampedPan);
 
     if (animated) {
       Animated.spring(panAnim, {
@@ -157,12 +157,12 @@ const CampusMap = ({
     panAnim.setValue(clampedPan);
   };
 
-  const panResponder = useRef(
-    PanResponder.create({
+  const panResponder = useMemo(
+    () => PanResponder.create({
       onStartShouldSetPanResponder: (event) =>
-        fullscreen || (event.nativeEvent?.touches?.length || 0) >= 2,
+        (event.nativeEvent?.touches?.length || 0) >= 2,
       onStartShouldSetPanResponderCapture: (event) =>
-        fullscreen || (event.nativeEvent?.touches?.length || 0) >= 2,
+        (event.nativeEvent?.touches?.length || 0) >= 2,
       onMoveShouldSetPanResponder: (event, gestureState) => {
         const touchCount = event.nativeEvent?.touches?.length || 0;
         const movedEnough = Math.abs(gestureState.dx) > 4 || Math.abs(gestureState.dy) > 4;
@@ -233,7 +233,8 @@ const CampusMap = ({
       onPanResponderTerminationRequest: () => !fullscreen,
       onShouldBlockNativeResponder: () => fullscreen,
     }),
-  ).current;
+    [activeFloor, fullscreen, maxMapScale, viewportWidth],
+  );
 
   const normalizeFloorId = (floorId) => {
     if (floorId === "mezzanine") {
@@ -282,10 +283,10 @@ const CampusMap = ({
   }, [defaultFloorId, selectedFloor]);
 
   const resetMapView = () => {
+    setSelectedVisitorGroupKey(null);
     mapScaleRef.current = safeInitialScale;
     mapPanRef.current = { x: 0, y: 0 };
     setMapScale(safeInitialScale);
-    setMapPan({ x: 0, y: 0 });
     scaleAnim.setValue(safeInitialScale);
     panAnim.setValue({ x: 0, y: 0 });
   };
@@ -372,17 +373,7 @@ const CampusMap = ({
     );
   };
 
-  const getVisitorCoordinates = (visitor) => {
-    if (visitor.location?.coordinates) {
-      const { x, y } = visitor.location.coordinates;
-      return {
-        x: Number.isFinite(Number(x)) ? Number(x) : 50,
-        y: Number.isFinite(Number(y)) ? Number(y) : 50,
-      };
-    }
-
-    return { x: 50, y: 50 };
-  };
+  const getVisitorCoordinates = (visitor) => getMapCoordinates(visitor?.location?.coordinates);
 
   // Get visitor position style based on coordinates
   const getVisitorPositionStyle = (visitor) => {
@@ -391,7 +382,8 @@ const CampusMap = ({
       position: "absolute",
       left: `${x}%`,
       top: `${y}%`,
-      transform: [{ translateX: -9 }, { translateY: -9 }],
+      marginLeft: -12,
+      marginTop: -12,
     };
   };
 
@@ -426,15 +418,15 @@ const CampusMap = ({
         "",
     ).toLowerCase();
 
-  const getVisitorMarkerColor = (visitor, freshness) => {
+  const getVisitorMarkerColor = (visitor) => {
     if (visitor?.markerColor) return visitor.markerColor;
-    if (visitor?.mapState === "attention" || visitor?.needsAttention) return "#DC2626";
-    if (visitor?.wrongLocationAlerts?.length) return "#DC2626";
+    if (visitor?.mapState === "attention" || visitor?.needsAttention) return statusColors.danger.ink;
+    if (visitor?.wrongLocationAlerts?.length) return statusColors.danger.ink;
     const action = getVisitorMovementAction(visitor);
-    if (action === "office_departure") return "#F59E0B";
-    if (["check_in", "location_update"].includes(action)) return "#0A3D91";
+    if (action === "office_departure") return statusColors.warning.ink;
+    if (action === "location_update") return designColors.runway;
     if (visitor.status === "checked_in" || visitor.status === "active") {
-      return freshness?.color || "#10B981";
+      return statusColors.success.ink;
     }
     return getVisitorStatusColor(visitor.status);
   };
@@ -483,7 +475,7 @@ const CampusMap = ({
         "",
     ).toLowerCase();
 
-    if (source.includes("phone")) return "Phone GPS";
+    if (source.includes("phone")) return "Phone checkpoint";
     if (source.includes("arduino") || source.includes("tap") || source.includes("nfc")) return "Tap checkpoint";
     if (source.includes("manual")) return "Manual";
     if (source.includes("estimate")) return "Estimated";
@@ -496,7 +488,7 @@ const CampusMap = ({
     const normalizedActiveFloor = normalizeFloorId(activeFloor);
     return visitors.filter((visitor) => {
       const visitorFloor = normalizeFloorId(visitor?.location?.floor);
-      return !visitorFloor || visitorFloor === normalizedActiveFloor;
+      return Boolean(getMapCoordinates(visitor?.location?.coordinates)) && (!visitorFloor || visitorFloor === normalizedActiveFloor);
     });
   };
 
@@ -533,7 +525,7 @@ const CampusMap = ({
           </View>
           <Text style={styles.mapEmptyStateTitle}>No live visitors on this floor</Text>
           <Text style={styles.mapEmptyStateText}>
-            Visitor markers appear after NFC gate or office taps.
+            Markers appear when a recorded checkpoint has a map position.
           </Text>
         </View>
       </View>
@@ -598,22 +590,26 @@ const CampusMap = ({
       if (!position) return null;
       
       return (
-        <MapPressable
+        <Animated.View
           key={office.id}
-          style={[
-            styles.officeLabel,
-            { left: position.x, top: position.y }
-          ]}
-          onPress={() => onVisitorSelect?.({ office: office.name })}
-          accessibilityLabel={`Office ${office.name}`}
+          style={{
+            position: "absolute", left: position.x, top: position.y, zIndex: 5,
+            transformOrigin: "left top", transform: [{ scale: markerInverseScale }],
+          }}
         >
-          <View style={styles.officeLabelContent}>
-            <Ionicons name={office.icon} size={12} color={designColors.surface} />
-            <Text style={styles.officeLabelText} numberOfLines={1} ellipsizeMode="tail">
-              {getCompactOfficeLabel(office.name)}
-            </Text>
-          </View>
-        </MapPressable>
+          <MapPressable
+            style={[styles.officeLabel, { position: "relative" }]}
+            onPress={() => onVisitorSelect?.({ office: office.name })}
+            accessibilityLabel={`Office ${office.name}`}
+          >
+            <View style={styles.officeLabelContent}>
+              <Ionicons name={office.icon} size={12} color={designColors.surface} />
+              <Text style={styles.officeLabelText} numberOfLines={1} ellipsizeMode="tail">
+                {getCompactOfficeLabel(office.name)}
+              </Text>
+            </View>
+          </MapPressable>
+        </Animated.View>
       );
     });
   };
@@ -622,53 +618,35 @@ const CampusMap = ({
     const labels = getFloorLabels();
     if (!labels.length) return null;
 
-    return labels.map((label) => {
-      const labelText = String(label.text || "");
-      const lineCount = Math.max(1, label.numberOfLines || labelText.split("\n").length);
-      const fontSize = Math.min(Number(label.size) || 6, lineCount > 1 ? 6.5 : 7);
-      const left =
-        typeof label.x === "number" && typeof label.width === "number"
-          ? `${label.x - label.width / 2}%`
-          : typeof label.x === "number"
-            ? `${label.x}%`
-            : label.x;
-      const top = typeof label.y === "number" ? `${label.y}%` : label.y;
-      const width = typeof label.width === "number" ? `${label.width}%` : label.width;
-
-      return (
+    if (!stageSize?.width || !stageSize?.height) return null;
+    const markerCoordinates = visibleVisitors.map((visitor) => visitor.location.coordinates);
+    return layoutCheckpointLabels(labels, { ...stageSize, zoom: mapScale, markerCoordinates }).map(
+      ({ label, labelWidth, labelHeight, lineCount, fontSize, offsetY }) => (
         <Animated.View
-          key={label.id || `${label.text}-${left}-${top}`}
+          key={label.id || `${label.text}-${label.x}-${label.y}`}
+          pointerEvents="none"
           style={[
             styles.mapTextLabel,
-            { pointerEvents: "none" },
             {
-              left,
-              top,
-              width,
-              minHeight: Math.max(10, lineCount * (fontSize + 1)),
-              transform: [{ scale: markerInverseScale }],
+              left: `${Number.parseFloat(label.x)}%`,
+              top: `${Number.parseFloat(label.y)}%`,
+              marginLeft: -labelWidth / 2,
+              width: labelWidth,
+              minHeight: labelHeight,
+              transformOrigin: "center top",
+              transform: [{ scale: markerInverseScale }, { translateY: offsetY }],
             },
-            label.emphasis && styles.mapTextLabelEmphasis,
-            label.style,
           ]}
         >
           <Text
-            style={[
-              styles.mapTextLabelText,
-              { fontSize, lineHeight: fontSize + 2 },
-              label.color ? { color: label.color } : null,
-              label.textStyle,
-            ]}
+            style={[styles.mapTextLabelText, { fontSize, lineHeight: 15 }]}
             numberOfLines={lineCount}
-            adjustsFontSizeToFit
-            minimumFontScale={0.35}
-            allowFontScaling={false}
           >
-            {labelText}
+            {label.text}
           </Text>
         </Animated.View>
-      );
-    });
+      ),
+    );
   };
 
   const renderDefaultHoverCard = (groupVisitors) => (
@@ -677,13 +655,13 @@ const CampusMap = ({
         {groupVisitors.length > 1 ? `${groupVisitors.length} visitors here` : "Visitor details"}
       </Text>
       <View style={styles.hoverVisitorGrid}>
-        {groupVisitors.slice(0, 3).map((visitor) => {
+        {groupVisitors.map((visitor) => {
           const freshness = getVisitorFreshness(visitor);
           return (
             <TouchableOpacity
               key={visitor.id}
               style={styles.hoverVisitorTile}
-              onPress={() => onVisitorSelect?.(visitor)}
+              onPress={() => { setSelectedVisitorGroupKey(null); onVisitorSelect?.(visitor); }}
               accessibilityRole="button"
               accessibilityLabel={`Open ${visitor.name || "visitor"} details`}
             >
@@ -707,19 +685,14 @@ const CampusMap = ({
   );
 
   // Render visitor markers
-  const renderVisitorMarkers = (visibleVisitors) => {
+  const renderVisitorMarkers = () => {
     if (!showVisitorMarkers) return null;
-    if (visibleVisitors.length === 0) return null;
 
-    return groupVisibleVisitors(visibleVisitors).map(({ key, visitors: groupVisitors, primaryVisitor }) => {
+    return visitorGroups.map(({ key, visitors: groupVisitors, primaryVisitor }) => {
       const visitor = primaryVisitor;
-      const freshness = getVisitorFreshness(visitor);
-      const statusColor = getVisitorMarkerColor(visitor, freshness);
+      const statusColor = getVisitorMarkerColor(visitor);
       const positionStyle = getVisitorPositionStyle(visitor);
-      const markerTransform = [
-        ...(Array.isArray(positionStyle.transform) ? positionStyle.transform : []),
-        { scale: markerInverseScale },
-      ];
+      const markerTransform = [{ scale: markerInverseScale }];
       const isHovered =
         hoveredVisitorGroupKey === key ||
         groupVisitors.some((groupVisitor) => hoveredVisitor?.id === groupVisitor.id);
@@ -744,7 +717,10 @@ const CampusMap = ({
               visitor.isSelfMarker && styles.visitorMarkerDotSelf,
               { backgroundColor: statusColor }
             ]}
-            onPress={() => groupVisitors.length === 1 && onVisitorSelect?.(visitor)}
+            onPress={() => {
+              if (groupVisitors.length === 1) onVisitorSelect?.(visitor);
+              else setSelectedVisitorGroupKey((previous) => previous === key ? null : key);
+            }}
             accessibilityRole="button"
             accessibilityLabel={
               groupVisitors.length > 1
@@ -764,7 +740,7 @@ const CampusMap = ({
               </Text>
             </View>
           ) : null}
-          {isHovered && (renderHoverCard?.(groupVisitors, visitor) || renderDefaultHoverCard(groupVisitors))}
+          {isHovered && groupVisitors.length === 1 && (renderHoverCard?.(groupVisitors, visitor) || renderDefaultHoverCard(groupVisitors))}
         </Animated.View>
       );
     });
@@ -791,10 +767,11 @@ const CampusMap = ({
             styles.destinationMarker,
             { left, top },
             {
+              transformOrigin: "left top",
               transform: [
-                { translateX: -13 },
-                { translateY: -28 },
                 { scale: markerInverseScale },
+                { translateX: -13 },
+                { translateY: -13 },
                 {
                   scale: routePulseAnim.interpolate({
                     inputRange: [0, 1],
@@ -968,7 +945,6 @@ const CampusMap = ({
     setMapScale(newScale);
     const nextPan = clampPan(mapPanRef.current, newScale);
     mapPanRef.current = nextPan;
-    setMapPan(nextPan);
     Animated.parallel([
       Animated.spring(scaleAnim, {
         toValue: newScale,
@@ -982,10 +958,10 @@ const CampusMap = ({
   };
 
   const handleReset = () => {
+    setSelectedVisitorGroupKey(null);
     mapScaleRef.current = safeInitialScale;
     mapPanRef.current = { x: 0, y: 0 };
     setMapScale(safeInitialScale);
-    setMapPan({ x: 0, y: 0 });
     Animated.parallel([
       Animated.spring(scaleAnim, {
         toValue: safeInitialScale,
@@ -1035,7 +1011,9 @@ const CampusMap = ({
   const hasBlueprint = floorPlanImage !== null && !isDiagramBlueprint && !imageError;
   const shouldShowOfficeLabels = !hasBlueprint;
   const shouldShowMapLabels = hasBlueprint && getFloorLabels().length > 0;
-  const visibleVisitors = getVisibleVisitors();
+  const visibleVisitors = useMemo(getVisibleVisitors, [visitors, activeFloor]);
+  const visitorGroups = useMemo(() => groupVisibleVisitors(visibleVisitors), [visibleVisitors, activeFloor]);
+  const selectedVisitorGroup = visitorGroups.find(({ key }) => key === selectedVisitorGroupKey);
   const normalizedActiveFloor = normalizeFloorId(activeFloor);
   const blueprintAspectRatio =
     FLOOR_BLUEPRINT_ASPECT_RATIOS[activeFloor] ||
@@ -1074,6 +1052,7 @@ const CampusMap = ({
           {/* Floor Plan Image or Placeholder */}
           {hasBlueprint ? (
             <View
+              onLayout={rememberStageSize}
               style={[
                 styles.floorPlanStage,
                 fullscreen && styles.floorPlanStageFullscreen,
@@ -1090,7 +1069,7 @@ const CampusMap = ({
               {/* Text labels, visitors, and destinations share the blueprint coordinate space. */}
               {shouldShowMapLabels ? renderMapLabels() : null}
               {renderRouteGuide()}
-              {renderVisitorMarkers(visibleVisitors)}
+              {renderVisitorMarkers()}
               {renderDestinationMarkers()}
             </View>
           ) : (
@@ -1130,7 +1109,7 @@ const CampusMap = ({
               {/* Office pills are still used only when there is no real blueprint image. */}
               {shouldShowOfficeLabels ? renderOfficeLabels() : null}
               {renderRouteGuide()}
-              {renderVisitorMarkers(visibleVisitors)}
+              {renderVisitorMarkers()}
               {renderDestinationMarkers()}
             </>
           )}
@@ -1175,7 +1154,7 @@ const CampusMap = ({
           <View style={styles.activeVisitorsBadge}>
             <Ionicons name="people" size={16} color={designColors.surface} />
             <Text style={styles.activeVisitorsBadgeText}>
-              {visibleVisitors.length} Active
+              {visibleVisitors.length} mapped
             </Text>
           </View>
         ) : null}
@@ -1185,6 +1164,41 @@ const CampusMap = ({
         </View>
       </View>
       
+      {selectedVisitorGroup ? (
+          <View style={styles.floorLegend}>
+            <Text style={styles.floorLegendTitle}>{selectedVisitorGroup.visitors.length} visitors at this checkpoint</Text>
+            {selectedVisitorGroup.visitors.map((visitor) => (
+              <MapPressable
+                key={visitor.id}
+                style={styles.floorButton}
+                onPress={() => { setSelectedVisitorGroupKey(null); onVisitorSelect?.(visitor); }}
+                accessibilityLabel={`Open ${visitor.name || "visitor"} details`}
+              >
+                <Text style={styles.floorButtonText}>{visitor.name || "Visitor"} · {getVisitorFreshness(visitor).label}</Text>
+              </MapPressable>
+            ))}
+          </View>
+      ) : null}
+
+      {showVisitorMarkers ? (
+        <View style={styles.floorLegend}>
+          <Text style={styles.floorLegendTitle}>Recorded checkpoint markers</Text>
+          <View style={styles.floorLegendItems}>
+            {[
+              ["Checked in", statusColors.success.ink],
+              ["Office tap recorded", designColors.runway],
+              ["Office departure", statusColors.warning.ink],
+              ["Needs attention", statusColors.danger.ink],
+            ].map(([label, color]) => (
+              <View key={label} style={styles.floorLegendItem}>
+                <View style={[styles.floorLegendColor, { backgroundColor: color }]} />
+                <Text style={styles.floorLegendText}>{label}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
       {/* Floor Guide */}
       <View style={styles.floorLegend}>
         <Text style={styles.floorLegendTitle}>Floor Guide</Text>

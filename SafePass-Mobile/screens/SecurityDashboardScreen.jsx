@@ -1,3 +1,4 @@
+import { resolveRecordedCheckpoint } from "../utils/checkpointMap";
 import { fetchPaginatedRecords } from "../utils/paginatedRecords";
 import { localDateKey } from "../utils/attendanceRecords";
 import Alert from '../utils/Alert';
@@ -25,7 +26,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Button, ScreenHeader } from "../components/ui/Primitives";
-import { spacing } from "../theme/tokens";
+import { colors as designColors, spacing, statusColors } from "../theme/tokens";
 import NextArrivalPanel from "../components/security/NextArrivalPanel";
 import { useSafePassTheme } from "../theme/ThemeProvider";
 import * as ImagePicker from 'expo-image-picker';
@@ -430,6 +431,10 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const [showFullArrivalQueue, setShowFullArrivalQueue] = useState(false);
   const [showAllScheduledVisitors, setShowAllScheduledVisitors] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [mapVisitorSearch, setMapVisitorSearch] = useState('');
+  const [recordedMapActivity, setRecordedMapActivity] = useState([]);
+  const liveMapHasDataRef = useRef(false);
+  const refreshCheckpointLocationsRef = useRef(null);
   const [visitorNfcSearch, setVisitorNfcSearch] = useState('');
   const [selectedVisitorNfcId, setSelectedVisitorNfcId] = useState('');
   const [visitorNfcUid, setVisitorNfcUid] = useState('');
@@ -559,39 +564,6 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     };
   };
 
-  const getSharedMapLocationForVisitor = (visitor = {}) => {
-    const location = visitor?.currentLocation || visitor?.location || {};
-    const officeLabel =
-      location.office ||
-      visitor?.lastTappedOffice ||
-      visitor?.office ||
-      visitor?.assignedOffice ||
-      visitor?.appointmentDepartment ||
-      visitor?.expectedDestination ||
-      visitor?.host ||
-      "";
-    const matchedOffice = getOfficeConfigForLabel(officeLabel);
-    const mappedPosition = matchedOffice ? officePositions?.[matchedOffice.id] : null;
-
-    if (
-      matchedOffice &&
-      mappedPosition &&
-      Number.isFinite(Number(mappedPosition.x)) &&
-      Number.isFinite(Number(mappedPosition.y))
-    ) {
-      return {
-        floor: matchedOffice.floor || location.floor || "ground",
-        office: matchedOffice.name,
-        coordinates: {
-          x: Number(mappedPosition.x),
-          y: Number(mappedPosition.y),
-        },
-        officeId: matchedOffice.id,
-      };
-    }
-
-    return null;
-  };
 
   // ============ LOGOUT FUNCTIONS ============
   const handleLogoutPress = () => {
@@ -1128,19 +1100,19 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const getVisitorMapStateMeta = (visitor = {}) => {
     const state = getVisitorMapState(visitor);
     if (state === "attention") {
-      return { label: "Needs Attention", color: BRAND.danger, icon: "warning-outline" };
+      return { label: "Needs Attention", color: statusColors.danger.ink, icon: "warning-outline" };
     }
     if (state === "inside_office") {
-      return { label: "Entered Office", color: BRAND.blue, icon: "business-outline" };
+      return { label: "Entered Office", color: designColors.runway, icon: "business-outline" };
     }
     if (state === "in_lobby") {
-      return { label: "In Lobby", color: BRAND.success, icon: "log-in-outline" };
+      return { label: "In Lobby", color: statusColors.success.ink, icon: "log-in-outline" };
     }
     if (state === "left_office") {
-      return { label: "Left Office", color: BRAND.warning, icon: "walk-outline" };
+      return { label: "Left Office", color: statusColors.warning.ink, icon: "walk-outline" };
     }
     if (state === "checked_in") {
-      return { label: "Checked In", color: BRAND.success, icon: "checkmark-circle-outline" };
+      return { label: "Checked In", color: statusColors.success.ink, icon: "checkmark-circle-outline" };
     }
     return { label: "Tracking", color: BRAND.muted, icon: "radio-outline" };
   };
@@ -1194,19 +1166,10 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
 
   const deriveVisitorLocations = (activeVisitors = []) =>
     dedupeActiveTrackedVisitors(activeVisitors)
-      .map((visitor, index) => {
-        const assignedDestination = getVisitorAssignedDestination(visitor);
-        const liveLocation = visitor.currentLocation?.isActive
-          ? visitor.currentLocation
-          : null;
-        const sharedMapLocation = getSharedMapLocationForVisitor(visitor);
-        const liveCoordinates = liveLocation?.coordinates || {};
-        const hasLiveCoordinates =
-          Number.isFinite(Number(liveCoordinates.x)) &&
-          Number.isFinite(Number(liveCoordinates.y));
-        const hasAssignedCoordinates =
-          Number.isFinite(Number(assignedDestination?.coordinates?.x)) &&
-          Number.isFinite(Number(assignedDestination?.coordinates?.y));
+      .flatMap((visitor) => {
+        const liveLocation = visitor.currentLocation?.isActive ? visitor.currentLocation : null;
+        const checkpoint = resolveRecordedCheckpoint(liveLocation, offices, officePositions);
+        if (!checkpoint) return [];
 
         const normalizedVisitor = {
           id: visitor._id,
@@ -1223,32 +1186,8 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
           idPhoto: visitor.idImage,
           sourceVisitor: visitor,
           location: {
-            floor: sharedMapLocation?.floor || liveLocation?.floor || assignedDestination.floorId || 'ground',
-            office: sharedMapLocation?.office || liveLocation?.office || assignedDestination.officeName || getRandomOffice(),
-            coordinates: sharedMapLocation?.coordinates
-              ? sharedMapLocation.coordinates
-              : hasLiveCoordinates
-              ? {
-                  x: Number(liveCoordinates.x),
-                  y: Number(liveCoordinates.y),
-                }
-              : hasAssignedCoordinates
-                ? {
-                    x: Number(assignedDestination.coordinates.x),
-                    y: Number(assignedDestination.coordinates.y),
-                  }
-              : {
-                  x: 15 + ((index * 17) % 70),
-                  y: 15 + ((index * 23) % 70),
-                },
-            timestamp: liveLocation?.lastSeenAt || visitor.checkedInAt || new Date(),
-            source:
-              liveLocation?.source ||
-              (sharedMapLocation ? 'shared_map_position' : null) ||
-              (hasAssignedCoordinates ? 'assigned_office' : 'system_estimate'),
-            action: liveLocation?.action || "",
-            statusLabel: liveLocation?.statusLabel || "Inside campus",
-            checkpointId: liveLocation?.checkpointId || sharedMapLocation?.officeId || "",
+            ...checkpoint,
+            timestamp: checkpoint.lastSeenAt || visitor.checkedInAt,
           },
           movement: visitor.locationHistory || [],
         };
@@ -1261,35 +1200,18 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       });
 
   const normalizeLiveVisitorLocations = (liveVisitors = []) => {
-    const normalizedVisitors = liveVisitors.map((visitor, index) => {
-      const matchedVisitor =
-        visitors.all.find(
-          (existingVisitor) => String(existingVisitor?._id) === String(visitor?.visitorId),
-        ) || null;
-      const coordinates = visitor?.coordinates || {};
-      const hasCoordinates =
-        Number.isFinite(Number(coordinates.x)) &&
-        Number.isFinite(Number(coordinates.y));
-      const sharedMapLocation = getSharedMapLocationForVisitor({
-        ...matchedVisitor,
+    const normalizedVisitors = liveVisitors.flatMap((visitor) => {
+      if (visitor?.status === "exited" || visitor?.status === "checked_out") return [];
+      const matchedVisitor = visitors.all.find(
+        (existingVisitor) => String(existingVisitor?._id) === String(visitor?.visitorId),
+      ) || null;
+      const recordedOffice = visitor.lastTappedOffice || visitor.currentLocation;
+      const checkpoint = resolveRecordedCheckpoint({
         ...visitor,
-        currentLocation: {
-          ...(matchedVisitor?.currentLocation || {}),
-          office: visitor.office || matchedVisitor?.currentLocation?.office || matchedVisitor?.assignedOffice || "",
-          floor: visitor.floor || matchedVisitor?.currentLocation?.floor || "ground",
-          checkpointId: visitor.checkpointId || matchedVisitor?.currentLocation?.checkpointId || "",
-        },
-      });
-      const resolvedCoordinates = sharedMapLocation?.coordinates ||
-        (hasCoordinates
-          ? {
-              x: Number(coordinates.x),
-              y: Number(coordinates.y),
-            }
-          : {
-              x: 15 + ((index * 17) % 70),
-              y: 15 + ((index * 23) % 70),
-            });
+        office: typeof recordedOffice === "string" ? recordedOffice : "",
+        lastSeenAt: visitor.lastScanTime,
+      }, offices, officePositions);
+      if (!checkpoint) return [];
 
       const normalizedVisitor = {
         id: visitor.visitorId,
@@ -1307,33 +1229,21 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         lastTappedOffice: visitor.lastTappedOffice || visitor.office || "",
         checkInTime: matchedVisitor?.checkedInAt || visitor.checkedInAt,
         checkedInAt: matchedVisitor?.checkedInAt || visitor.checkedInAt,
-        status: matchedVisitor?.status || visitor.status,
+        status: "checked_in",
         trackingStatus: visitor.statusLabel || "Inside campus",
         lastScanTime: visitor.lastScanTime,
         idPhoto: matchedVisitor?.idImage || null,
         idImage: matchedVisitor?.idImage || null,
         sourceVisitor: matchedVisitor,
         location: {
-          floor: sharedMapLocation?.floor || visitor.floor || "ground",
-          office: sharedMapLocation?.office || visitor.office || getRandomOffice(),
-          coordinates: resolvedCoordinates,
-          timestamp: visitor.lastScanTime || new Date(),
-          source: sharedMapLocation ? "shared_map_position" : visitor.source || "checkpoint",
-          action: visitor.action || matchedVisitor?.currentLocation?.action || "",
-          statusLabel: visitor.statusLabel || "Inside campus",
-          checkpointId: visitor.checkpointId || sharedMapLocation?.officeId || "",
+          ...checkpoint,
+          timestamp: visitor.lastScanTime,
+          action: visitor.action || "",
         },
         currentLocation: {
-          ...(matchedVisitor?.currentLocation || {}),
-          floor: sharedMapLocation?.floor || matchedVisitor?.currentLocation?.floor || visitor.floor || "ground",
-          office: sharedMapLocation?.office || matchedVisitor?.currentLocation?.office || visitor.office || "Campus",
-          coordinates: resolvedCoordinates,
-          lastSeenAt: visitor.lastScanTime || matchedVisitor?.currentLocation?.lastSeenAt || null,
-          source: sharedMapLocation ? "shared_map_position" : visitor.source || matchedVisitor?.currentLocation?.source || "checkpoint",
-          action: visitor.action || matchedVisitor?.currentLocation?.action || "",
-          statusLabel: visitor.statusLabel || matchedVisitor?.currentLocation?.statusLabel || "Inside campus",
-          checkpointId: visitor.checkpointId || matchedVisitor?.currentLocation?.checkpointId || sharedMapLocation?.officeId || "",
-          isActive: matchedVisitor?.currentLocation?.isActive ?? visitor.status !== "exited",
+          ...checkpoint,
+          lastSeenAt: visitor.lastScanTime || null,
+          isActive: true,
         },
         movement: visitor.movementHistory || matchedVisitor?.locationHistory || [],
         wrongLocationAlerts: visitor.wrongLocationAlerts || [],
@@ -1570,10 +1480,12 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       );
       const operationalAnalytics = deriveAnalytics(collections.all);
       const derivedLogs = deriveAccessLogs(collections.all);
-      const combinedLogs = [...realAccessLogs, ...derivedLogs]
-        .filter((log, index, items) =>
-          index === items.findIndex((item) => String(item?._id) === String(log?._id)),
-        )
+      const uniqueLogs = new Map();
+      for (const log of [...realAccessLogs, ...derivedLogs]) {
+        const key = log._id ? String(log._id) : log;
+        if (!uniqueLogs.has(key)) uniqueLogs.set(key, log);
+      }
+      const combinedLogs = Array.from(uniqueLogs.values())
         .sort((left, right) =>
           (Date.parse(right?.timestamp || right?.createdAt) || 0) -
           (Date.parse(left?.timestamp || left?.createdAt) || 0),
@@ -1581,10 +1493,18 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       setVisitors(collections);
       setVisitorStats(stats);
       setAnalytics(operationalAnalytics);
-      setVisitorLocations(deriveVisitorLocations(collections.active));
+      if (!liveMapHasDataRef.current) setVisitorLocations(deriveVisitorLocations(collections.active));
       setAccessLogs(combinedLogs);
       setLogsTotal(combinedLogs.length);
       setRecentAccess(combinedLogs.slice(0, 10));
+      if (accessLogsRes.status === "fulfilled") {
+        const checkpointActivity = realAccessLogs.filter((log) =>
+          ["entry", "exit"].includes(log.accessType) ||
+          /tap|check_?in|check_?out|location/i.test(log.activityType || ""),
+        );
+        const recorded = new Set(checkpointActivity);
+        setRecordedMapActivity(combinedLogs.filter((log) => recorded.has(log)));
+      }
       setDashboardStats((current) => ({
         ...current,
         activeUsers: current.activeUsers || collections.active.length,
@@ -1610,6 +1530,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       setVisitorLocations(
         normalizeLiveVisitorLocations(Array.isArray(response?.visitors) ? response.visitors : []),
       );
+      liveMapHasDataRef.current = true;
       setLiveMapSync(true);
       clearConnectionIssue();
       return true;
@@ -1798,11 +1719,6 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     ]);
   };
 
-  const getRandomFloor = () => {
-    const floorsList = ['ground', 'first', 'second', 'third'];
-    return floorsList[Math.floor(Math.random() * floorsList.length)];
-  };
-
   const guardModules = [
     {
       key: 'home',
@@ -1959,13 +1875,12 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     return floorId;
   };
   
-  const getRandomOffice = () => {
-    const officeNames = offices.filter(o => o.id !== 'all').map(o => o.name);
-    return officeNames[Math.floor(Math.random() * officeNames.length)];
-  };
-
   const getFilteredVisitorLocations = () => {
+    const search = mapVisitorSearch.trim().toLowerCase();
     return visitorLocations.filter(visitor => {
+      if (search && ![visitor.name, visitor.location.office, visitor.location.checkpointId]
+        .some((value) => String(value || "").toLowerCase().includes(search))) return false;
+      if (selectedOffice !== "all" && visitor.location.office !== selectedOffice) return false;
       if (
         normalizeFloorId(visitor.location.floor) !== normalizeFloorId(selectedFloor)
       ) {
@@ -1989,7 +1904,10 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   };
   
   const handleVisitorSelect = (visitor) => {
-    setSelectedVisitor(visitor?.sourceVisitor || visitor);
+    setSelectedVisitor(visitor?.sourceVisitor && visitor.location ? {
+      ...visitor.sourceVisitor,
+      currentLocation: visitor.currentLocation || visitor.location,
+    } : visitor?.sourceVisitor || visitor);
     setShowDetailModal(true);
   };
 
@@ -2259,7 +2177,11 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   };
 
   useEffect(() => {
-    const isMapVisible = activeTab === 'map' || showMapModal;
+    refreshCheckpointLocationsRef.current = loadLiveVisitorLocations;
+  });
+
+  useEffect(() => {
+    const isMapVisible = activeTab === 'map' || securityMobileTab === 'map' || showMapModal;
     if (!user || !isMapVisible) return undefined;
 
     void refreshLiveMapData();
@@ -2268,11 +2190,11 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         ? typeof document !== "undefined" && document.visibilityState === "visible"
         : AppState.currentState === "active";
       if (isForeground && navigation?.isFocused?.()) {
-        void loadLiveVisitorLocations();
+        void refreshCheckpointLocationsRef.current?.();
       }
     }, LIVE_MAP_REFRESH_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [activeTab, showMapModal, navigation, user]);
+  }, [activeTab, securityMobileTab, showMapModal, navigation, user]);
 
   const mapSyncLabel = liveMapSync === false
     ? "Map updates interrupted. Showing last known locations."
@@ -4107,6 +4029,46 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     </ScrollView>
   );
 
+  const refreshMapManually = () => {
+    void refreshData();
+    void loadLiveVisitorLocations();
+  };
+
+  const renderCheckpointSearch = () => (
+    <View style={{ gap: spacing.sm }}>
+      <MobileSearchField
+        dark={isMobileLayout && mobileDarkModeEnabled}
+        value={mapVisitorSearch}
+        onChangeText={setMapVisitorSearch}
+        placeholder="Search visitor or checkpoint"
+      />
+      <MobileFilterChips
+        dark={isMobileLayout && mobileDarkModeEnabled}
+        options={[
+          { key: "all", label: "All checkpoints" },
+          ...offices.filter((office) => office.id !== "all" && normalizeFloorId(office.floor) === normalizeFloorId(selectedFloor))
+            .map((office) => ({ key: office.name, label: office.name })),
+        ]}
+        value={selectedOffice}
+        onChange={setSelectedOffice}
+      />
+    </View>
+  );
+
+  const renderCheckpointActivity = () => {
+    const activities = recordedMapActivity.filter((log) =>
+      selectedOffice === "all" || String(log.location || "").toLowerCase() === selectedOffice.toLowerCase(),
+    );
+    return (
+      <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
+        <Text accessibilityRole="header" style={[securityMobileStyles.sectionTitle, isMobileLayout && mobileDarkModeEnabled && securityMobileStyles.darkPrimaryText]}>Recent recorded access</Text>
+        {activities.length ? activities.slice(0, 5).map(renderActivityRow) : (
+          <MobileEmptyState dark={isMobileLayout && mobileDarkModeEnabled} icon="time-outline" title="No recorded events for this selection" />
+        )}
+      </View>
+    );
+  };
+
   // Render Map Tab
   const renderMapTab = () => {
     const visibleLocations = getFilteredVisitorLocations();
@@ -4129,7 +4091,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
             <Text style={styles.mapToolbarMeta}>{mapSyncLabel}</Text>
             <Text style={styles.mapToolbarMeta}>{getMapLastUpdatedLabel(visitorLocations)}</Text>
           </View>
-          <TouchableOpacity style={styles.mapToolbarRefresh} onPress={refreshData}>
+          <TouchableOpacity style={styles.mapToolbarRefresh} onPress={refreshMapManually}>
             <Ionicons name="refresh-outline" size={16} color="#0A3D91" />
             <Text style={styles.mapToolbarRefreshText}>Refresh</Text>
           </TouchableOpacity>
@@ -4152,8 +4114,10 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
             })}
           </View>
         </ScrollView>
+        {renderCheckpointSearch()}
         <SharedMonitoringMap
-          title="Live Visitor Tracking Map"
+          title="Last recorded checkpoints"
+          subtitle="Visitor pins show recorded checkpoint events."
           iconName="map-outline"
           iconColor="#10B981"
           actionLabel="Full Screen"
@@ -4198,6 +4162,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
           statusLabel="Security monitoring"
           showFloorNavigation={false}
         />
+        {renderCheckpointActivity()}
         <View style={styles.mapAttentionPanel}>
           <View style={styles.mapAttentionHeader}>
             <View>
@@ -5409,7 +5374,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
                 <View style={styles.hoverCardDetail}>
                   <Ionicons name="business-outline" size={13} color="#6B7280" />
                   <Text style={styles.hoverCardDetailText} numberOfLines={1}>
-                    Current: {visitor.location?.office || "Campus checkpoint"}
+                    Recorded checkpoint: {visitor.location?.office || "Campus checkpoint"}
                   </Text>
                 </View>
                 <View style={styles.hoverCardDetail}>
@@ -6310,7 +6275,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         <View style={securityMobileStyles.compactHeader}>
           <Text style={securityMobileStyles.compactTitle}>Monitoring Map</Text>
           <Text style={securityMobileStyles.compactSubtitle}>
-            View active visitor positions by floor and open a full-screen map when you need more room.
+            Find the last recorded checkpoint for visitors on campus.
           </Text>
         </View>
         <MobileFilterChips
@@ -6333,11 +6298,12 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
           value={mapStatusFilter}
           onChange={setMapStatusFilter}
         />
+        {renderCheckpointSearch()}
         <Text style={securityMobileStyles.mapUpdatedText}>{mapSyncLabel}</Text>
         <Text style={securityMobileStyles.mapUpdatedText}>{getMapLastUpdatedLabel(visitorLocations)}</Text>
         <View style={securityMobileStyles.mobileMapCard}>
           <SharedMonitoringMap
-            title="Live Visitor Map"
+            title="Last recorded checkpoints"
             iconName="map-outline"
             iconColor={BRAND.success}
             actionLabel="Full Screen"
@@ -6386,6 +6352,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
             containerStyle={securityMobileStyles.mobileMapContainer}
             mapWrapperStyle={securityMobileStyles.mobileMapWrapper}
           />
+        {renderCheckpointActivity()}
         </View>
         <View style={securityMobileStyles.mapActionRow}>
           <TouchableOpacity

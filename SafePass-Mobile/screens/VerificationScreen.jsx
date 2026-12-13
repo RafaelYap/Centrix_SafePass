@@ -56,6 +56,7 @@ const storeData = async (key, value) => {
 
 export default function VerificationScreen({ navigation }) {
   const { email, rememberMe, tempToken, user: userData } = getPendingVerification() || {};
+  const returnToLogin = () => navigation.reset({ index: 0, routes: [{ name: "Login" }] });
   useEffect(() => {
     if (!tempToken) navigation.replace("Login");
   }, [navigation, tempToken]);
@@ -632,7 +633,25 @@ export default function VerificationScreen({ navigation }) {
                       </View>
                     </View>
 
-                    {showPhoneInput ? (
+                    {!tempToken ? (
+                      // Opened without a sign-in (e.g. the page was reloaded after it expired).
+                      <View style={verificationStyles.card}>
+                        <View style={verificationStyles.panelHeader}>
+                          <Text style={verificationStyles.sectionTitle}>Sign in again</Text>
+                          <Text style={verificationStyles.sectionSubtitle}>
+                            Your sign-in expired or this page was opened directly. Sign in with your email and password, then request your code.
+                          </Text>
+                        </View>
+                        <TouchableOpacity
+                          style={verificationStyles.sendButton}
+                          onPress={returnToLogin}
+                          accessibilityRole="button"
+                          activeOpacity={0.8}
+                        >
+                          <Text style={verificationStyles.sendButtonText}>Go to sign in</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : showPhoneInput ? (
                       <View style={verificationStyles.card}>
                         <View style={verificationStyles.panelHeader}>
                           <Text style={verificationStyles.sectionTitle}>

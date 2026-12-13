@@ -9076,6 +9076,7 @@ const supportsAdminOtpEmailAssignment = (role) =>
 
 const getSignInEmailDestinations = async (user, token) => {
   let pending = null;
+  let verifiedOtpEmail = null;
   const [recoveryEmail, expiresAt] = String(process.env.ADMIN_EMAIL_RECOVERY || "").split("|");
   const age = Date.now() - Number(token?.iat) * 1000;
   const destinations = [];
@@ -9087,27 +9088,36 @@ const getSignInEmailDestinations = async (user, token) => {
   }
   if (user.status === "active" && user.isActive !== false) {
     const account = await User.findById(user._id).select("+verificationEmail +pendingVerificationEmail");
-    if (account?.verificationEmail) destinations.push(account.verificationEmail);
+    if (account?.verificationEmail) {
+      verifiedOtpEmail = account.verificationEmail;
+      destinations.push(verifiedOtpEmail);
+    }
     if (supportsAdminOtpEmailAssignment(user.role) && !account?.verificationEmail && account?.pendingVerificationEmail &&
         token?.stage === PASSWORD_STAGE && !isSharedRecoveryInbox(account.pendingVerificationEmail)) {
       pending = account.pendingVerificationEmail;
     }
     if (isEmailVerified(user)) destinations.push(user.email);
   }
-  return { destinations, pending };
+  return { destinations, pending, verifiedOtpEmail };
 };
 
 app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
   const { user } = req;
-  const { destinations, pending } = await getSignInEmailDestinations(user, req.tokenPayload);
+  const { destinations, pending, verifiedOtpEmail } = await getSignInEmailDestinations(user, req.tokenPayload);
   const allowed = pending ? [...destinations, pending] : destinations;
-  if (allowed.length === 0) {
-    return res.status(403).json({ success: false, message: "Email verification is unavailable for this account. Ask your SafePass administrator to update your sign-in contact." });
+  const input = req.body?.email;
+  const defaultDestination = supportsAdminOtpEmailAssignment(user.role)
+    ? pending || verifiedOtpEmail
+    : destinations[0];
+  if (allowed.length === 0 || (input === undefined && !defaultDestination)) {
+    return res.status(403).json({
+      success: false,
+      message: "No OTP email is saved for this account. Ask your SafePass administrator to add your personal email.",
+    });
   }
 
-  const input = req.body?.email;
   const destination = input === undefined
-    ? pending || destinations[0]
+    ? defaultDestination
     : typeof input === "string" && allowed.find((address) =>
         normalizeVerificationEmail(input) === normalizeVerificationEmail(address));
   if (!destination) {

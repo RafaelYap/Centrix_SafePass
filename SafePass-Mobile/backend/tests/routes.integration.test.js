@@ -1670,3 +1670,17 @@ test("admin OTP email assignment is limited to staff, teachers, and security", a
     assert.equal(response.status, ["staff", "teacher", "security", "guard"].includes(role) ? 200 : 403, role);
   }
 });
+
+test("staff using the saved OTP email button are told when no separate address is saved", async () => {
+  persistActiveUser("missing-otp-email", "staff", { verifiedEmail: "missing-otp-email@example.com" });
+  const login = await loginWithPassword("missing-otp-email@example.com");
+  assert.equal(login.status, 200);
+  const response = await requestJson("/api/auth/request-sign-in-email-otp", {
+    method: "POST",
+    headers: authHeader(login.body.token),
+    body: {},
+  });
+  assert.equal(response.status, 403);
+  assert.match(response.body.message, /No OTP email is saved/);
+  assert.equal(response.body.destination, undefined);
+});

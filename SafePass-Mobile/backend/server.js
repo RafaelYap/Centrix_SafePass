@@ -9077,59 +9077,29 @@ const getEmailSignInOtpKey = (req) =>
 const supportsAdminOtpEmailAssignment = (role) =>
   ["staff", "teacher", "security", "guard"].includes(normalizeUserRoleValue(role));
 
-const getSignInEmailDestinations = async (user, token) => {
-  let pending = null;
-  let verifiedOtpEmail = null;
-  const [recoveryEmail, expiresAt] = String(process.env.ADMIN_EMAIL_RECOVERY || "").split("|");
-  const age = Date.now() - Number(token?.iat) * 1000;
-  const destinations = [];
-  if (user.email === "admin@sapphire.edu" && normalizeUserRoleValue(user.role) === "admin" &&
-      user.isActive !== false && !["inactive", "suspended", "pending"].includes(user.status) &&
-      token?.stage === PASSWORD_STAGE && age >= 0 && age < 600000 &&
-      Date.parse(expiresAt) > Date.now() && !isOtpSender(recoveryEmail) &&
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmail)) {
-    destinations.push(recoveryEmail);
-  }
-  if (user.status === "active" && user.isActive !== false) {
-    const account = await User.findById(user._id).select("+verificationEmail +pendingVerificationEmail");
-    if (account?.verificationEmail) {
-      verifiedOtpEmail = account.verificationEmail;
-      destinations.push(verifiedOtpEmail);
-    }
-    if (supportsAdminOtpEmailAssignment(user.role) && !account?.verificationEmail && account?.pendingVerificationEmail &&
-        token?.stage === PASSWORD_STAGE && !isSharedRecoveryInbox(account.pendingVerificationEmail)) {
-      pending = account.pendingVerificationEmail;
-    }
-    if (isEmailVerified(user)) destinations.push(user.email);
-  }
-  return { destinations, pending, verifiedOtpEmail };
-};
+// Owner's decision (2026-12-14): email sign-in codes for every account go to the shared
+// SafePass inbox. Each email names the account it is for. SMS to the account's own
+// number still works. SIGN_IN_OTP_INBOX can point this at a different inbox.
+const getSignInOtpInbox = () => normalizeEmailValue(String(process.env.SIGN_IN_OTP_INBOX || OTP_SENDER).trim());
+const isSignInOtpInbox = (value) =>
+  typeof value === "string" && normalizeVerificationEmail(normalizeEmailValue(value)) === normalizeVerificationEmail(getSignInOtpInbox());
 
-const defaultSignInOtpEmail = (user, { destinations, pending, verifiedOtpEmail }) =>
-  supportsAdminOtpEmailAssignment(user.role)
-    ? pending || verifiedOtpEmail
-    : destinations[0];
+const canReceiveSignInEmailCode = (user) =>
+  Boolean(user) && user.isActive !== false && !["inactive", "suspended", "pending", "rejected"].includes(user.status);
 
 app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
   const { user } = req;
-  const contacts = await getSignInEmailDestinations(user, req.tokenPayload);
-  const { destinations, pending } = contacts;
-  const allowed = pending ? [...destinations, pending] : destinations;
+  const inbox = getSignInOtpInbox();
+  if (!canReceiveSignInEmailCode(user)) {
+    return res.status(403).json({ success: false, message: "This account can't sign in right now. Contact your SafePass administrator." });
+  }
   const input = req.body?.email;
-  const defaultDestination = defaultSignInOtpEmail(user, contacts);
-  if (allowed.length === 0 || (input === undefined && !defaultDestination)) {
+  if (input !== undefined &&
+      !isSignInOtpInbox(input)) {
     return res.status(403).json({
       success: false,
-      message: "No OTP email is saved for this account. Ask your SafePass administrator to add your personal email.",
+      message: `Sign-in codes are sent to the SafePass inbox (${maskEmail(inbox)}). Leave the field empty and use "Send code to the SafePass inbox".`,
     });
-  }
-
-  const destination = input === undefined
-    ? defaultDestination
-    : typeof input === "string" && isValidEmailValue(input) && allowed.find((address) =>
-        normalizeVerificationEmail(input) === normalizeVerificationEmail(address));
-  if (!destination || isOtpSender(destination)) {
-    return res.status(403).json({ success: false, message: "Enter the email address enabled for this account’s sign-in verification." });
   }
 
   const limit = phoneOtpRequestLimiter.hit({ req, identifier: "email:" + user._id });
@@ -9144,12 +9114,19 @@ app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMidd
   }
 
   const code = crypto.randomInt(100000, 1000000).toString();
-  const challenge = { code, email: destination, pending: destination === pending, createdAt: Date.now(), attempts: 0, sending: true };
+  const challenge = { code, email: inbox, userId: String(user._id), createdAt: Date.now(), attempts: 0, sending: true };
   otpStore.set(key, challenge);
-  const recipient = typeof input === "string" ? normalizeEmailValue(input) : destination;
-  const delivery = await sendVerificationEmail(recipient, code, 5);
-  if (!delivery.delivered) {
-    otpStore.delete(key);
+  const accountLabel = user.email || user.username || String(user._id);
+  let delivered = false;
+  if (isPhoneOtpBackendLogModeEnabled()) {
+    // Local test database only.
+    console.log(`\n========== SIGN-IN EMAIL CODE (local test) ==========\nEmail  : ${inbox}\nAccount: ${accountLabel}\nOTP    : ${code}\n=====================================================\n`);
+    delivered = true;
+  } else {
+    delivered = (await sendVerificationEmail(inbox, code, 5, accountLabel)).delivered;
+  }
+  if (!delivered) {
+    if (otpStore.get(key) === challenge) otpStore.delete(key);
     return res.status(502).json({ success: false, message: "Email delivery failed. Try again or use SMS." });
   }
 
@@ -9158,7 +9135,7 @@ app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMidd
   setTimeout(() => {
     if (otpStore.get(key) === challenge) otpStore.delete(key);
   }, 300000).unref();
-  return res.json({ success: true, destination: maskEmail(recipient) });
+  return res.json({ success: true, destination: maskEmail(inbox) });
 });
 
 app.post("/api/auth/verify-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
@@ -9169,10 +9146,9 @@ app.post("/api/auth/verify-sign-in-email-otp", allowUnverifiedSession, authMiddl
 
   const key = getEmailSignInOtpKey(req);
   const challenge = otpStore.get(key);
-  const { destinations, pending } = await getSignInEmailDestinations(req.user, req.tokenPayload);
   if (!challenge || challenge.sending || challenge.expiresAt <= Date.now() ||
-      (challenge.pending ? pending !== challenge.email : !destinations.includes(challenge.email)) ||
-      otpStore.get(key) !== challenge) {
+      !isSignInOtpInbox(challenge.email) || challenge.userId !== String(req.user._id) ||
+      !canReceiveSignInEmailCode(req.user)) {
     return res.status(400).json({ success: false, message: "Request a new email code." });
   }
   const code = String(req.body?.otpCode || "");
@@ -9183,31 +9159,6 @@ app.post("/api/auth/verify-sign-in-email-otp", allowUnverifiedSession, authMiddl
   }
 
   otpStore.delete(key);
-  if (challenge.pending) {
-    try {
-      const result = await User.updateOne({
-        _id: req.user._id,
-        status: "active",
-        isActive: { $ne: false },
-        email: req.user.email,
-        role: req.user.role,
-        sessionsRevokedAt: req.user.sessionsRevokedAt ?? null,
-        verificationEmail: null,
-        pendingVerificationEmail: challenge.email,
-      }, {
-        $set: { verificationEmail: challenge.email },
-        $unset: { pendingVerificationEmail: "" },
-      });
-      if (!result.modifiedCount) {
-        return res.status(409).json({ success: false, message: "The assigned OTP email changed. Start a new sign-in." });
-      }
-    } catch (error) {
-      if (error?.code === 11000) {
-        return res.status(409).json({ success: false, message: "That OTP email is already verified on another account." });
-      }
-      return res.status(500).json({ success: false, message: "Could not verify the assigned OTP email." });
-    }
-  }
   const token = await completeSignInVerification(req.user._id, req.tokenPayload);
   return res.json({ success: true, verified: true, ...(token ? { token } : {}) });
 });

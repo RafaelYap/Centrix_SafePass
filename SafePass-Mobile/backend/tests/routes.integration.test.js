@@ -1584,7 +1584,7 @@ test("sign-in verification never sends a code to a different typed email", async
     body: { email: "another-address@example.com" },
   });
   assert.equal(response.status, 403);
-  assert.match(response.body.message, /enabled for this account/);
+  assert.match(response.body.message, /SafePass inbox/);
   assert.equal(response.body.destination, undefined);
 });
 
@@ -1625,8 +1625,8 @@ test("a separate verification email needs inbox proof and leaves the login email
     body: { email },
   });
   assert.equal((await requestCode("arbitrary@example.com")).status, 403);
-  // Real SMTP is intentionally unavailable in the test environment.
-  assert.equal((await requestCode(alternate)).status, 502);
+  // Owner's decision: every account's email codes go to the shared SafePass inbox.
+  assert.equal((await requestCode(alternate)).status, 403);
 });
 
 test("admin assigns an unverified OTP email separately from the login address", async () => {
@@ -1655,9 +1655,9 @@ test("admin assigns an unverified OTP email separately from the login address", 
     body: { email },
   });
   assert.equal((await requestCode("someone-else@example.com")).status, 403);
-  // This route selected the assigned inbox, but SMTP is intentionally unavailable here.
-  assert.equal((await requestCode(address)).status, 502);
-  assert.equal((await requestCode()).status, 502);
+  // Owner's decision: codes go to the shared SafePass inbox, not the assigned one.
+  assert.equal((await requestCode(address)).status, 403);
+  assert.equal((await requestCode()).status, 200);
 });
 
 test("admin OTP email assignment is limited to staff, teachers, and security", async () => {
@@ -1674,18 +1674,58 @@ test("admin OTP email assignment is limited to staff, teachers, and security", a
   }
 });
 
-test("staff using the saved OTP email button are told when no separate address is saved", async () => {
-  persistActiveUser("missing-otp-email", "staff", { verifiedEmail: "missing-otp-email@example.com" });
-  const login = await loginWithPassword("missing-otp-email@example.com");
-  assert.equal(login.status, 200);
-  const response = await requestJson("/api/auth/request-sign-in-email-otp", {
-    method: "POST",
-    headers: authHeader(login.body.token),
-    body: {},
-  });
-  assert.equal(response.status, 403);
-  assert.match(response.body.message, /No OTP email is saved/);
-  assert.equal(response.body.destination, undefined);
+// Owner's decision (2026-12-14): every account's email sign-in codes go to the shared
+// SafePass inbox, sapphire.safepass@gmail.com. The email names the account it is for.
+const captureEmailCode = async (action) => {
+  const original = console.log;
+  let code = null;
+  let to = null;
+  console.log = (...args) => {
+    const text = args.join(" ");
+    const block = /SIGN-IN EMAIL CODE[\s\S]*Email\s*:\s*(\S+)[\s\S]*OTP\s*:\s*(\d{6})/.exec(text);
+    if (block) [, to, code] = block;
+  };
+  try {
+    return { response: await action(), code, to };
+  } finally {
+    console.log = original;
+  }
+};
+const requestSharedCode = (token, email) => requestJson("/api/auth/request-sign-in-email-otp", {
+  method: "POST", headers: authHeader(token), body: email === undefined ? {} : { email },
+});
+const verifySharedCode = (token, otpCode) => requestJson("/api/auth/verify-sign-in-email-otp", {
+  method: "POST", headers: authHeader(token), body: { otpCode },
+});
+
+test("a placeholder account's email code goes to the shared SafePass inbox and signs in once", async () => {
+  persistActiveUser("shared-inbox-security", "security", { phone: "09156717201" });
+  const login = await loginWithPassword("shared-inbox-security@example.com");
+  const { response, code, to } = await captureEmailCode(() => requestSharedCode(login.body.token));
+  assert.equal(response.status, 200);
+  assert.equal(to, "sapphire.safepass@gmail.com");
+  assert.equal(response.body.destination, "s***@gmail.com");
+  assert.doesNotMatch(JSON.stringify(response.body), /\b\d{6}\b/, "no code in the response");
+
+  const otherLogin = await loginWithPassword("shared-inbox-security@example.com");
+  assert.equal((await verifySharedCode(otherLogin.body.token, code)).status, 400, "bound to this sign-in");
+  const verified = await verifySharedCode(login.body.token, code);
+  assert.equal(verified.status, 200);
+  assert.ok(verified.body.token);
+  assert.equal((await requestJson("/api/profile", { headers: authHeader(login.body.token) })).status, 200);
+  assert.equal((await verifySharedCode(login.body.token, code)).status, 400, "single use");
+});
+
+test("every role, including accounts with their own saved email, gets codes at the shared inbox", async () => {
+  for (const role of ["student", "teacher", "staff", "admin", "visitor"]) {
+    const id = `shared-inbox-${role}`;
+    persistActiveUser(id, role, { verifiedEmail: `${id}@example.com`, verificationEmail: `${id}-own@example.com` });
+    const login = await loginWithPassword(`${id}@example.com`);
+    assert.equal((await requestSharedCode(login.body.token, `${id}-own@example.com`)).status, 403, `${role}: own email not used`);
+    const { response, to } = await captureEmailCode(() => requestSharedCode(login.body.token, "Sapphire.SafePass@gmail.com"));
+    assert.equal(response.status, 200, role);
+    assert.equal(to, "sapphire.safepass@gmail.com", role);
+  }
 });
 
 test("signed SMS OTP accepts +63 and can be used only once in the requesting login session", async () => {

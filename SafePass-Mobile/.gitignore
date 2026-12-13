@@ -49,3 +49,4 @@ e2e-results/
 
 # Phone backups from scripts/setDefaultPhone.js contain real phone numbers
 phone-backup-*.json
+cleared-recovery-email-*.json

@@ -61,6 +61,11 @@ test("verification mail sends the backend code and expiry from the dedicated mai
   assert.equal(messages[0].to, "owner@example.com");
   assert.equal(messages[0].subject, "SafePass - Verification OTP");
   assert.match(messages[0].text, /530182.*5 minutes/);
-  assert.equal((await send("Sapphire.SafePass+staff@googlemail.com", "530182", 5)).delivered, false);
-  assert.equal(messages.length, 1);
+  // Owner's decision: sign-in codes may go to the shared SafePass inbox, naming the account.
+  assert.equal((await send(OTP_SENDER, "604215", 5, "security@sapphire.edu")).delivered, true);
+  assert.equal(messages[1].to, OTP_SENDER);
+  assert.match(messages[1].subject, /security@sapphire\.edu/);
+  assert.match(messages[1].text, /Sign-in code for security@sapphire\.edu[\s\S]*604215/);
+  assert.equal((await send("bad address", "530182", 5)).delivered, false);
+  assert.equal(messages.length, 2);
 });

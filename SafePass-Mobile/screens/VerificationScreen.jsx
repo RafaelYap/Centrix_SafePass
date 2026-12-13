@@ -641,7 +641,7 @@ export default function VerificationScreen({ navigation }) {
                           <Text style={verificationStyles.sectionSubtitle}>
                             {setupApprovedUntil
                               ? "Your administrator approved contact setup. Enter a personal email or mobile number you can open now. We'll send a code there and use it for future sign-ins. Your login email stays the same."
-                              : "Enter the OTP email or mobile number saved for your SafePass account."}
+                              : "Enter the mobile number on your account, or send a code to the SafePass inbox."}
                           </Text>
                         </View>
 
@@ -691,7 +691,7 @@ export default function VerificationScreen({ navigation }) {
                             onPress={() => requestEmailOtp()}
                             disabled={isLoading || !tempToken}
                           >
-                            <Text style={verificationStyles.changeMethodText}>Send code to my saved OTP email</Text>
+                            <Text style={verificationStyles.changeMethodText}>Send code to the SafePass inbox</Text>
                           </TouchableOpacity>
                         )}
                       </View>
@@ -838,7 +838,7 @@ export default function VerificationScreen({ navigation }) {
                             onPress={() => requestEmailOtp()}
                             disabled={isLoading || !tempToken}
                           >
-                            <Text style={verificationStyles.changeMethodText}>Send code to my saved OTP email</Text>
+                            <Text style={verificationStyles.changeMethodText}>Send code to the SafePass inbox</Text>
                           </TouchableOpacity>
                         )}
                         <TouchableOpacity

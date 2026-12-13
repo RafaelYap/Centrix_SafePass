@@ -1519,3 +1519,27 @@ test("profile editing cannot change the email or mobile number without a code", 
   assert.equal(stored.email, "keep@example.com");
   assert.equal(stored.phone, "09171231234");
 });
+
+// Several accounts may share the same number on file (e.g. one contact phone for a
+// group of accounts). Each must still receive its sign-in codes there, and one of
+// them verifying it must not lock the others out.
+test("accounts sharing the same number on file can all receive sign-in codes", async () => {
+  const shared = "09156710000";
+  for (const id of ["shared-a", "shared-b"]) persistActiveUser(id, "staff", { phone: shared });
+
+  for (const id of ["shared-a", "shared-b", "shared-a"]) {
+    const login = await loginWithPassword(`${id}@example.com`);
+    const { response: sent, code } = await captureLoggedOtp(() => requestJson("/api/auth/request-otp", {
+      method: "POST", headers: { Authorization: `Bearer ${login.body.token}` }, body: { phoneNumber: shared },
+    }));
+    assert.equal(sent.status, 200, `${id} request`);
+    const verify = await requestJson("/api/auth/verify-otp", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${login.body.token}` },
+      body: { phoneNumber: shared, otpCode: code, tempToken: login.body.token },
+    });
+    assert.equal(verify.status, 200, `${id} verify`);
+    assert.equal((await requestJson("/api/profile", { headers: { Authorization: `Bearer ${login.body.token}` } })).status, 200);
+  }
+  assert.equal(state.users.find((user) => user._id === "shared-b").phone, shared);
+});

@@ -1527,7 +1527,15 @@ const adoptSignInPhone = async (userId, cleanPhone, req) => {
   if (!user) return false;
   const previousPhone = normalizePhoneForOtp(user.phone);
   const changed = previousPhone !== cleanPhone;
-  if (!changed && user.verifiedPhone === cleanPhone) return false;
+  if (!changed) {
+    // Their own number on file. Mark it verified only if no other account holds it
+    // verified, so accounts sharing one number don't take it from each other.
+    if (user.verifiedPhone !== cleanPhone && !(await findOtherVerifiedPhoneOwner(user._id, cleanPhone))) {
+      user.verifiedPhone = cleanPhone;
+      await user.save();
+    }
+    return false;
+  }
 
   // Free the number from accounts where it is no longer the current phone.
   await User.updateMany(
@@ -9161,7 +9169,13 @@ app.post("/api/auth/request-otp", async (req, res) => {
     // their account (owner's decision). It just can't be another account's verified
     // number. Older apps send no token here; for them this is checked on verify.
     const signInToken = readSignInToken(req);
-    if (signInToken && await findOtherVerifiedPhoneOwner(signInToken.userId, cleanPhone)) {
+    const requestAccount = signInToken ? await User.findById(signInToken.userId).select("phone") : null;
+    // The account's own number on file is always allowed, even if other accounts share it.
+    if (
+      requestAccount &&
+      normalizePhoneForOtp(requestAccount.phone) !== cleanPhone &&
+      await findOtherVerifiedPhoneOwner(requestAccount._id, cleanPhone)
+    ) {
       return res.status(409).json({
         success: false,
         message: "That mobile number is already used by another account. Use a different number or get a code by email.",
@@ -9320,7 +9334,10 @@ app.post("/api/auth/verify-otp", async (req, res) => {
       if (!signInAccount) {
         return res.status(401).json({ success: false, verified: false, message: "Please sign in again." });
       }
-      if (await findOtherVerifiedPhoneOwner(signInAccount._id, cleanPhone)) {
+      if (
+        normalizePhoneForOtp(signInAccount.phone) !== cleanPhone &&
+        await findOtherVerifiedPhoneOwner(signInAccount._id, cleanPhone)
+      ) {
         return res.status(409).json({
           success: false,
           verified: false,

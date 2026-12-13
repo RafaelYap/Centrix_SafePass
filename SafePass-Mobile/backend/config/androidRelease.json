@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.10",
-  "buildNumber": 110,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.10/CentrixMobile.apk",
+  "latestVersion": "1.11",
+  "buildNumber": 111,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.11/CentrixMobile.apk",
   "releaseNotes": [
-    "Keep campus map labels and markers readable while zooming.",
-    "Zoom smoothly using buttons, a mouse wheel, a trackpad, or touch pinch.",
-    "Keep map markers aligned with their recorded coordinates while zooming."
+    "See live inbox updates and synchronized read status.",
+    "Review NFC denials and appointment alerts in the notification inbox.",
+    "Load recent Security access logs with smaller background requests."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-13T05:13:39.147Z"
+  "publishedAt": "2026-12-13T05:42:45.456Z"
 }

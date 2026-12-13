@@ -114,6 +114,14 @@ const userSchema = new mongoose.Schema({
   // Per-account login lockout (see utils/securityUtils.js recordFailedLogin).
   failedLoginAttempts: { type: Number, default: 0 },
   loginLockedUntil: { type: Date, default: null },
+  // Password-login tokens that passed a second sign-in step (see middleware/authMiddleware.js).
+  // Hidden from queries unless asked for with "+verifiedSessions", so it never
+  // appears in profile or login responses.
+  verifiedSessions: {
+    type: [{ id: String, expiresAt: Date, _id: false }],
+    default: [],
+    select: false,
+  },
   verifiedAt: { type: Date, default: null },
   dataPrivacyAccepted: { type: Boolean, default: false },
   dataPrivacyAcceptedAt: { type: Date, default: null },
@@ -219,5 +227,13 @@ userSchema.index({ status: 1, createdAt: -1 });
 userSchema.index({ createdAt: -1 });
 userSchema.index({ lastLogin: -1, createdAt: 1 });
 userSchema.index({ role: 1, email: 1 });
+
+// Sign-in session ids are internal: never include them when a user is sent as JSON.
+const hideVerifiedSessions = (doc, ret) => {
+  delete ret.verifiedSessions;
+  return ret;
+};
+userSchema.set("toJSON", { transform: hideVerifiedSessions });
+userSchema.set("toObject", { transform: hideVerifiedSessions });
 
 module.exports = mongoose.model("User", userSchema);

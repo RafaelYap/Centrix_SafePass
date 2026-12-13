@@ -434,8 +434,12 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
 
     if (Platform.OS === "web" && typeof window !== "undefined") {
       const query = new URLSearchParams(window.location.search || "");
-      linkResetEmail = linkResetEmail || query.get("resetEmail");
-      linkResetToken = linkResetToken || query.get("resetToken");
+      const fragment = new URLSearchParams(window.location.hash.slice(1));
+      linkResetEmail = linkResetEmail || fragment.get("resetEmail") || query.get("resetEmail");
+      linkResetToken = linkResetToken || fragment.get("resetToken") || query.get("resetToken");
+      if (fragment.has("resetToken")) {
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      }
     }
 
     if (linkResetEmail && linkResetToken) {

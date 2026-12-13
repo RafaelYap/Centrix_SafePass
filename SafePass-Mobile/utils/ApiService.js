@@ -2107,6 +2107,13 @@ async rejectVisitor(visitorId, reason) {
     }
   }
 
+  async approveUserRecovery(userId) {
+    return this.fetch(`/admin/users/${encodeURIComponent(userId)}/approve-recovery`, {
+      method: "POST",
+      body: { identityVerified: true },
+    });
+  }
+
   async updateUserRole(userId, role) {
     try {
       const response = await this.fetch(`/admin/users/${userId}/role`, {

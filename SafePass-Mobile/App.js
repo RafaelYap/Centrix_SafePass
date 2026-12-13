@@ -728,8 +728,10 @@ function SafePassApp() {
   const passwordResetLinkParams =
     Platform.OS === "web" && typeof window !== "undefined"
       ? {
-          resetEmail: new URLSearchParams(window.location.search || "").get("resetEmail") || "",
-          resetToken: new URLSearchParams(window.location.search || "").get("resetToken") || "",
+          resetEmail: new URLSearchParams(window.location.hash.slice(1)).get("resetEmail") ||
+            new URLSearchParams(window.location.search).get("resetEmail") || "",
+          resetToken: new URLSearchParams(window.location.hash.slice(1)).get("resetToken") ||
+            new URLSearchParams(window.location.search).get("resetToken") || "",
         }
       : { resetEmail: "", resetToken: "" };
   const hasPasswordResetLink =

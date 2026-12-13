@@ -6920,6 +6920,11 @@ app.post("/api/auth/verify-password-reset", async (req, res) => {
   }
 });
 
+const assistedResetAccountFilter = { status: "active", isActive: { $ne: false } };
+const hashAssistedResetToken = (token, user) => crypto.createHash("sha256")
+  .update(JSON.stringify([token, String(user._id), user.email, user.role, user.recoveryEmail || "", user.password]))
+  .digest("hex");
+
 app.post("/api/auth/reset-password", async (req, res) => {
   try {
     const email = normalizeEmailValue(req.body?.email);
@@ -6950,6 +6955,42 @@ app.post("/api/auth/reset-password", async (req, res) => {
         resetChangeRateLimit,
         "Too many password reset attempts. Please wait a few minutes before trying again.",
       );
+    }
+
+    if (/^assisted-[0-9a-f]{64}$/.test(resetToken)) {
+      const user = await User.findOne({ email, ...assistedResetAccountFilter }).select("+recoveryEmail");
+      const now = new Date();
+      const result = user && await User.updateOne({
+        _id: user._id,
+        email: user.email,
+        role: user.role,
+        password: user.password,
+        recoveryEmail: user.recoveryEmail ?? null,
+        ...assistedResetAccountFilter,
+        assistedResetTokenHash: hashAssistedResetToken(resetToken, user),
+        assistedResetExpiresAt: { $gt: now },
+      }, {
+        $set: {
+          password: await bcrypt.hash(newPassword, 10),
+          sessionsRevokedAt: now,
+          passwordResetOtpHash: "",
+          passwordResetTokenHash: "",
+          passwordResetExpiresAt: null,
+          passwordResetVerifiedAt: null,
+          passwordResetAttempts: 0,
+          updatedAt: now,
+        },
+        $unset: { assistedResetTokenHash: "", assistedResetExpiresAt: "" },
+      });
+      if (!result?.modifiedCount) {
+        return res.status(400).json({ success: false, message: "This assisted reset link is invalid or expired." });
+      }
+      await createSystemActivity({
+        relatedUser: user,
+        activityType: "password_reset",
+        notes: "Completed a staff-approved password reset.",
+      });
+      return res.json({ success: true, message: "Password reset successfully." });
     }
 
     const user = await User.findOne({ email });
@@ -13754,6 +13795,8 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
     delete updates.password; // Don't allow password update through this route
     delete updates._id;
     delete updates.__v;
+    delete updates.assistedResetTokenHash;
+    delete updates.assistedResetExpiresAt;
 
     const existingUser = await User.findById(req.params.id);
     if (!existingUser) {
@@ -14112,6 +14155,70 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
     }
 
     res.status(500).json({ success: false, message: "Failed to update user" });
+  }
+});
+
+// Only an authenticated admin can attest to an out-of-band identity check.
+app.post("/api/admin/users/:id/approve-recovery", async (req, res) => {
+  if (req.body?.identityVerified !== true || String(req.user._id) === req.params.id) {
+    return res.status(403).json({ success: false, message: "A different admin must verify the account owner's identity before approving recovery." });
+  }
+
+  const limit = passwordResetRequestLimiter.hit({ req, identifier: "assisted:" + req.params.id });
+  if (!limit.allowed) {
+    return applyRateLimit(res, limit, "Too many recovery approvals. Please wait before trying again.");
+  }
+
+  try {
+    const user = await User.findOne({ _id: req.params.id, ...assistedResetAccountFilter }).select("+recoveryEmail");
+    if (!user) {
+      return res.status(404).json({ success: false, message: "Active account not found." });
+    }
+
+    const destination = user.recoveryEmail || process.env.SHARED_RECOVERY_EMAIL;
+    if (!destination || !isValidEmailValue(destination)) {
+      return res.status(409).json({ success: false, message: "Configure a recovery email before approving recovery." });
+    }
+
+    const token = "assisted-" + crypto.randomBytes(32).toString("hex");
+    const tokenHash = hashAssistedResetToken(token, user);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    const result = await User.updateOne({
+      _id: user._id,
+      email: user.email,
+      role: user.role,
+      recoveryEmail: user.recoveryEmail ?? null,
+      ...assistedResetAccountFilter,
+    }, { $set: { assistedResetTokenHash: tokenHash, assistedResetExpiresAt: expiresAt } });
+    if (!result.modifiedCount) {
+      return res.status(409).json({ success: false, message: "The account changed. Reload it and verify the owner again." });
+    }
+    const resetLink = new URL(process.env.ASSISTED_RECOVERY_WEB_URL || FRONTEND_URL);
+    resetLink.hash = new URLSearchParams({ resetEmail: user.email, resetToken: token }).toString();
+
+    await createSystemActivity({
+      actorUser: req.user,
+      relatedUser: user,
+      activityType: "password_reset",
+      notes: "Approved assisted recovery after confirming account ownership.",
+    });
+    const delivery = await sendEmail(destination, "Staff-approved SafePass password reset", [
+      "An administrator confirmed the account owner's identity and approved this password reset.",
+      "Pass the link privately to that verified account owner. It expires in 15 minutes and can be used once.",
+      "",
+      resetLink.toString(),
+    ].join("\n"));
+    if (!delivery.delivered) {
+      await User.updateOne(
+        { _id: user._id, assistedResetTokenHash: tokenHash },
+        { $unset: { assistedResetTokenHash: "", assistedResetExpiresAt: "" } },
+      );
+      return res.status(502).json({ success: false, message: "The recovery email could not be sent." });
+    }
+
+    return res.json({ success: true, message: "Reset link sent to the recovery inbox." });
+  } catch {
+    return res.status(500).json({ success: false, message: "Unable to approve recovery." });
   }
 });
 

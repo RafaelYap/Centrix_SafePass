@@ -23,6 +23,8 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   phone: { type: String, default: "" },
   recoveryEmail: { type: String, select: false },
+  assistedResetTokenHash: { type: String, select: false },
+  assistedResetExpiresAt: { type: Date, select: false },
   // The exact email / mobile number (09XXXXXXXXX) that last passed a code. They count
   // as verified only while equal to email / phone (see utils/credentialUtils.js).
   // verifiedPhone is unique so two accounts can never sign in with the same number;
@@ -221,6 +223,8 @@ userSchema.pre("save", async function () {
 
   if (!this.isModified("password")) return;
 
+  this.assistedResetTokenHash = undefined;
+  this.assistedResetExpiresAt = undefined;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
 });

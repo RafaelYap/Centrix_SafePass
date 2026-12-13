@@ -4503,6 +4503,23 @@ const loadDashboardData = useCallback(async () => {
     }
   };
 
+  const confirmUserRecovery = () => {
+    setPendingAdminConfirm({
+      title: "Confirm account ownership",
+      message: `Approve recovery for ${selectedUser.email} only after verifying the requester against an official record in person or through an established contact. A single-use link will go to the saved recovery inbox or the central recovery inbox. Share it privately with the verified account owner.`,
+      confirmLabel: "Identity verified. Send link",
+      icon: "shield-checkmark-outline",
+      onConfirm: async () => {
+        try {
+          const result = await ApiService.approveUserRecovery(getId(selectedUser));
+          Alert.alert("Recovery approved", result.message);
+        } catch (error) {
+          Alert.alert("Recovery unavailable", error?.message || "Unable to send the recovery link.");
+        }
+      },
+    });
+  };
+
   const renderRecoveryEmailField = () => (
     <View style={[styles.userEditorHalfField, styles.inputGroup]}>
       <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Recovery Email</Text>
@@ -4526,6 +4543,15 @@ const loadDashboardData = useCallback(async () => {
         placeholderTextColor={isDarkMode ? "#64748B" : "#9CA3AF"}
       />
       {renderEditUserFieldError("recoveryEmail")}
+      {selectedUser?.status === "active" && selectedUser.isActive !== false && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={confirmUserRecovery}
+          style={{ paddingVertical: 10 }}
+        >
+          <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Approve password recovery</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 

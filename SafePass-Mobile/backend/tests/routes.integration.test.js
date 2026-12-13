@@ -1516,3 +1516,54 @@ test("temporary placeholder recovery requires the specified admin and the same p
   process.env.ADMIN_SMS_RECOVERY = `recovery-admin@example.com|${phoneNumber}|2000-01-01T00:00:00.000Z`;
   assert.equal((await attempt("request", anotherLogin.body.token)).status, 400);
 });
+
+test("assisted account recovery requires a different verified admin who confirms ownership", async () => {
+  const admin = persistActiveUser("assisted-admin", "admin");
+  const staff = persistActiveUser("assisted-staff", "staff");
+  const approve = (id, token, identityVerified) => requestJson(`/api/admin/users/${id}/approve-recovery`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: { identityVerified },
+  });
+  assert.equal((await approve("assisted-admin", null, true)).status, 401);
+  assert.equal((await approve("assisted-admin", staff, true)).status, 403);
+  assert.equal((await approve("assisted-staff", admin, false)).status, 403);
+  assert.equal((await approve("assisted-admin", admin, true)).status, 403);
+});
+
+test("assisted reset consumes a matching token once and revokes existing sessions", async (t) => {
+  persistActiveUser("assisted-owner", "visitor");
+  persistActiveUser("assisted-other", "visitor");
+  const owner = state.users.find((user) => user._id === "assisted-owner");
+  const token = "assisted-" + "a".repeat(64);
+  const hash = crypto.createHash("sha256").update(
+    JSON.stringify([token, owner._id, owner.email, owner.role, "", owner.password]),
+  ).digest("hex");
+  const originalFindOne = UserMock.findOne;
+  const originalUpdateOne = UserMock.updateOne;
+  t.after(() => {
+    UserMock.findOne = originalFindOne;
+    UserMock.updateOne = originalUpdateOne;
+  });
+  UserMock.findOne = function(query) {
+    return { select: () => originalFindOne.call(this, query) };
+  };
+  let used = false;
+  UserMock.updateOne = async (filter, update) => {
+    if (used || filter._id !== owner._id || filter.assistedResetTokenHash !== hash) return { modifiedCount: 0 };
+    assert.equal(filter.status, "active");
+    assert.ok(filter.assistedResetExpiresAt.$gt instanceof Date);
+    assert.notEqual(update.$set.password, "NewPass123!");
+    assert.ok(update.$set.sessionsRevokedAt instanceof Date);
+    assert.ok("assistedResetTokenHash" in update.$unset);
+    used = true;
+    return { modifiedCount: 1 };
+  };
+  const reset = (email) => requestJson("/api/auth/reset-password", {
+    method: "POST",
+    body: { email, newPassword: "NewPass123!", resetToken: token },
+  });
+  assert.equal((await reset("assisted-other@example.com")).status, 400);
+  assert.equal((await reset(owner.email)).status, 200);
+  assert.equal((await reset(owner.email)).status, 400);
+});

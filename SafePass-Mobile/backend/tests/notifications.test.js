@@ -76,3 +76,39 @@ test('invalid-device receipt removes only that account token and stops retrying'
   assert.deepEqual(f.removed, [{ token: 'ExpoPushToken[test]', user: 'visitor-1' }]);
   assert.equal(f.updates[0].status, 'failed');
 });
+
+test('notification stream only signals the intended audience and syncs read changes across account sessions', () => {
+  const { EventEmitter } = require('node:events');
+  const { createNotificationStream } = require('../services/notificationStream');
+  const streams = createNotificationStream((notice, user) =>
+    (notice.targetRole === 'all' || notice.targetRole === user.role) &&
+    (!notice.targetUser || notice.targetUser === user._id),
+  );
+  const open = (_id, role) => {
+    const res = new EventEmitter();
+    const messages = [];
+    Object.assign(res, {
+      set(headers) { assert.equal(headers['Content-Type'], 'text/event-stream'); },
+      flushHeaders() {},
+      write(message) { messages.push(message); },
+    });
+    assert.equal(streams.connect({ _id, role }, res), true);
+    return { res, messages };
+  };
+  const security = open('a', 'security');
+  const secondDevice = open('a', 'security');
+  const otherGuard = open('b', 'security');
+  const admin = open('c', 'admin');
+  try {
+    streams.publish({ targetRole: 'security', targetUser: 'a', message: 'Private data' });
+    assert.deepEqual([security, secondDevice, otherGuard, admin].map(({messages}) => messages.length), [2, 2, 1, 1]);
+    assert.ok(!security.messages.join('').includes('Private data'));
+    streams.publish(null, 'a');
+    assert.deepEqual([security, secondDevice, otherGuard, admin].map(({messages}) => messages.length), [3, 3, 1, 1]);
+    security.res.emit('close');
+    streams.publish({ targetRole: 'security' });
+    assert.deepEqual([security, secondDevice, otherGuard, admin].map(({messages}) => messages.length), [3, 4, 2, 1]);
+  } finally {
+    [security, secondDevice, otherGuard, admin].forEach(({res}) => res.emit('close'));
+  }
+});

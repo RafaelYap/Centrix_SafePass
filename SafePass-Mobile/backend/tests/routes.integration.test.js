@@ -245,6 +245,8 @@ class NotificationMock {
     return this;
   }
 
+  static async updateOne() { return { upsertedCount: 1 }; }
+
   static async create(data) {
     return new NotificationMock(data);
   }
@@ -998,7 +1000,7 @@ test("visitors can confirm a staff proposal even with a later appointment, and a
   });
   VisitorMock.find = visitorsQuery;
   VisitorMock.countDocuments = async (query) => (await visitorsQuery(query).lean()).length;
-  UserMock.find = () => ({ lean: async () => [], then: (resolve) => resolve([]) });
+  UserMock.find = () => ({ select() { return this; }, lean: async () => [], then: (resolve) => resolve([]) });
   t.after(() => {
     delete VisitorMock.find;
     delete VisitorMock.countDocuments;

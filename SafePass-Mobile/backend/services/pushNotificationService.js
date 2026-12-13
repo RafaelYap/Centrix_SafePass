@@ -3,21 +3,20 @@ const audienceQuery = notification => {
   const role = notification.targetRole || 'all';
   if (role !== 'all') query.role = ['guard', 'security'].includes(role) ? { $in: ['guard', 'security'] } : role;
   if (notification.targetUser) query._id = notification.targetUser;
+  else if (role === 'visitor' && notification.relatedVisitor) query._id = { $in: [] };
   return query;
 };
 
 const pushMessage = (notification, delivery) => ({
   to: delivery.token,
-  title: String(notification.title).slice(0, 160),
-  body: String(notification.message).slice(0, 1000),
+  title: 'SafePass',
+  body: 'You have a new campus notification.',
   sound: 'default',
   channelId: 'campus-updates',
   priority: 'high',
   data: {
     notificationId: String(notification._id),
     recipientUserId: String(delivery.user),
-    relatedVisitorId: notification.relatedVisitor ? String(notification.relatedVisitor) : null,
-    activityType: String(notification.metadata?.activityType || ''),
   },
 });
 

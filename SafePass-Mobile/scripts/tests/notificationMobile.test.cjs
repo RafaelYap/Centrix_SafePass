@@ -54,34 +54,61 @@ test('shared inbox shows all unread types without marking them read and discards
     plugins: [require('@babel/plugin-transform-react-jsx'), require('@babel/plugin-transform-modules-commonjs')],
   });
   const states = [], effects = [];
-  let tick, logout, pending, readCalls = 0, refreshCalls = 0;
-  let rows = [{ _id: 'approval', type: 'success', title: 'Approved' }, { _id: 'schedule', type: 'info', title: 'Schedule changed' }];
-  const react = { useState(value) { const index = states.length; states.push(value); return [value, next => { states[index] = next; }]; },
-    useEffect(fn) { effects.push(fn); }, createElement() { return {}; } };
-  const api = { getCurrentUser: async () => ({ _id: 'visitor' }), getNotifications: async () => pending || { notifications: rows }, markNotificationAsRead: async () => readCalls++ };
-  const mocks = { react, 'react-native': { AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) } },
+  let logout, invalidate, pending, readCalls = 0, refreshCalls = 0;
+  let rows = [{ _id: 'approval', type: 'success', title: 'Approved', createdAt: '2026-12-13T01:00:00.000Z' },
+    { _id: 'schedule', type: 'info', title: 'Schedule changed', createdAt: '2026-12-13T00:00:00.000Z' }];
+  const react = {
+    useState(value) {
+      const index = states.length;
+      states.push(typeof value === 'function' ? value() : value);
+      return [states[index], next => { states[index] = next; }];
+    },
+    useRef: value => ({ current: value }),
+    useEffect(fn) { effects.push(fn); },
+    createElement() { return {}; },
+  };
+  const api = {
+    getNotifications: async () => pending || { notifications: rows, unreadCount: rows.length },
+    markNotificationAsRead: async () => readCalls++,
+  };
+  const mocks = { react, 'react-native': { Platform: { OS: 'android' }, AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) } },
     '../utils/ApiService': { default: api, __esModule: true },
-    '../utils/notificationEvents': { emitNotificationUpdate: () => refreshCalls++, subscribeNotificationLogout: fn => { logout = fn; return () => {}; } },
+    '../utils/notificationEvents': {
+      emitNotificationUpdate: () => refreshCalls++,
+      publishNotificationSnapshot() {},
+      subscribeNotificationLogout: fn => { logout = fn; return () => {}; },
+      subscribeNotificationInbox: fn => { invalidate = fn; return () => {}; },
+    },
     '../utils/pushNotifications': { startPushNotifications: async () => () => {}, clearDeliveredNotifications: async () => {} },
   };
-  const context = { exports: {}, require: name => mocks[name], setInterval: fn => { tick = fn; return 1; }, clearInterval() {}, setTimeout, clearTimeout, console };
+  let tick;
+  const context = {
+    exports: {}, require: name => mocks[name], AbortController, console,
+    setTimeout(fn, delay) { if (delay === 120) tick = fn; return delay; },
+    clearTimeout() {},
+  };
   vm.runInNewContext(code, context);
   context.exports.default({ currentUser: { _id: 'visitor' } });
   const cleanup = effects[0]();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(states[1].length, 2);
-  assert.equal(states[3]._id, 'approval');
+  await tick();
+  assert.equal(states[1], 2);
+  assert.equal(states[3], null);
+  assert.equal(states[4].length, 2);
+  rows = [{ _id: 'arrival', title: 'Arrival', createdAt: '2026-12-13T02:00:00.000Z' }, ...rows];
+  invalidate();
+  await tick();
+  assert.equal(states[3]._id, 'arrival');
+  await tick();
   assert.equal(readCalls, 0);
   assert.equal(refreshCalls, 1);
   let resolvePending;
   pending = new Promise(resolve => { resolvePending = resolve; });
   const refreshing = tick();
-  await new Promise(resolve => setImmediate(resolve));
   logout();
-  resolvePending({ notifications: [{ _id: 'old-account-notice' }] });
+  resolvePending({ notifications: [{ _id: 'old-account-notice' }], unreadCount: 1 });
   await refreshing;
   assert.equal(states[0], null);
-  assert.equal(states[1].length, 0);
+  assert.equal(states[1], 0);
   assert.equal(states[3], null);
   cleanup();
 });

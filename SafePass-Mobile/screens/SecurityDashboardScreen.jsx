@@ -1,3 +1,4 @@
+import { subscribeNotificationSnapshot, subscribeNotificationUpdates } from "../utils/notificationEvents";
 import { resolveRecordedCheckpoint } from "../utils/checkpointMap";
 import { fetchPaginatedRecords } from "../utils/paginatedRecords";
 import { localDateKey } from "../utils/attendanceRecords";
@@ -343,6 +344,9 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const smartRefreshAtRef = useRef(0);
   const operationalDataSignatureRef = useRef("");
   const notificationDataSignatureRef = useRef("");
+  const operationalRequestRef = useRef(null);
+  const queuedOperationalRefreshRef = useRef(null);
+  const accessLogSnapshotRef = useRef(null);
   const visitorNfcInputRef = useRef(null);
   const visitorNfcLastInputAtRef = useRef(0);
   const authRedirectHandledRef = useRef(false);
@@ -480,6 +484,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   
   // Access Logs State
   const [accessLogs, setAccessLogs] = useState([]);
+  const [accessLogsStale, setAccessLogsStale] = useState(false);
   const [logsPage, setLogsPage] = useState(1);
   const [logsTotal, setLogsTotal] = useState(0);
   
@@ -723,6 +728,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     "visitor_office_departure_overdue",
     "visitor_overstay_alert",
     "visitor_reported",
+    "nfc_access_denied",
   ]);
 
   const isActiveAlertNotification = (notification) => {
@@ -1449,12 +1455,37 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     }
   };
 
-  const loadOperationalData = async ({ force = false } = {}) => {
+  const fetchOperationalAccessLogs = async (force) => {
+    const snapshot = accessLogSnapshotRef.current;
+    const now = Date.now();
+    const latest = Date.parse(snapshot?.logs[0]?.timestamp || "");
+    const reconcile = force || !snapshot || !Number.isFinite(latest) || now - snapshot.reconciledAt >= 5 * 60000;
+    const filters = reconcile ? { all: true } : {
+      all: true,
+      sinceTimestamp: new Date(latest - 60000).toISOString(),
+    };
+    const incoming = await fetchPaginatedRecords(
+      (page) => ApiService.getAccessLogs(page, 500, filters), "accessLogs",
+    );
+    if (reconcile) {
+      accessLogSnapshotRef.current = { logs: incoming, reconciledAt: now };
+      return incoming;
+    }
+    // Keep the already loaded history and reconcile the complete log periodically.
+    const merged = new Map(snapshot.logs.map((log) => [String(log._id), log]));
+    for (const log of incoming) merged.set(String(log._id), log);
+    const logs = Array.from(merged.values()).sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+    accessLogSnapshotRef.current = { ...snapshot, logs };
+    return logs;
+  };
+
+  const fetchOperationalData = async ({ force = false } = {}) => {
     try {
       const [allVisitorsRes, accessLogsRes] = await Promise.allSettled([
         fetchPaginatedRecords(page => ApiService.getVisitors({ page, limit: 500 }), "visitors"),
-        fetchPaginatedRecords(page => ApiService.getAccessLogs(page, 500, { all: true }), "accessLogs"),
+        fetchOperationalAccessLogs(force),
       ]);
+      setAccessLogsStale(accessLogsRes.status === "rejected");
       if (allVisitorsRes.status === "rejected") {
         throw allVisitorsRes.reason;
       }
@@ -1462,7 +1493,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       const realAccessLogs =
         accessLogsRes.status === "fulfilled" && Array.isArray(accessLogsRes.value)
           ? accessLogsRes.value
-          : [];
+          : accessLogSnapshotRef.current?.logs || [];
       const nextSignature = `${localDateKey(new Date())}::${buildOperationalDataSignature(allVisitors)}::${realAccessLogs
         .map((log) => [log?._id, log?.timestamp, log?.activityType, log?.status].join(":"))
         .join("|")}`;
@@ -1522,6 +1553,26 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       }
       return false;
     }
+  };
+
+  const loadOperationalData = (options) => {
+    if (operationalRequestRef.current) {
+      if (!options?.force) return operationalRequestRef.current;
+      if (!queuedOperationalRefreshRef.current) {
+        queuedOperationalRefreshRef.current = operationalRequestRef.current.then(() => {
+          queuedOperationalRefreshRef.current = null;
+          return loadOperationalData(options);
+        });
+      }
+      return queuedOperationalRefreshRef.current;
+    }
+    const request = fetchOperationalData(options);
+    operationalRequestRef.current = request;
+    const clear = () => {
+      if (operationalRequestRef.current === request) operationalRequestRef.current = null;
+    };
+    request.then(clear, clear);
+    return request;
   };
 
   const fetchLiveVisitorLocations = async () => {
@@ -1653,44 +1704,52 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     }
   };
 
+  const applyNotifications = (response, currentUser = user, force = false) => {
+    const unique = new Map((response?.notifications || [])
+      .filter((notification) => notification?._id)
+      .map((notification) => [String(notification._id), notification]));
+    const normalizedNotifications = normalizeNotifications([...unique.values()], currentUser?._id)
+      .sort(
+        (left, right) =>
+          new Date(right?.createdAt || 0).getTime() - new Date(left?.createdAt || 0).getTime(),
+      );
+    const unreadNotifications = normalizedNotifications.filter((notification) => !notification.read);
+    const alertNotifications = getSpecificSecurityAlerts(unreadNotifications);
+    const nextSignature = `${currentUser?._id}:${response?.unreadCount}:${buildNotificationDataSignature(normalizedNotifications)}`;
+
+    if (!force && notificationDataSignatureRef.current === nextSignature) {
+      return false;
+    }
+
+    notificationDataSignatureRef.current = nextSignature;
+    const normalizedUnreadCount = Number.isFinite(Number(response?.unreadCount))
+      ? Number(response.unreadCount)
+      : unreadNotifications.length;
+
+    setNotifications(normalizedNotifications);
+    setUnreadCount(normalizedUnreadCount);
+    setAlerts(alertNotifications);
+    setDashboardStats((current) => ({
+      ...current,
+      activeAlerts: alertNotifications.length,
+    }));
+    clearConnectionIssue();
+    return true;
+  };
+
+  const applyNotificationsRef = useRef(applyNotifications);
+  applyNotificationsRef.current = applyNotifications;
+  useEffect(() => {
+    if (!user?._id) return undefined;
+    return subscribeNotificationSnapshot(({ accountId, response }) => {
+      if (accountId === String(user._id)) applyNotificationsRef.current(response);
+    });
+  }, [user?._id]);
+
   const loadNotifications = async (currentUser = user, { force = false } = {}) => {
     try {
       const response = await ApiService.getNotifications({ limit: 100 });
-      const normalizedNotifications = normalizeNotifications(
-        Array.isArray(response?.notifications) ? response.notifications : [],
-        currentUser?._id,
-      )
-        .filter((notification) => notification?._id)
-        .filter(
-          (notification, index, items) =>
-            index === items.findIndex((item) => String(item?._id) === String(notification?._id)),
-        )
-        .sort(
-          (left, right) =>
-            new Date(right?.createdAt || 0).getTime() - new Date(left?.createdAt || 0).getTime(),
-        );
-      const unreadNotifications = normalizedNotifications.filter((notification) => !notification.read);
-      const alertNotifications = getSpecificSecurityAlerts(unreadNotifications);
-      const nextSignature = buildNotificationDataSignature(normalizedNotifications);
-
-      if (!force && notificationDataSignatureRef.current === nextSignature) {
-        return false;
-      }
-
-      notificationDataSignatureRef.current = nextSignature;
-      const normalizedUnreadCount = Number.isFinite(Number(response?.unreadCount))
-        ? Number(response.unreadCount)
-        : unreadNotifications.length;
-
-      setNotifications(normalizedNotifications);
-      setUnreadCount(normalizedUnreadCount);
-      setAlerts(alertNotifications);
-      setDashboardStats((current) => ({
-        ...current,
-        activeAlerts: alertNotifications.length,
-      }));
-      clearConnectionIssue();
-      return true;
+      return applyNotifications(response, currentUser, force);
     } catch (error) {
       logSecurityDashboardLoadError("notifications", "Load notifications error:", error);
       noteConnectionIssue(error);
@@ -2099,11 +2158,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     if (now - smartRefreshAtRef.current < SMART_REFRESH_MIN_INTERVAL_MS) return;
     smartRefreshAtRef.current = now;
 
-    await Promise.allSettled([
-      refreshSecurityLiveData(),
-      loadNotifications(user),
-      loadMapSettings(),
-    ]);
+    await refreshSecurityLiveData();
   }
 
   useEffect(() => {
@@ -2115,9 +2170,10 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
 
     const unsubscribeNavigationFocus = navigation?.addListener?.("focus", smartRefreshSecurityData);
     const approvalRefreshInterval = user ? setInterval(() => {
-      if (AppState.currentState === "active" && navigation?.isFocused?.()) {
-        void smartRefreshSecurityData();
-      }
+      const foreground = Platform.OS === "web"
+        ? document.visibilityState === "visible"
+        : AppState.currentState === "active";
+      if (foreground && navigation?.isFocused?.()) void smartRefreshSecurityData();
     }, SECURITY_OPERATIONAL_REFRESH_INTERVAL_MS) : null;
 
     if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -2159,6 +2215,26 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       securityLiveRefreshRef.current = false;
     }
   };
+
+  const refreshAccessNoticeRef = useRef(null);
+  refreshAccessNoticeRef.current = () => {
+    if (!navigation?.isFocused?.()) return;
+    void loadOperationalData();
+    void loadLiveVisitorLocations();
+  };
+  useEffect(() => {
+    if (!user?._id) return undefined;
+    let refreshTimer;
+    const unsubscribe = subscribeNotificationUpdates((notice) => {
+      if (!notice || !/check.?in|check.?out|tap|visitor|appointment|access/i.test(notice.metadata?.activityType || notice.title || "")) return;
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => refreshAccessNoticeRef.current?.(), 350);
+    });
+    return () => {
+      clearTimeout(refreshTimer);
+      unsubscribe();
+    };
+  }, [user?._id]);
 
   const refreshLiveMapData = async () => {
     if (liveMapRefreshRef.current) return;
@@ -4839,6 +4915,9 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     </ScrollView>
   );
 
+  const accessLogPageCount = Math.max(1, Math.ceil(accessLogs.length / 25));
+  const visibleLogsPage = Math.min(logsPage, accessLogPageCount);
+
   // Render Access Logs Tab
   const renderLogsTab = () => (
     <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -4858,8 +4937,9 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
           </TouchableOpacity>
         </View>
 
+        {accessLogsStale ? <Text accessibilityRole="alert">Access logs could not be refreshed. Showing the last available records.</Text> : null}
         <View style={styles.logsList}>
-          {accessLogs.map((log) => (
+          {accessLogs.slice((visibleLogsPage - 1) * 25, visibleLogsPage * 25).map((log) => (
             <View key={log._id} style={styles.logItem}>
               <View style={[styles.logIcon, { 
                 backgroundColor: log.status === 'granted' ? '#EEF5FF' : '#FEE2E2' 
@@ -4893,6 +4973,14 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
             <Text style={styles.emptyStateSubtitle}>Student, staff, visitor, and checkpoint activity will appear here.</Text>
           </View>
         )}
+        {accessLogPageCount > 1 ? renderSecurityTablePagination({
+          currentPage: visibleLogsPage,
+          totalPages: accessLogPageCount,
+          totalItems: accessLogs.length,
+          itemLabel: "logs",
+          onPrevious: () => setLogsPage(Math.max(1, visibleLogsPage - 1)),
+          onNext: () => setLogsPage(Math.min(accessLogPageCount, visibleLogsPage + 1)),
+        }) : null}
       </View>
     </ScrollView>
   );
@@ -6180,6 +6268,9 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         <MobileFilterChips dark={mobileDarkModeEnabled} options={securityLogFilters} value={mobileLogFilter} onChange={setMobileLogFilter} />
         <MobileSearchField dark={mobileDarkModeEnabled} value={searchQuery} onChangeText={setSearchQuery} placeholder="Search activity..." />
       </View>
+      {accessLogsStale ? <Text accessibilityRole="alert" style={securityMobileStyles.logFooterNote}>
+        Access logs could not be refreshed. Showing the last available records.
+      </Text> : null}
       <View style={securityMobileStyles.feedList}>
         {mobileLogItems.length ? (
           mobileLogItems.slice(0, 12).map(renderActivityRow)

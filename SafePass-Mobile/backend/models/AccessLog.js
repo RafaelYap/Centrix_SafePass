@@ -17,7 +17,7 @@ const accessLogSchema = new mongoose.Schema({
   notes: String
 });
 
-accessLogSchema.index({ timestamp: -1 });
+accessLogSchema.index({ timestamp: -1, _id: -1 });
 accessLogSchema.index({ status: 1, timestamp: -1 });
 accessLogSchema.index({ accessType: 1, timestamp: -1 });
 accessLogSchema.index({ userId: 1, timestamp: -1 });

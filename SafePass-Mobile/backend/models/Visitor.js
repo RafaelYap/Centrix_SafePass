@@ -593,6 +593,8 @@ const visitorSchema = new mongoose.Schema({
 });
 
 // ============ Indexes for Better Query Performance ============
+visitorSchema.index({ requestCategory: 1, status: 1, checkedOutAt: 1, overstayAlertedAt: 1, appointmentCompletedAt: 1 });
+visitorSchema.index({ requestCategory: 1, status: 1, checkedOutAt: 1, officeDepartureAlertedAt: 1, "currentLocation.action": 1, "currentLocation.lastSeenAt": 1 });
 visitorSchema.index({ email: 1, status: 1 });
 visitorSchema.index({ approvalStatus: 1, status: 1 });
 visitorSchema.index({ visitDate: 1, status: 1 });

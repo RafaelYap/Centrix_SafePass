@@ -1,7 +1,7 @@
 ﻿import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
-import { emitNotificationLogout } from './notificationEvents';
+import { emitNotificationLogout, invalidateNotificationInbox } from './notificationEvents';
 let AsyncStorage;
 
 if (Platform.OS === 'web') {
@@ -2389,14 +2389,49 @@ generateRandomPassword(length = 10) {
     }
   }
 
-  async getNotifications(filters = {}) {
+  async getNotifications(filters = {}, { signal } = {}) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const timer = setTimeout(abort, 10000);
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort, { once: true });
     try {
       const queryString = new URLSearchParams(filters).toString();
-      const response = await this.fetch(`/notifications${queryString ? `?${queryString}` : ''}`);
-      return response;
-    } catch (error) {
-      logApiOperationError("Get notifications error", error);
-      throw error;
+      return await this.fetch(`/notifications${queryString ? `?${queryString}` : ''}`, { signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+    }
+  }
+
+  async streamNotificationUpdates({ signal, onReady, onChange }) {
+    const token = await this.getToken();
+    if (!token || signal.aborted) return;
+    const response = await fetch(`${API_BASE_URL}/notifications/stream`, {
+      headers: { Accept: 'text/event-stream', Authorization: `Bearer ${token}` },
+      signal,
+    });
+    if (!response.ok || !response.body?.getReader) throw new Error('Live notifications unavailable');
+    onReady();
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      while (!signal.aborted) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let end = buffer.indexOf('\n\n');
+        while (end !== -1) {
+          const event = buffer.slice(0, end);
+          buffer = buffer.slice(end + 2);
+          if (event.startsWith('event: notifications\n')) onChange();
+          end = buffer.indexOf('\n\n');
+        }
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
     }
   }
 
@@ -2405,6 +2440,7 @@ generateRandomPassword(length = 10) {
       const response = await this.fetch(`/notifications/${notificationId}/read`, {
         method: "PUT",
       });
+      invalidateNotificationInbox();
       return response;
     } catch (error) {
       console.error("Mark notification error:", error);
@@ -2417,6 +2453,7 @@ generateRandomPassword(length = 10) {
       const response = await this.fetch("/notifications/read-all", {
         method: "PUT",
       });
+      invalidateNotificationInbox();
       return response;
     } catch (error) {
       console.error("Mark all notifications error:", error);

@@ -27,6 +27,7 @@ const { parseStaffAssignments } = require("./services/staffDirectoryService");
 const createPushDeviceRoutes = require("./routes/pushDeviceRoutes");
 const { createAppUpdateRoutes } = require("./routes/appUpdateRoutes");
 const { createPushWorker } = require("./services/pushNotificationService");
+const { createNotificationStream } = require("./services/notificationStream");
 const { verifyID } = require("./services/idAnalyzerService");
 const { parseIdImage, mapIdAnalyzerDecision, detectAppointmentIdType, issueIdVerificationProof, issueIdTypeSelectionProof, verifyIdTypeSelectionProof, buildAppointmentIdReview } = require("./services/appointmentIdVerification");
 const {
@@ -1511,7 +1512,8 @@ const notificationIsAccessibleToUser = (notification, user) => {
   if (!notification || !user) return false;
   const allowedRoles = getNotificationTargetRoles(user.role);
   const targetRole = String(notification.targetRole || "all").toLowerCase();
-  const roleAllowed = allowedRoles.includes(targetRole);
+  const roleAllowed = allowedRoles.includes(targetRole) &&
+    !(targetRole === "visitor" && notification.relatedVisitor && !notification.targetUser);
   const userAllowed =
     !notification.targetUser || String(notification.targetUser) === String(user._id);
   return roleAllowed && userAllowed;
@@ -1578,6 +1580,9 @@ app.use("/api/auth", authRoutes);
 const webauthnRoutes = require("./routes/webauthnRoutes");
 app.use("/api/webauthn", webauthnRoutes);
 
+const notificationStream = createNotificationStream(notificationIsAccessibleToUser);
+let wakePushWorker = () => {};
+
 const createRoleNotification = async ({
   title,
   message,
@@ -1588,23 +1593,32 @@ const createRoleNotification = async ({
   type = "info",
   severity = "low",
   metadata = {},
+  eventKey,
   expiresInDays = 7,
 }) => {
+  if (targetRole === "visitor" && relatedVisitor && !targetUser) return false;
+  const notification = {
+    title, message, targetRole, targetUser, relatedVisitor, relatedUser, type, severity, metadata,
+    expiresAt: new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000),
+  };
   try {
-    await Notification.create({
-      title,
-      message,
-      targetRole,
-      targetUser,
-      relatedVisitor,
-      relatedUser,
-      type,
-      severity,
-      metadata,
-      expiresAt: new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000),
-    });
+    if (eventKey) {
+      const result = await Notification.updateOne(
+        { eventKey },
+        { $setOnInsert: notification },
+        { upsert: true, setDefaultsOnInsert: true },
+      );
+      if (!result.upsertedCount) return true;
+    } else {
+      await Notification.create(notification);
+    }
+    notificationStream.publish(notification);
+    wakePushWorker();
+    return true;
   } catch (error) {
+    if (eventKey && error.code === 11000 && error.keyPattern?.eventKey) return true;
     console.error("Create notification error:", error);
+    return false;
   }
 };
 
@@ -1614,10 +1628,20 @@ if (process.env.NODE_ENV !== "test" && !isVercelRuntime) {
     PushDevice: require("./models/PushDevice"),
     PushDelivery: require("./models/PushDelivery"),
   });
-  const pushTimer = setInterval(() => {
+  const runPushWorker = () => {
     if (mongoose.connection.readyState !== 1 || process.env.PUSH_NOTIFICATIONS_ENABLED === "false") return;
     pushWorker.runOnce().catch(error => console.error("Notification delivery worker:", error.message));
-  }, 10000);
+  };
+  let wakeTimer;
+  wakePushWorker = () => {
+    if (wakeTimer) return;
+    wakeTimer = setTimeout(() => {
+      wakeTimer = undefined;
+      runPushWorker();
+    }, 250);
+    wakeTimer.unref();
+  };
+  const pushTimer = setInterval(runPushWorker, 10000);
   pushTimer.unref();
 }
 
@@ -1632,7 +1656,10 @@ const formatVisitSchedule = (visitDate, visitTime) => {
   return `${dateLabel} at ${timeLabel}`;
 };
 
+let checkingOverstay = false;
 const ensureOverstayAlerts = async () => {
+  if (checkingOverstay || mongoose.connection.readyState !== 1) return;
+  checkingOverstay = true;
   try {
     const graceMinutes = Math.max(
       5,
@@ -1652,12 +1679,13 @@ const ensureOverstayAlerts = async () => {
       const visitorUser = await User.findOne({ email: visitor.email });
       const scheduleLabel = formatVisitSchedule(visitor.visitDate, visitor.visitTime);
 
-      await createRoleNotification({
+      const securityNotified = await createRoleNotification({
         title: "Visitor Overstay Alert",
         message: `${visitor.fullName} has not checked out ${graceMinutes} minutes after appointment completion. Scheduled visit was ${scheduleLabel}.`,
         type: "alert",
         severity: "high",
         targetRole: "security",
+        eventKey: `overstay:${visitor._id}:${+new Date(visitor.appointmentCompletedAt)}:security`,
         relatedVisitor: visitor._id,
         relatedUser: visitorUser?._id || null,
         metadata: {
@@ -1668,12 +1696,13 @@ const ensureOverstayAlerts = async () => {
         },
       });
 
-      await createRoleNotification({
+      const adminNotified = await createRoleNotification({
         title: "Visitor Overstay Alert",
         message: `${visitor.fullName} has not checked out after the appointment was marked complete.`,
         type: "alert",
         severity: "high",
         targetRole: "admin",
+        eventKey: `overstay:${visitor._id}:${+new Date(visitor.appointmentCompletedAt)}:admin`,
         relatedVisitor: visitor._id,
         relatedUser: visitorUser?._id || null,
         metadata: {
@@ -1683,6 +1712,14 @@ const ensureOverstayAlerts = async () => {
           graceMinutes,
         },
       });
+
+      if (!securityNotified || !adminNotified) continue;
+
+      const marked = await Visitor.updateOne(
+        { _id: visitor._id, status: "checked_in", checkedOutAt: null, overstayAlertedAt: null, appointmentCompletedAt: visitor.appointmentCompletedAt },
+        { $set: { overstayAlertedAt: new Date() } },
+      );
+      if (!marked.modifiedCount) continue;
 
       await createSystemActivity({
         actorUser: null,
@@ -1699,8 +1736,6 @@ const ensureOverstayAlerts = async () => {
         },
       });
 
-      visitor.overstayAlertedAt = new Date();
-      await visitor.save();
     }
 
     const officeAwayMinutes = Math.max(
@@ -1722,12 +1757,13 @@ const ensureOverstayAlerts = async () => {
       const lastOffice = visitor.currentLocation?.office || visitor.assignedOffice || visitor.appointmentDepartment || "the office";
       const lastSeenAt = visitor.currentLocation?.lastSeenAt || new Date();
 
-      await createRoleNotification({
+      const securityNotified = await createRoleNotification({
         title: "Visitor Away From Office",
         message: `${visitor.fullName} left ${lastOffice} more than ${officeAwayMinutes} minutes ago and has not checked out or tapped another office. Please verify their location.`,
         type: "warning",
         severity: "high",
         targetRole: "security",
+        eventKey: `office-away:${visitor._id}:${+new Date(lastSeenAt)}:security`,
         relatedVisitor: visitor._id,
         relatedUser: visitorUser?._id || null,
         metadata: {
@@ -1739,12 +1775,13 @@ const ensureOverstayAlerts = async () => {
         },
       });
 
-      await createRoleNotification({
+      const adminNotified = await createRoleNotification({
         title: "Visitor Away From Office",
         message: `${visitor.fullName} has been away from ${lastOffice} for more than ${officeAwayMinutes} minutes.`,
         type: "warning",
         severity: "medium",
         targetRole: "admin",
+        eventKey: `office-away:${visitor._id}:${+new Date(lastSeenAt)}:admin`,
         relatedVisitor: visitor._id,
         relatedUser: visitorUser?._id || null,
         metadata: {
@@ -1754,6 +1791,14 @@ const ensureOverstayAlerts = async () => {
           thresholdMinutes: officeAwayMinutes,
         },
       });
+
+      if (!securityNotified || !adminNotified) continue;
+
+      const marked = await Visitor.updateOne(
+        { _id: visitor._id, status: "checked_in", checkedOutAt: null, officeDepartureAlertedAt: null, "currentLocation.lastSeenAt": visitor.currentLocation.lastSeenAt },
+        { $set: { officeDepartureAlertedAt: new Date() } },
+      );
+      if (!marked.modifiedCount) continue;
 
       await createSystemActivity({
         actorUser: null,
@@ -1770,13 +1815,17 @@ const ensureOverstayAlerts = async () => {
         },
       });
 
-      visitor.officeDepartureAlertedAt = new Date();
-      await visitor.save();
     }
   } catch (error) {
     console.error("Ensure overstay alerts error:", error);
+  } finally {
+    checkingOverstay = false;
   }
 };
+
+if (process.env.NODE_ENV !== "test" && !isVercelRuntime) {
+  setInterval(ensureOverstayAlerts, 60000).unref();
+}
 
 const CHECKPOINT_LOCATIONS = {
   main_gate: {
@@ -2453,7 +2502,7 @@ const createWrongOfficeScanNotifications = async ({
     `${visitor.fullName} entered ${scannedOffice}, but their assigned office is ${assignedOffice}.`;
 
   await Promise.all([
-    createRoleNotification({
+    visitorUser ? createRoleNotification({
       title: "Wrong Room Warning",
       message: `You entered ${scannedOffice}, but you are assigned to ${assignedOffice}. Please leave this room and proceed to your assigned office or ask staff for help.`,
       type: "warning",
@@ -2471,7 +2520,7 @@ const createWrongOfficeScanNotifications = async ({
         action,
         movementLogId: movementLog?._id || null,
       },
-    }),
+    }) : null,
     createRoleNotification({
       title: "Unauthorized Room Entry",
       message: `${message} Please verify and assist the visitor.`,
@@ -2891,6 +2940,22 @@ app.get("/api/test", (req, res) => {
   });
 });
 
+const notifyDeniedDeviceTap = (tapLocation, deviceId, reason) => {
+  const checkpoint = tapLocation.office || "Campus checkpoint";
+  const dedupeKey = crypto.createHash("sha256")
+    .update(JSON.stringify([deviceId, checkpoint, reason, Math.floor(Date.now() / 60000)]))
+    .digest("hex");
+  return Promise.all(["security", "admin"].map((targetRole) => createRoleNotification({
+    title: "NFC Access Denied",
+    message: `A card was denied at ${checkpoint}. Review the access log for details.`,
+    targetRole,
+    type: "warning",
+    severity: "high",
+    metadata: { activityType: "nfc_access_denied" },
+    eventKey: `device-denied:${dedupeKey}:${targetRole}`,
+  })));
+};
+
 app.post("/api/device/location-tap", validateDeviceKey, async (req, res) => {
   try {
     const cardId = String(
@@ -2979,6 +3044,8 @@ app.post("/api/device/location-tap", validateDeviceKey, async (req, res) => {
         notes: `Unknown NFC card tapped at ${tapLocation.office}`,
       });
 
+      await notifyDeniedDeviceTap(tapLocation, deviceId, "unassigned_card");
+
       return res.status(404).json({
         success: false,
         message:
@@ -3007,6 +3074,8 @@ app.post("/api/device/location-tap", validateDeviceKey, async (req, res) => {
         },
         notes: `Inactive NFC card tapped at ${tapLocation.office}`,
       });
+
+      await notifyDeniedDeviceTap(tapLocation, deviceId, "inactive_card");
 
       return res.status(403).json({
         success: false,
@@ -5237,19 +5306,21 @@ const attachSafePassIdsToVisitors = async (visitors = [], { ensureMissingIds = t
   const users = userQuery
     ? ensureMissingIds
       ? await userQuery
-      : await userQuery.lean()
+      : await userQuery.select("_id email safePassId nfcCardId physicalNfcUid phoneNfcUid").lean()
     : [];
 
   if (ensureMissingIds) {
     await Promise.all(users.map((user) => ensureSafePassAccountId(user)));
   }
 
+  const userByEmail = new Map();
   const accountIdByEmail = new Map();
   const physicalCardByEmail = new Map();
   const phoneCardByEmail = new Map();
   users.forEach((user) => {
     const email = String(user.email || "").trim().toLowerCase();
     if (!email) return;
+    if (!userByEmail.has(email)) userByEmail.set(email, user);
     const safePassId = getUserSafePassId(user);
     const physicalUid = getUserPhysicalNfcUid(user);
     const phoneUid = getUserPhoneNfcUid(user);
@@ -5261,7 +5332,7 @@ const attachSafePassIdsToVisitors = async (visitors = [], { ensureMissingIds = t
   return visitors.map((visitor) => {
     const payload = typeof visitor.toObject === "function" ? visitor.toObject() : { ...visitor };
     const email = String(payload.email || "").trim().toLowerCase();
-    const matchedUser = users.find((user) => String(user.email || "").trim().toLowerCase() === email);
+    const matchedUser = userByEmail.get(email);
     const visitorCardId = String(payload.nfcCardId || "").trim();
     payload.userId = matchedUser?._id || payload.userId || null;
     payload.safePassId =
@@ -5750,90 +5821,43 @@ const notifyAppointmentLifecycleChange = async (visitor, lifecycleStatus) => {
     : null;
   const schedule = formatVisitSchedule(visitor.visitDate, visitor.visitTime);
 
-  if (lifecycleStatus === "no_show") {
-    const message = `${visitor.fullName} did not check in for the appointment on ${schedule} within the ${CHECK_IN_GRACE_PERIOD_MINUTES}-minute grace period.`;
-    await Promise.all([
-      createRoleNotification({
-        title: "Appointment Marked No-Show",
-        message: "You missed your appointment check-in window. Please request a new appointment if you still need to visit.",
-        type: "warning",
-        severity: "medium",
-        targetRole: "visitor",
-        targetUser: visitorUser?._id || null,
-        relatedVisitor: visitor._id,
-        relatedUser: visitorUser?._id || null,
-        metadata: { activityType: "appointment_no_show", visitDate: visitor.visitDate, visitTime: visitor.visitTime },
-      }),
-      createRoleNotification({
-        title: "Appointment No-Show",
-        message,
-        type: "warning",
-        severity: "medium",
-        targetRole: "admin",
-        relatedVisitor: visitor._id,
-        relatedUser: visitorUser?._id || null,
-        metadata: { activityType: "appointment_no_show", visitDate: visitor.visitDate, visitTime: visitor.visitTime },
-      }),
-      assignedStaffUser
-        ? createRoleNotification({
-            title: "Appointment No-Show",
-            message,
-            type: "warning",
-            severity: "medium",
-            targetRole: "staff",
-            targetUser: assignedStaffUser._id,
-            relatedVisitor: visitor._id,
-            relatedUser: visitorUser?._id || null,
-            metadata: { activityType: "appointment_no_show", visitDate: visitor.visitDate, visitTime: visitor.visitTime },
-          })
-        : Promise.resolve(),
-    ]);
-
-    await createSystemActivity({
-      actorUser: null,
-      relatedVisitor: visitor,
-      relatedUser: visitorUser,
-      activityType: "appointment_no_show",
-      status: "no_show",
-      location: getAssignedAppointmentOffice(visitor) || "Appointment",
-      notes: message,
-      metadata: {
-        visitDate: visitor.visitDate,
-        visitTime: visitor.visitTime,
-        graceMinutes: CHECK_IN_GRACE_PERIOD_MINUTES,
-      },
-    });
-    return;
-  }
-
-  if (lifecycleStatus === "expired") {
-    const message = `${visitor.fullName}'s appointment for ${schedule} is now expired.`;
-    await createRoleNotification({
-      title: "Appointment Expired",
-      message: "Your missed or pending appointment has expired. Please request a new appointment if needed.",
-      type: "info",
-      severity: "low",
-      targetRole: "visitor",
-      targetUser: visitorUser?._id || null,
+  const noShow = lifecycleStatus === "no_show";
+  const title = noShow ? "Appointment No-Show" : "Appointment Expired";
+  const activityType = noShow ? "appointment_no_show" : "appointment_expired";
+  const message = noShow
+    ? `${visitor.fullName} did not check in for ${schedule} within ${CHECK_IN_GRACE_PERIOD_MINUTES} minutes.`
+    : `${visitor.fullName}'s appointment for ${schedule} has expired.`;
+  const metadata = { activityType, visitDate: visitor.visitDate, visitTime: visitor.visitTime };
+  const sendLifecycleNotice = (targetRole, targetUser = null, noticeMessage = message) =>
+    createRoleNotification({
+      title, message: noticeMessage, targetRole, targetUser,
+      type: noShow ? "warning" : "info",
+      severity: noShow ? "medium" : "low",
       relatedVisitor: visitor._id,
       relatedUser: visitorUser?._id || null,
-      metadata: { activityType: "appointment_expired", visitDate: visitor.visitDate, visitTime: visitor.visitTime },
+      metadata,
+      eventKey: `${activityType}:${visitor._id}:${+new Date(visitor.visitDate)}:${visitor.visitTime}:${targetRole}:${targetUser || ""}`,
     });
 
-    await createSystemActivity({
-      actorUser: null,
-      relatedVisitor: visitor,
-      relatedUser: visitorUser,
-      activityType: "appointment_expired",
-      status: "expired",
-      location: getAssignedAppointmentOffice(visitor) || "Appointment",
-      notes: message,
-      metadata: {
-        visitDate: visitor.visitDate,
-        visitTime: visitor.visitTime,
-      },
-    });
-  }
+  await Promise.all([
+    sendLifecycleNotice("admin"),
+    sendLifecycleNotice("security"),
+    assignedStaffUser && noShow ? sendLifecycleNotice("staff", assignedStaffUser._id) : null,
+    visitorUser ? sendLifecycleNotice("visitor", visitorUser._id, noShow
+      ? "You missed your appointment check-in window. Please request a new appointment if needed."
+      : "Your appointment has expired. Please request a new appointment if needed.") : null,
+  ]);
+
+  await createSystemActivity({
+    actorUser: null,
+    relatedVisitor: visitor,
+    relatedUser: visitorUser,
+    activityType,
+    status: lifecycleStatus,
+    location: getAssignedAppointmentOffice(visitor) || "Appointment",
+    notes: message,
+    metadata,
+  });
 };
 
 const applyAppointmentLifecycleIfNeeded = async (visitor) => {
@@ -5845,9 +5869,53 @@ const applyAppointmentLifecycleIfNeeded = async (visitor) => {
   return lifecycleStatus;
 };
 
+const sendUpcomingAppointmentReminders = async (now = new Date()) => {
+  const until = new Date(now.getTime() + 60 * 60000);
+  const firstDay = getVisitDayWindow(now);
+  const lastDay = getVisitDayWindow(until);
+  if (!firstDay || !lastDay) return;
+  const visitors = await Visitor.find({
+    requestCategory: "appointment",
+    appointmentStatus: { $in: ["approved", "adjusted"] },
+    status: { $nin: ["checked_in", "checked_out", "expired", "no_show", "cancelled", "rejected"] },
+    checkedInAt: null,
+    checkedOutAt: null,
+    visitDate: { $gte: firstDay.dayStart, $lt: lastDay.dayEnd },
+  }).select("email visitDate visitTime").lean();
+  const pending = visitors.flatMap((visitor) => {
+    const scheduledAt = getCombinedAppointmentDateTime(visitor.visitDate, visitor.visitTime);
+    return scheduledAt && scheduledAt > now && scheduledAt <= until && visitor.email
+      ? [{ visitor, eventKey: `appointment-reminder:${visitor._id}:${scheduledAt.getTime()}` }]
+      : [];
+  });
+  if (!pending.length) return;
+
+  const sent = new Set(await Notification.distinct("eventKey", { eventKey: { $in: pending.map(({ eventKey }) => eventKey) } }));
+  const unsent = pending.filter(({ eventKey }) => !sent.has(eventKey));
+  if (!unsent.length) return;
+  const emails = [...new Set(unsent.map(({ visitor }) => String(visitor.email).trim().toLowerCase()))];
+  const users = await User.find({ email: { $in: emails }, role: "visitor", status: "active", isActive: { $ne: false } })
+    .select("_id email").lean();
+  const userIds = new Map(users.map((user) => [user.email, user._id]));
+  for (const { visitor, eventKey } of unsent) {
+    const targetUser = userIds.get(String(visitor.email).trim().toLowerCase());
+    if (targetUser) await createRoleNotification({
+      title: "Upcoming Appointment",
+      message: `Your campus appointment is scheduled for ${formatVisitSchedule(visitor.visitDate, visitor.visitTime)}.`,
+      targetRole: "visitor",
+      targetUser,
+      relatedVisitor: visitor._id,
+      metadata: { activityType: "appointment_reminder" },
+      eventKey,
+    });
+  }
+};
+
+let sweepingAppointmentLifecycle = false;
 const runAppointmentLifecycleSweep = async () => {
+  if (sweepingAppointmentLifecycle || mongoose.connection.readyState !== 1) return;
+  sweepingAppointmentLifecycle = true;
   try {
-    if (mongoose.connection.readyState !== 1) return;
 
     const candidates = await Visitor.find({
       checkedInAt: null,
@@ -5869,13 +5937,20 @@ const runAppointmentLifecycleSweep = async () => {
       .sort({ visitDate: 1 })
       .limit(300);
 
-    await Promise.all(candidates.map((visitorRecord) => applyAppointmentLifecycleIfNeeded(visitorRecord)));
+    for (let offset = 0; offset < candidates.length; offset += 10) {
+      const results = await Promise.allSettled(candidates.slice(offset, offset + 10).map(applyAppointmentLifecycleIfNeeded));
+      for (const result of results) {
+        if (result.status === "rejected") console.error("Appointment lifecycle record:", result.reason.message);
+      }
+    }
   } catch (error) {
     console.error("Appointment lifecycle sweep error:", error);
+  } finally {
+    sweepingAppointmentLifecycle = false;
   }
 };
 
-if (process.env.NODE_ENV !== "test") {
+if (process.env.NODE_ENV !== "test" && !isVercelRuntime) {
   const appointmentLifecycleTimeout = setTimeout(runAppointmentLifecycleSweep, 30 * 1000);
   const appointmentLifecycleInterval = setInterval(runAppointmentLifecycleSweep, 5 * 60 * 1000);
 
@@ -8861,37 +8936,32 @@ app.post("/api/admin/notifications", authMiddleware, async (req, res) => {
     }
 
     const {
-      type,
       visitorId,
       visitorName,
-      visitorEmail,
       purpose,
       visitDate,
       visitTime,
-      phoneNumber,
     } = req.body;
 
     const notification = new Notification({
       title: "New Visitor Registration",
-      message: `${visitorName} (${visitorEmail}) has registered for a visit.\nPurpose: ${purpose}\nDate: ${new Date(visitDate).toLocaleDateString()}\nTime: ${new Date(visitTime).toLocaleTimeString()}\nPhone: ${phoneNumber}`,
+      message: `${visitorName || "A visitor"} has registered for a visit. Open the visitor record for details.`,
       type: "visitor",
       severity: "medium",
       targetRole: "admin",
       relatedVisitor: visitorId,
       metadata: {
         visitorName,
-        visitorEmail,
         purpose,
         visitDate,
         visitTime,
-        phoneNumber,
       },
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
 
     await notification.save();
-
-    console.log("ðŸ“¢ Admin notification created for visitor:", visitorName);
+    notificationStream.publish(notification);
+    wakePushWorker();
 
     res.json({
       success: true,
@@ -9347,8 +9417,8 @@ app.post("/api/access-log", authMiddleware, async (req, res) => {
 // 7. GET USER ACCESS LOGS (Protected)
 app.get("/api/access-logs", authMiddleware, async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 50;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.max(1, Math.min(500, parseInt(req.query.limit, 10) || 50));
     const skip = (page - 1) * limit;
     const requesterRole = normalizeUserRoleValue(req.user?.role);
     const canViewAllLogs = ["admin", "security", "guard", "staff"].includes(requesterRole);
@@ -9359,6 +9429,15 @@ app.get("/api/access-logs", authMiddleware, async (req, res) => {
     }
 
     applyDateRangeFilter(query, "timestamp", req.query);
+
+    if (req.query.sinceTimestamp) {
+      const since = new Date(String(req.query.sinceTimestamp));
+      if (!Number.isFinite(since.getTime())) {
+        return res.status(400).json({ success: false, message: "Invalid access-log timestamp" });
+      }
+      const existing = query.timestamp || {};
+      query.timestamp = { ...existing, $gte: existing.$gte > since ? existing.$gte : since };
+    }
 
     if (req.query.status) query.status = String(req.query.status).trim().toLowerCase();
     if (req.query.accessType) query.accessType = String(req.query.accessType).trim().toLowerCase();
@@ -9373,12 +9452,10 @@ app.get("/api/access-logs", authMiddleware, async (req, res) => {
       ];
     }
 
-    const accessLogs = await AccessLog.find(query)
-      .sort({ timestamp: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    const total = await AccessLog.countDocuments(query);
+    const [accessLogs, total] = await Promise.all([
+      AccessLog.find(query).sort({ timestamp: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+      AccessLog.countDocuments(query),
+    ]);
 
     res.json({
       success: true,
@@ -11164,6 +11241,29 @@ app.put("/api/visitors/:userId/visit", authMiddleware, async (req, res) => {
         },
       });
 
+      await Promise.all([
+        createRoleNotification({
+          title: "New Visitor Access Request",
+          message: "A new campus appointment request is pending. Open appointments to review its status.",
+          targetRole: "security",
+          type: "info",
+          severity: "medium",
+          relatedVisitor: visitor._id,
+          metadata: { activityType: "visitor_appointment_request" },
+          eventKey: `appointment-request:${visitor._id}:security`,
+        }),
+        createRoleNotification({
+          title: "Appointment Request Received",
+          message: `Your request for ${formatVisitSchedule(visitor.visitDate, visitor.visitTime)} was received.`,
+          targetRole: "visitor",
+          targetUser: user._id,
+          type: "info",
+          relatedVisitor: visitor._id,
+          metadata: { activityType: "visitor_appointment_request" },
+          eventKey: `appointment-request:${visitor._id}:visitor`,
+        }),
+      ]);
+
       await createSystemActivity({
         actorUser: user,
         relatedVisitor: visitor,
@@ -12782,15 +12882,15 @@ app.put("/api/visitors/:id/checkin", authMiddleware, requireRoles("admin", "secu
     });
     await accessLog.save();
 
-    const notification = new Notification({
+    await Promise.all(["security", "admin"].map((targetRole) => createRoleNotification({
       title: "Visitor Checked In",
       message: `${visitor.fullName} has checked in`,
+      targetRole,
       type: "info",
-      severity: "low",
-      targetRole: "security",
       relatedVisitor: visitor._id,
-    });
-    await notification.save();
+      metadata: { activityType: "security_checkin" },
+      eventKey: `access:${accessLog._id}:${targetRole}`,
+    })));
 
     res.json({
       success: true,
@@ -12863,15 +12963,15 @@ app.put("/api/visitors/:id/checkout", authMiddleware, requireRoles("admin", "sec
     });
     await accessLog.save();
 
-    const notification = new Notification({
+    await Promise.all(["security", "admin"].map((targetRole) => createRoleNotification({
       title: "Visitor Checked Out",
       message: `${visitor.fullName} has checked out`,
+      targetRole,
       type: "info",
-      severity: "low",
-      targetRole: "security",
       relatedVisitor: visitor._id,
-    });
-    await notification.save();
+      metadata: { activityType: "security_checkout" },
+      eventKey: `access:${accessLog._id}:${targetRole}`,
+    })));
 
     res.json({
       success: true,
@@ -12992,123 +13092,90 @@ app.post("/api/visitors/:id/report", authMiddleware, requireRoles("admin", "staf
   }
 });
 
-// Get notifications (for security dashboard)
+const notificationAudienceQuery = (user, now = new Date()) => ({
+  targetRole: { $in: getNotificationTargetRoles(user.role) },
+  $or: [{ targetUser: null }, { targetUser: user._id }],
+  $and: [
+    { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] },
+    ...(user.role === "visitor" ? [{ $or: [{ targetRole: { $ne: "visitor" } }, { targetUser: user._id }, { relatedVisitor: null }] }] : []),
+  ],
+});
+
+app.get("/api/notifications/stream", authMiddleware, (req, res) => {
+  if (isVercelRuntime) return res.sendStatus(503);
+  if (!notificationStream.connect(req.user, res)) return res.sendStatus(429);
+});
+
 app.get("/api/notifications", authMiddleware, async (req, res) => {
   try {
-    await ensureOverstayAlerts();
-
-    const { read, limit = 50 } = req.query;
-    const targetRoles = getNotificationTargetRoles(req.user.role);
-    const now = new Date();
-
-    let query = {
-      targetRole: { $in: targetRoles },
-      $or: [{ targetUser: null }, { targetUser: req.user._id }],
-      $and: [{ $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] }],
-    };
-
-    if (read === "false") {
-      query["readBy.user"] = { $ne: req.user._id };
+    const { read, limit = 50, compact } = req.query;
+    const audience = notificationAudienceQuery(req.user);
+    const unreadQuery = { ...audience, "readBy.user": { $ne: req.user._id } };
+    const query = read === "false" ? unreadQuery : audience;
+    const rows = Notification.find(query)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(Math.min(100, Math.max(1, parseInt(limit, 10) || 50)));
+    if (compact === "true") {
+      rows.select("title message type severity createdAt readBy targetRole relatedVisitor metadata.activityType");
+    } else {
+      rows.populate("relatedVisitor", "fullName visitDate visitTime appointmentStatus appointmentDepartment assignedOffice")
+        .populate("relatedUser", "firstName lastName");
     }
 
-    const notifications = await Notification.find(query)
-      .sort({ createdAt: -1 })
-      .limit(Math.min(100, Math.max(1, parseInt(limit, 10) || 50)))
-      .populate("relatedVisitor", "fullName visitDate visitTime appointmentStatus appointmentDepartment assignedOffice")
-      .populate("relatedUser", "firstName lastName");
-
-    const unreadCount = await Notification.countDocuments({
-      ...query,
-      "readBy.user": { $ne: req.user._id },
-    });
-
+    const [notifications, unreadCount] = await Promise.all([
+      rows.lean(),
+      Notification.countDocuments(unreadQuery),
+    ]);
+    const accountId = String(req.user._id);
     res.json({
       success: true,
-      notifications,
+      notifications: notifications.map((notice) => ({
+        ...notice,
+        readBy: (notice.readBy || []).filter(({ user }) => String(user?._id || user) === accountId),
+      })),
       unreadCount,
     });
   } catch (error) {
     console.error("Get notifications error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch notifications",
-    });
+    res.status(500).json({ success: false, message: "Failed to fetch notifications" });
   }
 });
 
-// Mark notification as read
 app.put("/api/notifications/:id/read", authMiddleware, async (req, res) => {
   try {
-    const notification = await Notification.findById(req.params.id);
-
-    if (!notification) {
-      return res.status(404).json({
-        success: false,
-        message: "Notification not found",
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Notification not found" });
+    }
+    const filter = { _id: req.params.id, ...notificationAudienceQuery(req.user) };
+    const result = await Notification.updateOne(
+      { ...filter, "readBy.user": { $ne: req.user._id } },
+      { $push: { readBy: { user: req.user._id, readAt: new Date() } } },
+    );
+    if (result.modifiedCount) notificationStream.publish(null, req.user._id);
+    else if (!(await Notification.exists(filter))) {
+      const exists = await Notification.exists({ _id: req.params.id });
+      return res.status(exists ? 403 : 404).json({
+        success: false, message: exists ? "You are not allowed to access this notification" : "Notification not found",
       });
     }
-
-    if (!notificationIsAccessibleToUser(notification, req.user)) {
-      return res.status(403).json({
-        success: false,
-        message: "You are not allowed to access this notification",
-      });
-    }
-
-    // Add user to readBy if not already there
-    if (!notification.readBy.some((r) => r.user.equals(req.user._id))) {
-      notification.readBy.push({
-        user: req.user._id,
-        readAt: new Date(),
-      });
-      await notification.save();
-    }
-
-    res.json({
-      success: true,
-      message: "Notification marked as read",
-    });
+    res.json({ success: true, message: "Notification marked as read" });
   } catch (error) {
     console.error("Mark read error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to mark notification as read",
-    });
+    res.status(500).json({ success: false, message: "Failed to mark notification as read" });
   }
 });
 
-// Mark all notifications as read
 app.put("/api/notifications/read-all", authMiddleware, async (req, res) => {
   try {
-    const targetRoles = getNotificationTargetRoles(req.user.role);
-    const now = new Date();
-    await Notification.updateMany(
-      {
-        targetRole: { $in: targetRoles },
-        $or: [{ targetUser: null }, { targetUser: req.user._id }],
-        $and: [{ $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] }],
-        "readBy.user": { $ne: req.user._id },
-      },
-      {
-        $push: {
-          readBy: {
-            user: req.user._id,
-            readAt: new Date(),
-          },
-        },
-      },
+    const result = await Notification.updateMany(
+      { ...notificationAudienceQuery(req.user), "readBy.user": { $ne: req.user._id } },
+      { $push: { readBy: { user: req.user._id, readAt: new Date() } } },
     );
-
-    res.json({
-      success: true,
-      message: "All notifications marked as read",
-    });
+    if (result.modifiedCount) notificationStream.publish(null, req.user._id);
+    res.json({ success: true, message: "All notifications marked as read" });
   } catch (error) {
     console.error("Mark all read error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to mark all as read",
-    });
+    res.status(500).json({ success: false, message: "Failed to mark all as read" });
   }
 });
 

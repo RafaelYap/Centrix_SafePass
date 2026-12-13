@@ -9022,7 +9022,7 @@ const getEmailSignInOtpKey = (req) =>
 app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
   const { user } = req;
   if (!user.email || user.isVerified !== true || user.status !== "active" || user.isActive === false) {
-    return res.status(403).json({ success: false, message: "A verified email on an active account is required." });
+    return res.status(403).json({ success: false, message: "Email verification is unavailable for this account. Ask your SafePass administrator to update your sign-in contact." });
   }
 
   const limit = phoneOtpRequestLimiter.hit({ req, identifier: "email:" + user._id });
@@ -9103,7 +9103,7 @@ app.post("/api/auth/request-otp", async (req, res) => {
       if (!account || normalizePhoneForOtp(account.phone) !== cleanPhone) {
         return res.status(403).json({
           success: false,
-          message: "Use the mobile number on your account, or get a code by email.",
+          message: "Use the mobile number on your account or request a code at your verified email. If you cannot access either, contact your SafePass administrator.",
         });
       }
     }
@@ -9184,9 +9184,7 @@ app.post("/api/auth/request-otp", async (req, res) => {
           otpStore.delete(cleanPhone);
           return res.status(502).json({
             success: false,
-            message:
-              `Unable to send SMS OTP right now. Please check ${deliveryProvider} credentials, credits, and sender setup.`,
-            deliveryMode: deliveryProvider,
+            message: "We could not send a text right now. Try your verified email or contact your SafePass administrator.",
           });
         }
       }
@@ -9263,7 +9261,7 @@ app.post("/api/auth/verify-otp", async (req, res) => {
         return res.status(403).json({
           success: false,
           verified: false,
-          message: "Use the mobile number on your account, or get a code by email.",
+          message: "Use the mobile number on your account or request a code at your verified email. If you cannot access either, contact your SafePass administrator.",
         });
       }
     }

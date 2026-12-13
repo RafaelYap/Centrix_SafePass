@@ -29,6 +29,21 @@ const ThemeContext = createContext(null);
 
 export const useSafePassTheme = () => useContext(ThemeContext);
 
+/**
+ * Give one part of a screen a fixed light or dark palette. For screens that still
+ * manage their own light/dark mode (the visitor dashboard), so shared components
+ * placed in them match the screen around them.
+ */
+export function ThemeScope({ scheme, children }) {
+  const parent = useContext(ThemeContext);
+  if (!parent || !palettes[scheme]) return children;
+  return (
+    <ThemeContext.Provider value={{ ...parent, colors: palettes[scheme], scheme }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+
 export default function ThemeProvider({ children }) {
   const systemScheme = useColorScheme();
   const [preference, setPreference] = useState("system");

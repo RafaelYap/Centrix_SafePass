@@ -594,7 +594,7 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
     const normalizedIdentifier = normalizeLoginIdentifier(email);
     
     if (!normalizedIdentifier) {
-      newErrors.email = "Username or email is required";
+      newErrors.email = "Enter your email, mobile number, or account ID";
     } else if (normalizedIdentifier.includes("@") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentifier)) {
       newErrors.email = "Please enter a valid email address";
     }
@@ -610,7 +610,7 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
   const validateEmailField = () => {
     const normalizedIdentifier = normalizeLoginIdentifier(email);
     const emailError = !normalizedIdentifier
-      ? "Username or email is required"
+      ? "Enter your email, mobile number, or account ID"
       : normalizedIdentifier.includes("@") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentifier)
         ? "Please enter a valid email address"
         : "";
@@ -1940,9 +1940,9 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
 
                 {/* STANDARD LOGIN FORM */}
                 <>
-                  {/* Username / Email Input */}
+                  {/* Email, mobile number or account ID */}
                   <View style={loginStyles.inputBox}>
-                    <Text nativeID="login-email-label" style={loginStyles.label}>Username / Email</Text>
+                    <Text nativeID="login-email-label" style={loginStyles.label}>Email, mobile number, or account ID</Text>
                     <View style={[
                       loginStyles.inputContainer,
                       errors.email && loginStyles.inputError
@@ -1952,11 +1952,11 @@ export default function LoginScreen({ navigation, route, onLoginSuccess }) {
                         ref={emailInputRef}
                         style={loginStyles.input}
                         nativeID="login-email"
-                        accessibilityLabel="Username / Email"
+                        accessibilityLabel="Email, mobile number, or account ID"
                         autoComplete="username"
                         autoCorrect={false}
                         {...(isWeb ? { 'aria-labelledby': 'login-email-label', 'aria-describedby': errors.email ? 'login-email-error' : undefined, 'aria-invalid': Boolean(errors.email) } : {})}
-                        placeholder="Enter username or email"
+                        placeholder="you@example.com or 09171234567"
                         placeholderTextColor={brandColors.textMuted}
                         value={email}
                         onChangeText={handleEmailChange}

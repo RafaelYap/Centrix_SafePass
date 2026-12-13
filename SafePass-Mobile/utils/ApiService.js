@@ -870,6 +870,42 @@ async verifyCredentials(email, password) {
   }
 }
 
+  // ================= SIGN-IN DETAILS (email / mobile used to sign in) =================
+
+  async getSignInDetails() {
+    const response = await this.fetch("/account/sign-in-details");
+    return response?.details || null;
+  }
+
+  async requestSignInDetailChange(channel, value, currentPassword) {
+    return this.fetch("/account/sign-in-details/request", {
+      method: "POST",
+      body: { channel, value, currentPassword },
+    });
+  }
+
+  async verifySignInDetailChange(channel, code) {
+    const response = await this.fetch("/account/sign-in-details/verify", {
+      method: "POST",
+      body: { channel, code },
+    });
+    // Other devices are signed out by the change; keep this one signed in.
+    if (response?.token) {
+      await this.setToken(response.token);
+    }
+    if (response?.details) {
+      const cachedUser = await this.getCurrentUser();
+      if (cachedUser) {
+        await AsyncStorage.setItem("currentUser", JSON.stringify({
+          ...cachedUser,
+          email: response.details.email,
+          phone: response.details.phone,
+        }));
+      }
+    }
+    return response;
+  }
+
   async requestSignInEmailOtp(tempToken) {
     return this.fetch("/auth/request-sign-in-email-otp", {
       method: "POST",

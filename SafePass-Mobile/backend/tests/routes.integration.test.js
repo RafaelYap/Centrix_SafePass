@@ -59,6 +59,9 @@ const cloneUserRecord = (record) => ({
   updatedAt: record.updatedAt || new Date("2026-01-01T00:00:00.000Z"),
   isActive: record.isActive !== false,
   verifiedSessions: record.verifiedSessions || [],
+  verifiedEmail: record.verifiedEmail || undefined,
+  verifiedPhone: record.verifiedPhone || undefined,
+  sessionsRevokedAt: record.sessionsRevokedAt || null,
   failedLoginAttempts: record.failedLoginAttempts || 0,
   loginLockedUntil: record.loginLockedUntil || null,
 });
@@ -112,31 +115,34 @@ class UserMock {
     return { ...this };
   }
 
-  static async findOne(query = {}) {
-    if (query.$or) {
-      return (
-        query.$or
-          .map((condition) => {
-            if (condition.email) {
-              return findStoredUser((user) => user.email === condition.email);
-            }
-            if (condition.username) {
-              return findStoredUser((user) => user.username === condition.username);
-            }
-            if (condition.employeeId) {
-              return findStoredUser((user) => user.employeeId === condition.employeeId);
-            }
-            return null;
-          })
-          .find(Boolean) || null
-      );
-    }
+  // Matches plain values, {$ne}, and $or across any fields, like the Mongo queries used here.
+  static matches(user, query = {}) {
+    return Object.entries(query).every(([key, value]) => {
+      if (key === "$or") return value.some((condition) => UserMock.matches(user, condition));
+      if (value && typeof value === "object" && !(value instanceof Date) && "$ne" in value) {
+        return user[key] !== value.$ne;
+      }
+      return user[key] === value;
+    });
+  }
 
-    return (
-      findStoredUser((user) => {
-        return Object.entries(query).every(([key, value]) => user[key] === value);
-      }) || null
-    );
+  static async findOne(query = {}) {
+    if (query.$or && Object.keys(query).length === 1) {
+      // Keep the order of $or conditions, as the login lookup relies on it.
+      return query.$or.map((condition) => findStoredUser((user) => UserMock.matches(user, condition))).find(Boolean) || null;
+    }
+    return findStoredUser((user) => UserMock.matches(user, query)) || null;
+  }
+
+  static async updateMany(query = {}, update = {}) {
+    let modifiedCount = 0;
+    for (const record of state.users) {
+      if (!UserMock.matches(record, query)) continue;
+      for (const key of Object.keys(update.$unset || {})) delete record[key];
+      Object.assign(record, update.$set || {});
+      modifiedCount += 1;
+    }
+    return { modifiedCount };
   }
 
   static findById(id) {
@@ -1277,4 +1283,179 @@ test("a password-only session can still log out", async () => {
     headers: { Authorization: `Bearer ${login.body.token}` },
   });
   assert.equal(response.status, 200);
+});
+
+// ---- Sign in with a verified email or mobile number, and change them with a code ----
+// Admin-created accounts often sign in with a generated ID (e.g. stu-2026-123456) and
+// an invented @sapphire.edu email. Users can now verify a real email or mobile number,
+// and sign in with either, while the old ID keeps working.
+
+const authHeader = (token) => ({ Authorization: `Bearer ${token}` });
+
+test("sign in with a verified mobile number in any Philippine format", async () => {
+  persistActiveUser("phone-user", "student", { username: "stu-2026-000111", phone: "09171112222", verifiedPhone: "09171112222" });
+  for (const identifier of ["09171112222", "+63 917 111 2222", "639171112222", "9171112222"]) {
+    const response = await loginWithPassword(identifier);
+    assert.equal(response.status, 200, identifier);
+    assert.equal(response.body.user.email, "phone-user@example.com", identifier);
+  }
+});
+
+test("an unverified, or no longer current, mobile number cannot be used to sign in", async () => {
+  persistActiveUser("unverified-phone", "staff", { phone: "09173334444" });
+  persistActiveUser("stale-phone", "staff", { phone: "09175556666", verifiedPhone: "09170000099" });
+  assert.equal((await loginWithPassword("09173334444")).status, 401);
+  assert.equal((await loginWithPassword("09170000099")).status, 401);
+});
+
+test("generated account IDs and existing emails keep signing in", async () => {
+  persistActiveUser("legacy-id", "student", { username: "stu-2026-123456", email: "juanstudent@sapphire.edu" });
+  assert.equal((await loginWithPassword("stu-2026-123456")).status, 200);
+  assert.equal((await loginWithPassword("STU-2026-123456")).status, 200);
+  assert.equal((await loginWithPassword("juanstudent@sapphire.edu")).status, 200);
+});
+
+test("sign-in details show which email and mobile number are verified", async () => {
+  const token = persistActiveUser("details-user", "student", {
+    username: "stu-2026-777777", email: "maria@example.com", verifiedEmail: "maria@example.com", phone: "09178889999",
+  });
+  const response = await requestJson("/api/account/sign-in-details", { headers: authHeader(token) });
+  assert.equal(response.status, 200);
+  assert.deepEqual(
+    { ...response.body.details },
+    { accountId: "stu-2026-777777", email: "maria@example.com", emailVerified: true, phone: "09178889999", phoneVerified: false },
+  );
+});
+
+test("changing the mobile number needs the current password and a code sent to the new number", async () => {
+  const token = persistActiveUser("change-phone", "staff", { username: "emp-2026-000222" });
+
+  const wrongPassword = await requestJson("/api/account/sign-in-details/request", {
+    method: "POST", headers: authHeader(token), body: { channel: "phone", value: "09172223333", currentPassword: "nope" },
+  });
+  assert.equal(wrongPassword.status, 403);
+
+  const { response: sent, code } = await captureLoggedOtp(() => requestJson("/api/account/sign-in-details/request", {
+    method: "POST", headers: authHeader(token), body: { channel: "phone", value: "+63 917 222 3333", currentPassword: "CorrectPass123" },
+  }));
+  assert.equal(sent.status, 200);
+  assert.match(code, /^\d{6}$/);
+  assert.equal(sent.body.code, undefined, "the code is never sent back to the client");
+
+  // Nothing is saved before the code is verified.
+  assert.equal(state.users.find((user) => user._id === "change-phone").verifiedPhone, undefined);
+  assert.equal((await loginWithPassword("09172223333")).status, 401);
+
+  const resend = await requestJson("/api/account/sign-in-details/request", {
+    method: "POST", headers: authHeader(token), body: { channel: "phone", value: "09172223333", currentPassword: "CorrectPass123" },
+  });
+  assert.equal(resend.status, 429, "a new code needs a short wait");
+
+  const verified = await requestJson("/api/account/sign-in-details/verify", {
+    method: "POST", headers: authHeader(token), body: { channel: "phone", code },
+  });
+  assert.equal(verified.status, 200);
+  assert.ok(verified.body.token, "the current device gets a fresh session");
+  assert.equal(verified.body.details.phone, "09172223333");
+  assert.equal(verified.body.details.phoneVerified, true);
+
+  assert.equal((await loginWithPassword("09172223333")).status, 200);
+  assert.equal((await requestJson("/api/profile", { headers: authHeader(verified.body.token) })).status, 200);
+});
+
+test("changing a credential signs out other sessions", async () => {
+  const token = persistActiveUser("revoke-user", "staff");
+  const { code } = await captureLoggedOtp(() => requestJson("/api/account/sign-in-details/request", {
+    method: "POST", headers: authHeader(token), body: { channel: "phone", value: "09174445555", currentPassword: "CorrectPass123" },
+  }));
+  // Make the existing session clearly older than the change.
+  const record = state.users.find((user) => user._id === "revoke-user");
+  const oldToken = jwt.sign({ userId: "revoke-user", iat: Math.floor(Date.now() / 1000) - 120 }, process.env.JWT_SECRET, { expiresIn: "1h" });
+  assert.equal(record.sessionsRevokedAt, null);
+  const verified = await requestJson("/api/account/sign-in-details/verify", {
+    method: "POST", headers: authHeader(token), body: { channel: "phone", code },
+  });
+  assert.equal(verified.status, 200);
+  assert.equal((await requestJson("/api/profile", { headers: authHeader(oldToken) })).status, 401);
+  assert.equal((await requestJson("/api/profile", { headers: authHeader(verified.body.token) })).status, 200);
+});
+
+test("changing the email sends a code to the new address and only then saves it", async () => {
+  const token = persistActiveUser("change-email", "student", { username: "stu-2026-000333", email: "anastudent@sapphire.edu" });
+  const { response: sent, code } = await captureLoggedOtp(() => requestJson("/api/account/sign-in-details/request", {
+    method: "POST", headers: authHeader(token), body: { channel: "email", value: "Ana.Reyes@Example.com", currentPassword: "CorrectPass123" },
+  }));
+  assert.equal(sent.status, 200);
+  assert.equal(state.users.find((user) => user._id === "change-email").email, "anastudent@sapphire.edu");
+
+  const verified = await requestJson("/api/account/sign-in-details/verify", {
+    method: "POST", headers: authHeader(token), body: { channel: "email", code },
+  });
+  assert.equal(verified.status, 200);
+  assert.equal(verified.body.details.email, "ana.reyes@example.com");
+  assert.equal(verified.body.details.emailVerified, true);
+  assert.equal((await loginWithPassword("ana.reyes@example.com")).status, 200);
+  assert.equal((await loginWithPassword("anastudent@sapphire.edu")).status, 401);
+  assert.equal((await loginWithPassword("stu-2026-000333")).status, 200, "the account ID still works");
+});
+
+test("an email or mobile number already used by another account is refused", async () => {
+  persistActiveUser("owner-a", "staff", { email: "taken@example.com", phone: "09176667777", verifiedPhone: "09176667777" });
+  const token = persistActiveUser("owner-b", "staff");
+  for (const [channel, value] of [["email", "TAKEN@example.com"], ["phone", "09176667777"]]) {
+    const response = await requestJson("/api/account/sign-in-details/request", {
+      method: "POST", headers: authHeader(token), body: { channel, value, currentPassword: "CorrectPass123" },
+    });
+    assert.equal(response.status, 409, channel);
+  }
+});
+
+test("invalid values and wrong codes are rejected, and five wrong codes end the attempt", async () => {
+  const token = persistActiveUser("bad-input", "staff");
+  for (const [channel, value] of [["email", "not-an-email"], ["phone", "12345"], ["fax", "x"]]) {
+    const response = await requestJson("/api/account/sign-in-details/request", {
+      method: "POST", headers: authHeader(token), body: { channel, value, currentPassword: "CorrectPass123" },
+    });
+    assert.equal(response.status, 400, `${channel}:${value}`);
+  }
+  const { code } = await captureLoggedOtp(() => requestJson("/api/account/sign-in-details/request", {
+    method: "POST", headers: authHeader(token), body: { channel: "phone", value: "09178881111", currentPassword: "CorrectPass123" },
+  }));
+  const wrong = code === "000000" ? "111111" : "000000";
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const response = await requestJson("/api/account/sign-in-details/verify", {
+      method: "POST", headers: authHeader(token), body: { channel: "phone", code: wrong },
+    });
+    assert.equal(response.status, 400);
+  }
+  const afterLimit = await requestJson("/api/account/sign-in-details/verify", {
+    method: "POST", headers: authHeader(token), body: { channel: "phone", code },
+  });
+  assert.equal(afterLimit.status, 400, "the right code no longer works after five wrong ones");
+});
+
+test("verifying a number clears it from an account where it is no longer current", async () => {
+  persistActiveUser("stale-holder", "staff", { phone: "09170000001", verifiedPhone: "09179990000" });
+  const token = persistActiveUser("new-holder", "staff");
+  const { code } = await captureLoggedOtp(() => requestJson("/api/account/sign-in-details/request", {
+    method: "POST", headers: authHeader(token), body: { channel: "phone", value: "09179990000", currentPassword: "CorrectPass123" },
+  }));
+  const verified = await requestJson("/api/account/sign-in-details/verify", {
+    method: "POST", headers: authHeader(token), body: { channel: "phone", code },
+  });
+  assert.equal(verified.status, 200);
+  assert.equal(state.users.find((user) => user._id === "stale-holder").verifiedPhone, undefined);
+  assert.equal((await loginWithPassword("09179990000")).body.user.email, "new-holder@example.com");
+});
+
+test("profile editing cannot change the email or mobile number without a code", async () => {
+  const token = persistActiveUser("profile-guard", "staff", { email: "keep@example.com", phone: "09171231234" });
+  for (const body of [{ email: "other@example.com" }, { phone: "09179879876" }]) {
+    const response = await requestJson("/api/profile", { method: "PUT", headers: authHeader(token), body });
+    assert.equal(response.status, 400, JSON.stringify(body));
+    assert.equal(response.body.field, Object.keys(body)[0]);
+  }
+  const stored = state.users.find((user) => user._id === "profile-guard");
+  assert.equal(stored.email, "keep@example.com");
+  assert.equal(stored.phone, "09171231234");
 });

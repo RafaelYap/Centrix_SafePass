@@ -16,6 +16,11 @@ const SmsNotificationLog = require("./models/SmsNotificationLog");
 const AppSettings = require("./models/AppSettings");
 const Counter = require("./models/Counter");
 const {
+  classifyLoginIdentifier,
+  isPhoneVerified,
+} = require("./utils/credentialUtils");
+const createAccountCredentialRoutes = require("./routes/accountCredentialRoutes");
+const {
   allowUnverifiedSession,
   authMiddleware,
   markSessionVerified,
@@ -6445,12 +6450,16 @@ app.post("/api/visitor/virtual-nfc-token", authMiddleware, async (req, res) => {
 app.post("/api/login", async (req, res) => {
   try {
     const { email, password } = req.body;
-    const loginIdentifier = String(email || "").toLowerCase().trim();
+    // One field accepts an email, a mobile number (09…, +639…, 639…, 9…) or the account ID.
+    const parsedIdentifier = classifyLoginIdentifier(email);
+    const loginIdentifier = parsedIdentifier.value;
+    const rawIdentifier = String(email || "").toLowerCase().trim();
 
     if (!loginIdentifier || !password) {
-      return res.status(400).json({ error: "Username/email and password are required" });
+      return res.status(400).json({ error: "Email, mobile number or account ID and password are required" });
     }
 
+    // Normalized, so 0917…, +63917… and 917… share one attempt limit.
     const loginRateLimit = authAttemptLimiter.hit({
       req,
       identifier: loginIdentifier,
@@ -6463,10 +6472,19 @@ app.post("/api/login", async (req, res) => {
       );
     }
 
-    // Visitors can sign in using either their username or email address.
-    const user = await User.findOne({
-      $or: [{ email: loginIdentifier }, { username: loginIdentifier }],
-    });
+    // A mobile number only signs in when it is the account's verified, current number.
+    // Emails and account IDs (including generated ones) keep working as before.
+    let user = parsedIdentifier.type === "phone"
+      ? await User.findOne({ $or: [{ verifiedPhone: loginIdentifier }, { username: rawIdentifier }] })
+      : await User.findOne({ $or: [{ email: loginIdentifier }, { username: loginIdentifier }] });
+    if (
+      user &&
+      parsedIdentifier.type === "phone" &&
+      String(user.username || "").toLowerCase() !== rawIdentifier &&
+      !isPhoneVerified(user)
+    ) {
+      user = null;
+    }
     if (!user) {
       return res.status(401).json({ error: GENERIC_AUTH_ERROR_MESSAGE });
     }
@@ -6613,37 +6631,30 @@ app.put("/api/profile", authMiddleware, async (req, res) => {
     const body = req.body || {};
     const updates = {};
 
+    // Email and mobile number are sign-in details: they change only through
+    // Sign-in details, with a code sent to the new value. The app sends them back
+    // unchanged on every profile save, so only a real change is refused.
+    if (body.phone !== undefined && normalizePhoneValue(body.phone) !== normalizePhoneValue(existingUser.phone)) {
+      return res.status(400).json({
+        success: false,
+        field: "phone",
+        message: "To change your mobile number, use Sign-in details. We'll text a code to the new number.",
+      });
+    }
+    if (body.email !== undefined && normalizeEmailValue(body.email) !== normalizeEmailValue(existingUser.email)) {
+      return res.status(400).json({
+        success: false,
+        field: "email",
+        message: "To change your email, use Sign-in details. We'll send a code to the new address.",
+      });
+    }
+
     if (body.firstName !== undefined) updates.firstName = String(body.firstName || "").trim();
     if (body.lastName !== undefined) updates.lastName = String(body.lastName || "").trim();
-    if (body.phone !== undefined) updates.phone = String(body.phone || "").trim();
     if (body.emergencyContact !== undefined) {
       updates.emergencyContact = String(body.emergencyContact || "").trim();
     }
     if (body.profilePhoto !== undefined) updates.profilePhoto = body.profilePhoto || null;
-
-    if (body.email !== undefined) {
-      const normalizedEmail = normalizeEmailValue(body.email);
-      if (!normalizedEmail || !isValidEmailValue(normalizedEmail)) {
-        return res.status(400).json({
-          success: false,
-          message: "Please enter a valid email address.",
-        });
-      }
-
-      const duplicateEmail = await User.findOne({
-        _id: { $ne: existingUser._id },
-        email: normalizedEmail,
-      });
-
-      if (duplicateEmail) {
-        return res.status(409).json({
-          success: false,
-          message: "That email address is already used by another account.",
-        });
-      }
-
-      updates.email = normalizedEmail;
-    }
 
     if (body.username !== undefined) {
       const normalizedUsername = normalizeUsernameValue(body.username);
@@ -15082,6 +15093,27 @@ app.post('/api/auth/untrust-device', authMiddleware, async (req, res) => {
     res.json({ success: true, message: 'Device trust removed' });
   } catch (e) { res.status(500).json({ error: 'Failed to remove device trust' }); }
 });
+
+// Sign-in details: change the email / mobile number used to sign in (code-verified).
+app.use(
+  "/api",
+  createAccountCredentialRoutes({
+    User,
+    authMiddleware,
+    otpStore,
+    sendEmail,
+    sendPhoneOtp,
+    getPhoneOtpDeliveryProvider,
+    isPhoneOtpBackendLogModeEnabled,
+    logPhoneOtpBackendFallback,
+    requestLimiter: phoneOtpRequestLimiter,
+    verifyLimiter: phoneOtpVerifyLimiter,
+    passwordLimiter: authAttemptLimiter,
+    applyRateLimit,
+    generateToken,
+    syncVisitorRecordsForUserUpdate,
+  }),
+);
 
 // ========== ERROR HANDLING MIDDLEWARE ==========
 app.use((req, res) => {

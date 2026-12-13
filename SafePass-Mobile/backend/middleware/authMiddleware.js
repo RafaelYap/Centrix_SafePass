@@ -87,6 +87,16 @@ const authMiddleware = async (req, res, next) => {
       return res.status(401).json({ error: "User not found" });
     }
 
+    // Changing an email or mobile number signs out sessions issued before the change.
+    const revokedAt = user.sessionsRevokedAt ? new Date(user.sessionsRevokedAt).getTime() : 0;
+    if (revokedAt && Number(decoded.iat || 0) < Math.floor(revokedAt / 1000)) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_REVOKED",
+        error: "Your sign-in details changed. Please sign in again.",
+      });
+    }
+
     if (!req.allowUnverifiedSession && !isSessionVerified(user, decoded)) {
       return res.status(401).json({
         success: false,

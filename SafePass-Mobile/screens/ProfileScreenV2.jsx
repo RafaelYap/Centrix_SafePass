@@ -32,6 +32,7 @@ import useGoogleSignIn from "../utils/useGoogleSignIn";
 
 const GOOGLE_SIGN_IN_ENABLED = false;
 import ApiService from "../utils/ApiService";
+import SignInDetailsCard from "../components/account/SignInDetailsCard";
 import {
   PHILIPPINE_MOBILE_NUMBER_MESSAGE,
   isValidPhilippineMobileNumber,
@@ -196,8 +197,9 @@ export default function ProfileScreenV2({ navigation, onLogout }) {
     ["First Name", "firstName", true],
     ["Last Name", "lastName", true],
     ["Username", "username", true],
-    ["Email", "email", true],
-    ["Phone", "phone", true],
+    // Changed only through Sign-in details, with a code sent to the new value.
+    ["Email", "email", false],
+    ["Phone", "phone", false],
     ["Emergency Contact", "emergencyContact", true],
     ["Department", "department", false],
     ["Position", "position", false],
@@ -799,6 +801,14 @@ export default function ProfileScreenV2({ navigation, onLogout }) {
           )}
         </View>
       ))}
+      <SignInDetailsCard
+        onChanged={(details) => {
+          if (!details) return;
+          const contact = { email: details.email, phone: details.phone };
+          setProfile((prev) => ({ ...prev, ...contact }));
+          setEditedProfile((prev) => ({ ...prev, ...contact }));
+        }}
+      />
     </View>
   );
 
@@ -937,7 +947,7 @@ export default function ProfileScreenV2({ navigation, onLogout }) {
         <View style={styles.securityNoteCopy}>
           <Text style={[styles.securityNoteTitle, isDarkProfile && styles.darkText]}>Account Safety</Text>
           <Text style={[styles.securityNoteText, isDarkProfile && styles.darkMuted]}>
-            If you change your email or username, use the updated value the next time you sign in.
+            You can sign in with your verified email, verified mobile number, or account ID. Change your email or mobile number under Account, in Sign-in details.
           </Text>
         </View>
       </View>

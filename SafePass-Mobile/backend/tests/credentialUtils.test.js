@@ -1,0 +1,48 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  buildSignInDetails,
+  classifyLoginIdentifier,
+  isEmailVerified,
+  isPhoneVerified,
+  maskEmail,
+  maskPhone,
+  normalizePhilippineMobile,
+} = require("../utils/credentialUtils");
+
+test("Philippine mobile numbers normalize to 09XXXXXXXXX in every common format", () => {
+  for (const input of ["09171234567", "+639171234567", "639171234567", "9171234567", "+63 917 123 4567", "0917-123-4567", "(0917) 123 4567"]) {
+    assert.equal(normalizePhilippineMobile(input), "09171234567", input);
+  }
+});
+
+test("generated account IDs and other values are never treated as mobile numbers", () => {
+  for (const input of ["STU-2026-123456", "EMP-2026-0042", "12345", "0817123456", "091712345678", "0917 123 456x", ""]) {
+    assert.equal(normalizePhilippineMobile(input), "", input);
+  }
+});
+
+test("a login identifier is read as an email, a mobile number or an account ID", () => {
+  assert.deepEqual(classifyLoginIdentifier(" Ana@Example.COM "), { type: "email", value: "ana@example.com" });
+  assert.deepEqual(classifyLoginIdentifier("+63 917 123 4567"), { type: "phone", value: "09171234567" });
+  assert.deepEqual(classifyLoginIdentifier("STU-2026-123456"), { type: "username", value: "stu-2026-123456" });
+});
+
+test("an email or phone is verified only while it equals the value that passed a code", () => {
+  assert.equal(isEmailVerified({ email: "a@x.com", verifiedEmail: "A@x.com" }), true);
+  assert.equal(isEmailVerified({ email: "new@x.com", verifiedEmail: "a@x.com" }), false);
+  assert.equal(isEmailVerified({ email: "staff@sapphire.edu", role: "staff", isVerified: true }), false);
+  assert.equal(isEmailVerified({ email: "v@x.com", role: "visitor", isVerified: true }), true, "visitors verify at registration");
+  assert.equal(isPhoneVerified({ phone: "+639171234567", verifiedPhone: "09171234567" }), true);
+  assert.equal(isPhoneVerified({ phone: "09170000000", verifiedPhone: "09171234567" }), false);
+  assert.equal(isPhoneVerified({ phone: "09171234567" }), false);
+});
+
+test("sign-in details and masks never expose more than needed", () => {
+  assert.deepEqual(
+    buildSignInDetails({ username: "stu-1", email: "A@x.com", verifiedEmail: "a@x.com", phone: "+639171234567", password: "secret" }),
+    { accountId: "stu-1", email: "a@x.com", emailVerified: true, phone: "09171234567", phoneVerified: false },
+  );
+  assert.equal(maskEmail("maria@example.com"), "m***@example.com");
+  assert.equal(maskPhone("+639171234567"), "0917***4567");
+});

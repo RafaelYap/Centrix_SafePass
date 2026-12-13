@@ -29,6 +29,8 @@ import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import ApiService from "../utils/ApiService";
+import SignInDetailsCard from "../components/account/SignInDetailsCard";
+import { ThemeScope } from "../theme/ThemeProvider";
 import IDScannerService from "../utils/IDScannerService";
 import {
   formatSafePassDate,
@@ -4847,27 +4849,29 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
 
             <View style={visitorDashboardStyles.modalFormGroup}>
               <Text style={visitorDashboardStyles.modalFormLabel}>Email</Text>
+              {/* Changed only in Sign-in details, with a code sent to the new address. */}
               <TextInput
                 style={visitorDashboardStyles.modalFormInput}
-                editable={!profileSaving}
+                editable={false}
                 value={profileEditForm.email}
-                onChangeText={(text) => setProfileEditForm(prev => ({ ...prev, email: text }))}
-                placeholder="Enter your email address"
+                accessibilityHint="Change your email in Account, Sign-in details"
                 keyboardType="email-address"
                 autoCapitalize="none"
               />
+              <Text style={visitorDashboardStyles.modalFormLabel}>To change it, use Sign-in details in Account.</Text>
             </View>
 
             <View style={visitorDashboardStyles.modalFormGroup}>
               <Text style={visitorDashboardStyles.modalFormLabel}>Phone Number</Text>
+              {/* Changed only in Sign-in details, with a code sent to the new number. */}
               <TextInput
                 style={visitorDashboardStyles.modalFormInput}
-                editable={!profileSaving}
+                editable={false}
                 value={profileEditForm.phoneNumber}
-                onChangeText={(text) => setProfileEditForm(prev => ({ ...prev, phoneNumber: text }))}
-                placeholder="Enter your phone number"
+                accessibilityHint="Change your mobile number in Account, Sign-in details"
                 keyboardType="phone-pad"
               />
+              <Text style={visitorDashboardStyles.modalFormLabel}>To change it, use Sign-in details in Account.</Text>
             </View>
 
             <View style={visitorDashboardStyles.modalFormGroup}>
@@ -5038,6 +5042,15 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
           </Text>
         </View>
       </View>
+
+      {/* Follows this dashboard's own light/dark mode, with space before the buttons. */}
+      <ThemeScope scheme={isVisitorDarkMode ? "dark" : "light"}>
+        <View style={{ marginBottom: 12 }}>
+          <SignInDetailsCard
+            onChanged={() => loadVisitorData({ silent: true, force: true })}
+          />
+        </View>
+      </ThemeScope>
 
       <View style={visitorDashboardStyles.accountButtonDock}>
         <AnimatedPressable

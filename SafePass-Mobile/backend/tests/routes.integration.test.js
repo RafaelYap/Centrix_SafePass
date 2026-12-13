@@ -1471,3 +1471,18 @@ test("the legacy placeholder cannot request or verify a phone OTP", async () => 
   assert.equal(verified.status, 400);
   assert.equal(verified.body.verified, false);
 });
+
+test("a duplicate SMS OTP request is rejected before sending another text", async () => {
+  const phoneNumber = "09171230058";
+  const { response, code } = await captureLoggedOtp(() =>
+    requestJson("/api/auth/request-otp", { method: "POST", body: { phoneNumber } }));
+  assert.equal(response.status, 200);
+  assert.match(code, /^\d{6}$/);
+  const duplicate = await requestJson("/api/auth/request-otp", { method: "POST", body: { phoneNumber } });
+  assert.equal(duplicate.status, 429);
+  assert.ok(Number(duplicate.headers.get("retry-after")) > 0);
+  const verified = await requestJson("/api/auth/verify-otp", {
+    method: "POST", body: { phoneNumber, otpCode: code },
+  });
+  assert.equal(verified.status, 200);
+});

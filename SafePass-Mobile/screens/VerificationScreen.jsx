@@ -247,10 +247,10 @@ export default function VerificationScreen({ navigation }) {
         setOtpTimer(60);
         setCanResend(false);
         setOtpNotice({
-          title: usesBackendOtp ? "Test OTP Generated" : "Verification Code Sent",
+          title: usesBackendOtp ? "Test OTP Generated" : "SMS Submitted",
           message: usesBackendOtp
             ? `A test OTP for ${cleanPhone} is available in the backend logs.`
-            : `A 6-digit OTP was sent to ${cleanPhone}.`,
+            : `The SMS provider accepted the code for ${cleanPhone}. Delivery may take a moment.`,
           detail: usesBackendOtp
             ? "Open the latest backend terminal log entry marked PHONE OTP BACKEND FALLBACK. The code expires in 5 minutes."
             : "It expires in 5 minutes. If it expires, request a new code.",

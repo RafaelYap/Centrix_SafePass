@@ -555,6 +555,7 @@ const sendIprogTechOtp = async ({ phoneNumber, otpCode }) => {
       Accept: "application/json",
     },
     body: payload.toString(),
+    signal: AbortSignal.timeout(15000),
   });
 
   const responseText = await response.text();
@@ -565,23 +566,19 @@ const sendIprogTechOtp = async ({ phoneNumber, otpCode }) => {
     data = responseText;
   }
 
-  const providerStatus = String(data?.status || "").toLowerCase();
-  const providerMessage = String(data?.message || "").toLowerCase();
-  const providerRejected =
-    providerStatus === "error" ||
-    providerStatus === "failed" ||
-    providerStatus === "500" ||
-    providerMessage.includes("invalid token") ||
-    providerMessage.includes("failed");
-
-  if (!response.ok || providerRejected) {
+  const messageId = typeof data?.message_id === "string" &&
+    /^[A-Za-z0-9_-]{1,100}$/.test(data.message_id) ? data.message_id : null;
+  if (!response.ok || Number(data?.status) !== 200 || !messageId) {
     const error = new Error(`iProgTech OTP request failed with HTTP ${response.status}`);
     error.status = response.status;
     error.data = data;
     throw error;
   }
 
-  return { success: true, provider: "iprogtech", data };
+  // Queue acceptance is separate from delivery. Only the receipt ID is safe to
+  // log; the provider's status link can contain the API token.
+  console.info("iProgTech OTP queued", { messageId });
+  return { success: true, provider: "iprogtech", messageId };
 };
 
 const sendPhoneOtp = async ({ phoneNumber, otpCode, provider }) => {
@@ -9101,6 +9098,15 @@ const isPlaceholderSignInPhone = (phone) => {
 const isUnsupportedSmsSender = (error) =>
   /smart\s*\/\s*tnt|shared sender name/i.test(String(error?.data?.message || error?.message || ""));
 
+const phoneOtpSendCooldowns = new Map();
+const setPhoneOtpSendCooldown = (phone, seconds) => {
+  const until = Date.now() + seconds * 1000;
+  phoneOtpSendCooldowns.set(phone, until);
+  setTimeout(() => {
+    if (phoneOtpSendCooldowns.get(phone) === until) phoneOtpSendCooldowns.delete(phone);
+  }, seconds * 1000).unref();
+};
+
 // Request OTP
 app.post("/api/auth/request-otp", async (req, res) => {
 
@@ -9136,6 +9142,13 @@ app.post("/api/auth/request-otp", async (req, res) => {
       }
     }
 
+    const retryAfter = Math.ceil(((phoneOtpSendCooldowns.get(cleanPhone) || 0) - Date.now()) / 1000);
+    if (retryAfter > 0) {
+      return res.set("Retry-After", String(retryAfter)).status(429).json({
+        success: false, message: "Please wait before requesting another text or use your verified email.",
+      });
+    }
+
     const phoneRequestRateLimit = phoneOtpRequestLimiter.hit({
       req,
       identifier: cleanPhone,
@@ -9151,19 +9164,15 @@ app.post("/api/auth/request-otp", async (req, res) => {
     // Generate a random 6-digit OTP
     const otpCode = crypto.randomInt(100000, 1000000).toString();
 
-    // Store OTP with expiration (5 minutes)
-    otpStore.set(cleanPhone, {
-      code: otpCode,
-      expiresAt: Date.now() + 5 * 60 * 1000,
-      attempts: 0,
-    });
+    // Reserve the resend window before contacting the provider. An ambiguous
+    // response can still have incurred a charge.
+    setPhoneOtpSendCooldown(cleanPhone, 60);
 
     // Generate a temporary token
     const tempToken =
       "otp_" + Math.random().toString(36).substring(2) + Date.now();
     let deliveryProvider = getPhoneOtpDeliveryProvider();
     if (deliveryProvider === "backend_log" && !isPhoneOtpBackendLogModeEnabled()) {
-      otpStore.delete(cleanPhone);
       return res.status(503).json({ success: false, message: "SMS delivery is not configured. Please contact support." });
     }
     let backendLogPrinted = false;
@@ -9198,6 +9207,7 @@ app.post("/api/auth/request-otp", async (req, res) => {
         await sendPhoneOtp({ phoneNumber: cleanPhone, otpCode, provider: deliveryProvider });
       } catch (smsError) {
         const unsupportedSender = isUnsupportedSmsSender(smsError);
+        if (unsupportedSender) setPhoneOtpSendCooldown(cleanPhone, 600);
         console.error("OTP SMS delivery rejected", {
           provider: deliveryProvider,
           status: smsError?.status || null,
@@ -9214,7 +9224,6 @@ app.post("/api/auth/request-otp", async (req, res) => {
           });
           backendLogPrinted = true;
         } else {
-          otpStore.delete(cleanPhone);
           return res.status(502).json({
             success: false,
             message: unsupportedSender
@@ -9225,7 +9234,12 @@ app.post("/api/auth/request-otp", async (req, res) => {
       }
     }
 
-    console.log(`Phone OTP generated for ${cleanPhone}.`);
+    // Keep the old code usable if a later resend fails.
+    otpStore.set(cleanPhone, {
+      code: otpCode,
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      attempts: 0,
+    });
     logPhoneOtpForDemo({
       phoneNumber: cleanPhone,
       otpCode,
@@ -9240,6 +9254,7 @@ app.post("/api/auth/request-otp", async (req, res) => {
       method: method || "sms",
       phoneNumber: cleanPhone,
       deliveryMode: deliveryProvider,
+      deliveryStatus: deliveryProvider === "backend_log" ? "local" : "queued",
     });
   } catch (error) {
     console.error("OTP request error:", error);

@@ -1,10 +1,10 @@
 {
-  "latestVersion": "1.16",
-  "buildNumber": 116,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.16/CentrixMobile.apk",
+  "latestVersion": "1.17",
+  "buildNumber": 117,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.17/CentrixMobile.apk",
   "releaseNotes": [
-    "Receive sign-in codes at a separately verified email without changing your login email."
+    "Use the saved OTP email without typing it again."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-13T11:02:38.642Z"
+  "publishedAt": "2026-12-13T15:39:30.960Z"
 }

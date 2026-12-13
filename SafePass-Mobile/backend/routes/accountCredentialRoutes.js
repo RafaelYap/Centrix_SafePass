@@ -14,13 +14,15 @@ const {
   maskEmail,
   maskPhone,
   normalizeEmail,
+  normalizeVerificationEmail,
   normalizePhilippineMobile,
 } = require("../utils/credentialUtils");
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_AFTER_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
-const CHANNELS = new Set(["email", "phone"]);
+const CHANNELS = new Set(["email", "phone", "verificationEmail"]);
+const isEmailChannel = (channel) => channel !== "phone";
 
 module.exports = function createAccountCredentialRoutes({
   User,
@@ -41,15 +43,25 @@ module.exports = function createAccountCredentialRoutes({
   const router = express.Router();
   const challengeKey = (userId, channel) => `credential:${userId}:${channel}`;
 
-  const normalizeValue = (channel, value) =>
-    channel === "email"
-      ? (isValidEmail(value) ? normalizeEmail(value) : "")
-      : normalizePhilippineMobile(value);
+  const normalizeValue = (channel, value) => {
+    if (!isEmailChannel(channel)) return normalizePhilippineMobile(value);
+    if (typeof value !== "string" || value.length > 254 || !isValidEmail(value)) return "";
+    return channel === "verificationEmail" ? normalizeVerificationEmail(value) : normalizeEmail(value);
+  };
+
+  const isSharedVerificationEmail = (channel, value) =>
+    channel === "verificationEmail" && [
+      "sapphire.safepass@gmail.com",
+      process.env.SHARED_RECOVERY_EMAIL,
+    ].some((email) => email && normalizeVerificationEmail(email) === value);
 
   /** Another account that already signs in with this email or verified number. */
   const findOtherOwner = async (user, channel, value) => {
-    if (channel === "email") {
-      return User.findOne({ email: value, _id: { $ne: user._id } });
+    if (isEmailChannel(channel)) {
+      const addresses = [{ email: value }];
+      if (channel === "verificationEmail") addresses.push({ verificationEmail: value });
+      const conditions = addresses.length === 1 ? addresses[0] : { $or: addresses };
+      return User.findOne({ ...conditions, _id: { $ne: user._id } });
     }
     const holder = await User.findOne({ verifiedPhone: value, _id: { $ne: user._id } });
     // A number verified on another account but no longer its current phone is stale.
@@ -57,7 +69,7 @@ module.exports = function createAccountCredentialRoutes({
   };
 
   const deliverCode = async (channel, value, code) => {
-    if (channel === "email") {
+    if (isEmailChannel(channel)) {
       if (isPhoneOtpBackendLogModeEnabled()) {
         console.log(`\n========== SIGN-IN EMAIL CODE (local test) ==========\nEmail  : ${value}\nOTP    : ${code}\n=====================================================\n`);
         return { ok: true };
@@ -65,7 +77,7 @@ module.exports = function createAccountCredentialRoutes({
       const delivery = await sendEmail(
         value,
         "Confirm your SafePass email",
-        `Your SafePass code is ${code}. Enter it in Sign-in details to use this email to sign in. It expires in 10 minutes. If you didn't ask for this, ignore this email.`,
+        `Your SafePass code is ${code}. Enter it in Sign-in details to confirm this email. It expires in 10 minutes. If you didn't ask for this, ignore this email.`,
       );
       return delivery?.delivered
         ? { ok: true }
@@ -90,7 +102,9 @@ module.exports = function createAccountCredentialRoutes({
   };
 
   router.get("/account/sign-in-details", authMiddleware, async (req, res) => {
-    res.json({ success: true, details: buildSignInDetails(req.user) });
+    const user = await User.findById(req.user._id).select("+verificationEmail");
+    if (!user) return res.status(404).json({ success: false, message: "Account not found." });
+    return res.json({ success: true, details: buildSignInDetails(user) });
   });
 
   router.post("/account/sign-in-details/request", authMiddleware, async (req, res) => {
@@ -104,13 +118,13 @@ module.exports = function createAccountCredentialRoutes({
         return res.status(400).json({
           success: false,
           field: "value",
-          message: channel === "email"
+          message: isEmailChannel(channel)
             ? "Enter a valid email address."
             : "Enter a Philippine mobile number, like 09171234567 or +639171234567.",
         });
       }
 
-      const user = await User.findById(req.user._id);
+      const user = await User.findById(req.user._id).select("+verificationEmail");
       if (!user) return res.status(404).json({ success: false, message: "Account not found." });
 
       const passwordLimit = passwordLimiter.hit({ req, identifier: `credential-password:${user._id}` });
@@ -122,9 +136,15 @@ module.exports = function createAccountCredentialRoutes({
         return res.status(403).json({ success: false, field: "currentPassword", message: "Your current password is incorrect." });
       }
 
-      const alreadyVerified = channel === "email"
-        ? normalizeEmail(user.email) === value && isEmailVerified(user)
-        : normalizePhilippineMobile(user.phone) === value && isPhoneVerified(user);
+      if (isSharedVerificationEmail(channel, value)) {
+        return res.status(400).json({ success: false, field: "value", message: "Use a personal email inbox that only you can access." });
+      }
+
+      const alreadyVerified = channel === "verificationEmail"
+        ? user.verificationEmail === value
+        : channel === "email"
+          ? normalizeEmail(user.email) === value && isEmailVerified(user)
+          : normalizePhilippineMobile(user.phone) === value && isPhoneVerified(user);
       if (alreadyVerified) {
         return res.status(400).json({ success: false, field: "value", message: "That's already your verified sign-in detail." });
       }
@@ -133,7 +153,7 @@ module.exports = function createAccountCredentialRoutes({
         return res.status(409).json({
           success: false,
           field: "value",
-          message: channel === "email"
+          message: isEmailChannel(channel)
             ? "That email address is already used by another account."
             : "That mobile number is already used by another account.",
         });
@@ -150,7 +170,7 @@ module.exports = function createAccountCredentialRoutes({
       }
 
       const code = crypto.randomInt(100000, 1000000).toString();
-      const challenge = { code, channel, value, createdAt: Date.now(), expiresAt: Date.now() + CODE_TTL_MS, attempts: 0 };
+      const challenge = { code, channel, value, session: req.token, createdAt: Date.now(), expiresAt: Date.now() + CODE_TTL_MS, attempts: 0 };
       otpStore.set(key, challenge);
       const delivery = await deliverCode(channel, value, code);
       if (!delivery.ok) {
@@ -164,7 +184,7 @@ module.exports = function createAccountCredentialRoutes({
       return res.json({
         success: true,
         channel,
-        destination: channel === "email" ? maskEmail(value) : maskPhone(value),
+        destination: isEmailChannel(channel) ? maskEmail(value) : maskPhone(value),
         expiresInSeconds: CODE_TTL_MS / 1000,
         resendAfterSeconds: RESEND_AFTER_MS / 1000,
       });
@@ -192,6 +212,11 @@ module.exports = function createAccountCredentialRoutes({
         return res.status(400).json({ success: false, message: "That code has expired. Request a new one." });
       }
 
+      if (channel === "verificationEmail" && (challenge.session !== req.token ||
+          isSharedVerificationEmail(channel, challenge.value))) {
+        return res.status(400).json({ success: false, message: "Request a new code from this session." });
+      }
+
       const code = String(req.body?.code || "").replace(/\D/g, "");
       const matches = code.length === 6 && crypto.timingSafeEqual(Buffer.from(code), Buffer.from(challenge.code));
       if (!matches) {
@@ -207,8 +232,15 @@ module.exports = function createAccountCredentialRoutes({
         });
       }
 
-      const user = await User.findById(req.user._id);
+      const user = await User.findById(req.user._id).select("+verificationEmail");
       if (!user) return res.status(404).json({ success: false, message: "Account not found." });
+
+      if (channel === "verificationEmail") {
+        if (otpStore.get(key) !== challenge) {
+          return res.status(400).json({ success: false, message: "Request a new verification code." });
+        }
+        otpStore.delete(key);
+      }
 
       // Checked again: someone else may have claimed it while the code was pending.
       if (await findOtherOwner(user, channel, challenge.value)) {
@@ -217,7 +249,9 @@ module.exports = function createAccountCredentialRoutes({
       }
 
       const before = { email: user.email, phone: user.phone, role: user.role, _id: user._id };
-      if (channel === "email") {
+      if (channel === "verificationEmail") {
+        user.verificationEmail = challenge.value;
+      } else if (channel === "email") {
         user.email = challenge.value;
         user.verifiedEmail = challenge.value;
       } else {
@@ -242,7 +276,9 @@ module.exports = function createAccountCredentialRoutes({
 
       return res.json({
         success: true,
-        message: channel === "email" ? "Email verified. You can now sign in with it." : "Mobile number verified. You can now sign in with it.",
+        message: channel === "verificationEmail"
+          ? "Verification email saved. You can receive sign-in codes there."
+          : channel === "email" ? "Email verified. You can now sign in with it." : "Mobile number verified. You can now sign in with it.",
         token: generateToken(user._id),
         details: buildSignInDetails(user),
       });

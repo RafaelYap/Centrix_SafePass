@@ -16,6 +16,13 @@ const CHANNEL_COPY = {
     keyboardType: "email-address",
     autoComplete: "email",
   },
+  verificationEmail: {
+    label: "Verification email",
+    inputLabel: "Email for verification codes",
+    placeholder: "you@example.com",
+    keyboardType: "email-address",
+    autoComplete: "email",
+  },
   phone: {
     label: "Mobile number",
     inputLabel: "Mobile number",
@@ -62,8 +69,8 @@ export default function SignInDetailsCard({ onChanged }) {
   const startChange = (nextChannel) => {
     setChannel(nextChannel);
     // "Verify" starts from the current value; "Change" and "Add" start empty for email.
-    const current = nextChannel === "email" ? details?.email : details?.phone;
-    const currentVerified = nextChannel === "email" ? details?.emailVerified : details?.phoneVerified;
+    const current = details?.[nextChannel];
+    const currentVerified = nextChannel === "verificationEmail" ? Boolean(current) : details?.[`${nextChannel}Verified`];
     setForm({ ...emptyForm, value: current && !currentVerified ? current : nextChannel === "phone" ? current || "" : "" });
     setError({ field: "", message: "" });
     setNotice("");
@@ -125,8 +132,8 @@ export default function SignInDetailsCard({ onChanged }) {
     ) : null;
 
   const renderRow = (rowChannel) => {
-    const value = rowChannel === "email" ? details?.email : details?.phone;
-    const verified = rowChannel === "email" ? details?.emailVerified : details?.phoneVerified;
+    const value = details?.[rowChannel];
+    const verified = rowChannel === "verificationEmail" ? Boolean(value) : details?.[`${rowChannel}Verified`];
     const actionLabel = !value ? "Add" : verified ? "Change" : "Verify";
     return (
       <View key={rowChannel} style={[styles.row, { borderBottomColor: colors.lineSoft }]}>
@@ -171,6 +178,10 @@ export default function SignInDetailsCard({ onChanged }) {
           ) : null}
           {renderRow("email")}
           {renderRow("phone")}
+          {renderRow("verificationEmail")}
+          <Text style={[styles.rowLabel, regular, { color: colors.muted }]}>
+            Receive sign-in codes at a separate verified address.
+          </Text>
           <View style={[styles.row, { borderBottomColor: colors.lineSoft }]}>
             <View style={styles.rowCopy}>
               <Text style={[styles.rowLabel, regular, { color: colors.muted }]}>Account ID</Text>
@@ -228,7 +239,9 @@ export default function SignInDetailsCard({ onChanged }) {
       {channel && form.step === "code" ? (
         <View style={styles.formBlock}>
           <Text style={[styles.subtitle, regular, { color: colors.ink }]}>
-            {`We sent a 6-digit code to ${form.destination}. It expires in 10 minutes.`}
+            {channel === "verificationEmail"
+              ? `We sent a setup code to ${form.destination}. Enter it here within 10 minutes to save this address.`
+              : `We sent a 6-digit code to ${form.destination}. It expires in 10 minutes.`}
           </Text>
           <Text nativeID="signin-code-label" style={[styles.fieldLabel, bold, { color: colors.ink }]}>Code</Text>
           <TextInput

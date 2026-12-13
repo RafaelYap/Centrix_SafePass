@@ -60,6 +60,7 @@ const cloneUserRecord = (record) => ({
   isActive: record.isActive !== false,
   verifiedSessions: record.verifiedSessions || [],
   verifiedEmail: record.verifiedEmail || undefined,
+  verificationEmail: record.verificationEmail || undefined,
   verifiedPhone: record.verifiedPhone || undefined,
   sessionsRevokedAt: record.sessionsRevokedAt || null,
   failedLoginAttempts: record.failedLoginAttempts || 0,
@@ -1323,7 +1324,7 @@ test("sign-in details show which email and mobile number are verified", async ()
   assert.equal(response.status, 200);
   assert.deepEqual(
     { ...response.body.details },
-    { accountId: "stu-2026-777777", email: "maria@example.com", emailVerified: true, phone: "09178889999", phoneVerified: false },
+    { accountId: "stu-2026-777777", email: "maria@example.com", emailVerified: true, verificationEmail: "", phone: "09178889999", phoneVerified: false },
   );
 });
 
@@ -1580,4 +1581,45 @@ test("sign-in verification never sends a code to a different typed email", async
   assert.equal(response.status, 403);
   assert.match(response.body.message, /enabled for this account/);
   assert.equal(response.body.destination, undefined);
+});
+
+test("a separate verification email needs inbox proof and leaves the login email intact", async () => {
+  const token = persistActiveUser("email-factor-owner", "admin");
+  const enrollment = (value) => requestJson("/api/account/sign-in-details/request", {
+    method: "POST",
+    headers: authHeader(token),
+    body: { channel: "verificationEmail", value, currentPassword: "CorrectPass123" },
+  });
+  assert.equal((await enrollment("Sapphire.SafePass+test@googlemail.com")).status, 400);
+
+  const alternate = "owner-inbox@example.com";
+  const { response, code } = await captureLoggedOtp(() => enrollment(alternate));
+  assert.equal(response.status, 200);
+  assert.match(code, /^\d{6}$/);
+  assert.equal(state.users.find((item) => item._id === "email-factor-owner").verificationEmail, undefined);
+
+  const verify = (session) => requestJson("/api/account/sign-in-details/verify", {
+    method: "POST",
+    headers: authHeader(session),
+    body: { channel: "verificationEmail", code },
+  });
+  const otherSession = jwt.sign({ userId: "email-factor-owner", jti: "other", stage: "verified" }, process.env.JWT_SECRET);
+  assert.equal((await verify(otherSession)).status, 400);
+
+  const enrolled = await verify(token);
+  assert.equal(enrolled.status, 200);
+  assert.equal(enrolled.body.details.email, "email-factor-owner@example.com");
+  assert.equal(enrolled.body.details.verificationEmail, alternate);
+  assert.equal((await loginWithPassword(alternate)).status, 401);
+  const signIn = await loginWithPassword("email-factor-owner@example.com");
+  assert.equal(signIn.status, 200);
+
+  const requestCode = (email) => requestJson("/api/auth/request-sign-in-email-otp", {
+    method: "POST",
+    headers: authHeader(signIn.body.token),
+    body: { email },
+  });
+  assert.equal((await requestCode("arbitrary@example.com")).status, 403);
+  // Real SMTP is intentionally unavailable in the test environment.
+  assert.equal((await requestCode(alternate)).status, 502);
 });

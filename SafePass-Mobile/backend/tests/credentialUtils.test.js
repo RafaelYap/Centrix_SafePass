@@ -41,7 +41,7 @@ test("an email or phone is verified only while it equals the value that passed a
 test("sign-in details and masks never expose more than needed", () => {
   assert.deepEqual(
     buildSignInDetails({ username: "stu-1", email: "A@x.com", verifiedEmail: "a@x.com", phone: "+639171234567", password: "secret" }),
-    { accountId: "stu-1", email: "a@x.com", emailVerified: true, phone: "09171234567", phoneVerified: false },
+    { accountId: "stu-1", email: "a@x.com", emailVerified: true, verificationEmail: "", phone: "09171234567", phoneVerified: false },
   );
   assert.equal(maskEmail("maria@example.com"), "m***@example.com");
   assert.equal(maskPhone("+639171234567"), "0917***4567");

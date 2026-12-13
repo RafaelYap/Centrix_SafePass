@@ -23,6 +23,7 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   phone: { type: String, default: "" },
   recoveryEmail: { type: String, select: false },
+  verificationEmail: { type: String, unique: true, sparse: true, select: false },
   assistedResetTokenHash: { type: String, select: false },
   assistedResetExpiresAt: { type: Date, select: false },
   // The exact email / mobile number (09XXXXXXXXX) that last passed a code. They count

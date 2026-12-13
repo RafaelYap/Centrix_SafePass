@@ -8,6 +8,14 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const normalizeEmail = (value = "") => String(value || "").trim().toLowerCase();
 
+const normalizeVerificationEmail = (value) => {
+  const email = normalizeEmail(value);
+  const [local, domain, extra] = email.split("@");
+  return extra === undefined && (domain === "gmail.com" || domain === "googlemail.com")
+    ? `${local.split("+")[0].replace(/\./g, "")}@gmail.com`
+    : email;
+};
+
 const isValidEmail = (value = "") => EMAIL_PATTERN.test(normalizeEmail(value));
 
 /**
@@ -52,6 +60,7 @@ const buildSignInDetails = (user = {}) => ({
   accountId: String(user.username || ""),
   email: normalizeEmail(user.email),
   emailVerified: isEmailVerified(user),
+  verificationEmail: user.verificationEmail || "",
   phone: normalizePhilippineMobile(user.phone) || String(user.phone || ""),
   phoneVerified: isPhoneVerified(user),
 });
@@ -75,5 +84,6 @@ module.exports = {
   maskEmail,
   maskPhone,
   normalizeEmail,
+  normalizeVerificationEmail,
   normalizePhilippineMobile,
 };

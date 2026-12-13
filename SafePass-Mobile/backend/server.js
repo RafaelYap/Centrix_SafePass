@@ -18,6 +18,7 @@ const Counter = require("./models/Counter");
 const {
   classifyLoginIdentifier,
   isPhoneVerified,
+  normalizeVerificationEmail,
 } = require("./utils/credentialUtils");
 const createAccountCredentialRoutes = require("./routes/accountCredentialRoutes");
 const {
@@ -9068,28 +9069,37 @@ app.post("/api/admin/notifications", authMiddleware, async (req, res) => {
 const getEmailSignInOtpKey = (req) =>
   "sign-in-email:" + crypto.createHash("sha256").update(req.token).digest("hex");
 
-const getSignInEmailDestination = (user, token) => {
+const getSignInEmailDestinations = async (user, token) => {
   const [recoveryEmail, expiresAt] = String(process.env.ADMIN_EMAIL_RECOVERY || "").split("|");
   const age = Date.now() - Number(token?.iat) * 1000;
+  const destinations = [];
   if (user.email === "admin@sapphire.edu" && normalizeUserRoleValue(user.role) === "admin" &&
       user.isActive !== false && !["inactive", "suspended", "pending"].includes(user.status) &&
       token?.stage === PASSWORD_STAGE && age >= 0 && age < 600000 &&
       Date.parse(expiresAt) > Date.now() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmail)) {
-    return recoveryEmail;
+    destinations.push(recoveryEmail);
   }
-  return user.isVerified === true && user.status === "active" && user.isActive !== false
-    ? user.email : null;
+  if (user.status === "active" && user.isActive !== false) {
+    const account = await User.findById(user._id).select("+verificationEmail");
+    if (account?.verificationEmail) destinations.push(account.verificationEmail);
+    if (user.isVerified === true && user.email) destinations.push(user.email);
+  }
+  return destinations;
 };
 
 app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
   const { user } = req;
-  const destination = getSignInEmailDestination(user, req.tokenPayload);
-  if (!destination) {
+  const destinations = await getSignInEmailDestinations(user, req.tokenPayload);
+  if (destinations.length === 0) {
     return res.status(403).json({ success: false, message: "Email verification is unavailable for this account. Ask your SafePass administrator to update your sign-in contact." });
   }
 
-  if (req.body?.email !== undefined &&
-      (typeof req.body.email !== "string" || normalizeEmailValue(req.body.email) !== normalizeEmailValue(destination))) {
+  const input = req.body?.email;
+  const destination = input === undefined
+    ? destinations[0]
+    : typeof input === "string" && destinations.find((address) =>
+        normalizeVerificationEmail(input) === normalizeVerificationEmail(address));
+  if (!destination) {
     return res.status(403).json({ success: false, message: "Enter the email address enabled for this account’s sign-in verification." });
   }
 
@@ -9132,7 +9142,8 @@ app.post("/api/auth/verify-sign-in-email-otp", allowUnverifiedSession, authMiddl
   const key = getEmailSignInOtpKey(req);
   const challenge = otpStore.get(key);
   if (!challenge || challenge.sending || challenge.expiresAt <= Date.now() ||
-      getSignInEmailDestination(req.user, req.tokenPayload) !== challenge.email) {
+      !(await getSignInEmailDestinations(req.user, req.tokenPayload)).includes(challenge.email) ||
+      otpStore.get(key) !== challenge) {
     return res.status(400).json({ success: false, message: "Request a new email code." });
   }
   const code = String(req.body?.otpCode || "");
@@ -13802,6 +13813,7 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
     delete updates.__v;
     delete updates.assistedResetTokenHash;
     delete updates.assistedResetExpiresAt;
+    delete updates.verificationEmail;
 
     const existingUser = await User.findById(req.params.id);
     if (!existingUser) {

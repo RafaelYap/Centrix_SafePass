@@ -9096,7 +9096,7 @@ const isPlaceholderSignInPhone = (phone) => {
 };
 
 // An operator can temporarily restore SMS verification for one existing admin
-// whose own number was also imported as the demo placeholder.
+// using the fixed recovery number supplied by the operator.
 const getPlaceholderRecoverySession = (account, token, phone) => {
   const [configuredEmail, configuredPhone, expiresAt] =
     String(process.env.ADMIN_SMS_RECOVERY || "").split("|");
@@ -9112,7 +9112,6 @@ const getPlaceholderRecoverySession = (account, token, phone) => {
       String(configuredEmail || "").trim().toLowerCase() && normalizeUserRoleValue(account.role) === "admin",
     active: Boolean(account) && account.isActive !== false &&
       !["inactive", "suspended", "pending"].includes(account.status),
-    phoneMatches: Boolean(account) && normalizePhoneForOtp(account.phone) === phone,
   };
   if (Object.values(eligible).every(Boolean)) return token.jti;
   if (token) {
@@ -9160,7 +9159,7 @@ app.post("/api/auth/request-otp", async (req, res) => {
       });
     }
 
-    if (signInToken && (!account || normalizePhoneForOtp(account.phone) !== cleanPhone)) {
+    if (signInToken && !recoverySession && (!account || normalizePhoneForOtp(account.phone) !== cleanPhone)) {
       return res.status(403).json({
         success: false,
         message: "Use the mobile number on your account or request a code at your verified email. If you cannot access either, contact your SafePass administrator.",
@@ -9340,7 +9339,7 @@ app.post("/api/auth/verify-otp", async (req, res) => {
       );
     }
 
-    if (signInToken && (!signInAccount || normalizePhoneForOtp(signInAccount.phone) !== cleanPhone)) {
+    if (signInToken && !recoverySession && (!signInAccount || normalizePhoneForOtp(signInAccount.phone) !== cleanPhone)) {
       return res.status(403).json({
         success: false,
         verified: false,

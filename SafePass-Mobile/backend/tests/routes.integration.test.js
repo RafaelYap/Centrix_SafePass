@@ -1489,7 +1489,7 @@ test("a duplicate SMS OTP request is rejected before sending another text", asyn
 
 test("temporary placeholder recovery requires the specified admin and the same password sign-in session", async (t) => {
   const phoneNumber = "09156717201";
-  persistActiveUser("recovery-admin", "admin", { phone: phoneNumber });
+  persistActiveUser("recovery-admin", "admin", { phone: "09123456780" });
   persistActiveUser("recovery-other", "admin", { phone: phoneNumber });
   t.after(() => { delete process.env.ADMIN_SMS_RECOVERY; });
   process.env.ADMIN_SMS_RECOVERY = `recovery-admin@example.com|${phoneNumber}|${new Date(Date.now() + 60000).toISOString()}`;

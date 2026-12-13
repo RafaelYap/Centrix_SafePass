@@ -64,3 +64,15 @@ export function layoutCheckpointLabels(labels, { width, height, zoom, markerCoor
   }
   return positioned;
 }
+
+export function getMapZoomOffset(point, { width, height }) {
+  return { x: (point.x / 100 - 0.5) * width, y: (point.y / 100 - 0.5) * height };
+}
+
+export function getAnchoredMapPan(startScale, nextScale, pan, startAnchor, nextAnchor) {
+  const ratio = nextScale / startScale;
+  return {
+    x: nextAnchor.x - (startAnchor.x - pan.x) * ratio,
+    y: nextAnchor.y - (startAnchor.y - pan.y) * ratio,
+  };
+}

@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import styles from "../styles/CampusMapStyles";
-import { getMapCoordinates, layoutCheckpointLabels } from "../utils/checkpointMap";
+import { getAnchoredMapPan, getMapCoordinates, getMapZoomOffset, layoutCheckpointLabels } from "../utils/checkpointMap";
 
 const TRACKING_FRESHNESS = {
   LIVE: "live",
@@ -108,20 +108,24 @@ const CampusMap = ({
   const mapScaleRef = useRef(safeInitialScale);
   const mapPanRef = useRef({ x: 0, y: 0 });
   const gestureStartPanRef = useRef({ x: 0, y: 0 });
-  const gestureStartScaleRef = useRef(safeInitialScale);
-  const gestureStartDistanceRef = useRef(null);
   const mapSizeRef = useRef({ width: 0, height: 500 });
   const hasMountedRef = useRef(false);
-  const markerInverseScale = useMemo(() => Animated.divide(1, scaleAnim), [scaleAnim]);
+  const zoomDelta = useMemo(() => Animated.subtract(scaleAnim, 1), [scaleAnim]);
+  const canvasRef = useRef(null);
+  const canvasOriginRef = useRef({ x: 0, y: 0 });
+  const pinchRef = useRef(null);
+  const cameraAnimationRef = useRef(null);
+  const cameraTargetRef = useRef(safeInitialScale);
+  const stopCameraAnimation = () => {
+    const animation = cameraAnimationRef.current;
+    cameraAnimationRef.current = null;
+    animation?.stop();
+  };
   const [stageSize, setStageSize] = useState(null);
   const [selectedVisitorGroupKey, setSelectedVisitorGroupKey] = useState(null);
   const rememberStageSize = ({ nativeEvent: { layout: { width, height } } }) => {
     setStageSize((previous) => previous?.width === width && previous?.height === height ? previous : { width, height });
   };
-
-  useEffect(() => {
-    mapScaleRef.current = mapScale;
-  }, [mapScale]);
 
   const clampPan = (pan, scale = mapScaleRef.current) => {
     const mapWidth = mapSizeRef.current.width || viewportWidth || 320;
@@ -142,99 +146,123 @@ const CampusMap = ({
     };
   };
 
-  const setPanPosition = (nextPan, animated = true) => {
-    const clampedPan = clampPan(nextPan);
-    mapPanRef.current = clampedPan;
+  const clampScale = (scale) => Math.max(0.5, Math.min(maxMapScale, scale));
 
-    if (animated) {
-      Animated.spring(panAnim, {
-        toValue: clampedPan,
-        useNativeDriver: Platform.OS !== "web",
-      }).start();
-      return;
-    }
-
-    panAnim.setValue(clampedPan);
+  const setCamera = (scale, pan) => {
+    mapScaleRef.current = scale;
+    mapPanRef.current = clampPan(pan, scale);
+    scaleAnim.setValue(scale);
+    panAnim.setValue(mapPanRef.current);
   };
 
-  const panResponder = useMemo(
-    () => PanResponder.create({
-      onStartShouldSetPanResponder: (event) =>
-        (event.nativeEvent?.touches?.length || 0) >= 2,
-      onStartShouldSetPanResponderCapture: (event) =>
-        (event.nativeEvent?.touches?.length || 0) >= 2,
-      onMoveShouldSetPanResponder: (event, gestureState) => {
-        const touchCount = event.nativeEvent?.touches?.length || 0;
-        const movedEnough = Math.abs(gestureState.dx) > 4 || Math.abs(gestureState.dy) > 4;
-        return touchCount >= 2 || (fullscreen && movedEnough) || (mapScaleRef.current > 1 && movedEnough);
-      },
-      onMoveShouldSetPanResponderCapture: (event, gestureState) => {
-        const touchCount = event.nativeEvent?.touches?.length || 0;
-        const movedEnough = Math.abs(gestureState.dx) > 4 || Math.abs(gestureState.dy) > 4;
-        return touchCount >= 2 || (fullscreen && movedEnough) || (mapScaleRef.current > 1 && movedEnough);
-      },
-      onPanResponderGrant: (event) => {
-        panAnim.stopAnimation();
-        scaleAnim.stopAnimation();
-        gestureStartPanRef.current = mapPanRef.current;
-        gestureStartScaleRef.current = mapScaleRef.current;
-        gestureStartDistanceRef.current = getTouchDistance(event.nativeEvent?.touches);
-      },
-      onPanResponderMove: (event, gestureState) => {
-        const touches = event.nativeEvent?.touches || [];
-        let nextScale = mapScaleRef.current;
+  const zoomAround = (scale, anchor, startScale = mapScaleRef.current, startPan = mapPanRef.current, origin = anchor) =>
+    getAnchoredMapPan(startScale, scale, startPan, origin, anchor);
 
-        if (touches.length >= 2) {
-          const nextDistance = getTouchDistance(touches);
-          if (nextDistance) {
-            if (!gestureStartDistanceRef.current) {
-              gestureStartDistanceRef.current = nextDistance;
-              gestureStartScaleRef.current = mapScaleRef.current;
-            }
-            nextScale = clampScale(
-              gestureStartScaleRef.current * (nextDistance / gestureStartDistanceRef.current),
-            );
-            mapScaleRef.current = nextScale;
-            scaleAnim.setValue(nextScale);
+  const getPinch = (touches = []) => {
+    if (touches.length < 2) return null;
+    const [first, second] = touches;
+    const { width, height } = mapSizeRef.current;
+    return {
+      distance: Math.hypot(first.pageX - second.pageX, first.pageY - second.pageY),
+      center: {
+        x: (first.pageX + second.pageX) / 2 - canvasOriginRef.current.x - width / 2,
+        y: (first.pageY + second.pageY) / 2 - canvasOriginRef.current.y - height / 2,
+      },
+    };
+  };
+
+  const panResponder = useMemo(() => {
+    const shouldMove = (event, { dx, dy }) =>
+      event.nativeEvent.touches?.length >= 2 ||
+      ((fullscreen || mapScaleRef.current > 1) && Math.hypot(dx, dy) > 4);
+    const finish = () => {
+      pinchRef.current = null;
+      setMapScale(mapScaleRef.current);
+    };
+    let dragOffset = { x: 0, y: 0 };
+
+    return PanResponder.create({
+      onStartShouldSetPanResponderCapture: (event) => event.nativeEvent.touches?.length >= 2,
+      onMoveShouldSetPanResponderCapture: shouldMove,
+      onPanResponderGrant: (event) => {
+        stopCameraAnimation();
+        const touches = event.nativeEvent.touches?.map(({ pageX, pageY }) => ({ pageX, pageY }));
+        const rememberPinch = () => {
+          const pinch = getPinch(touches);
+          if (pinch?.distance && !pinchRef.current) {
+            pinchRef.current = { ...pinch, scale: mapScaleRef.current, pan: mapPanRef.current };
           }
+        };
+        gestureStartPanRef.current = mapPanRef.current;
+        pinchRef.current = null;
+        dragOffset = { x: 0, y: 0 };
+        const canvas = canvasRef.current;
+        if (Platform.OS === "web" && canvas?.getBoundingClientRect) {
+          const bounds = canvas.getBoundingClientRect();
+          canvasOriginRef.current = { x: bounds.left + window.scrollX, y: bounds.top + window.scrollY };
+          rememberPinch();
+        } else {
+          canvas?.measure?.((x, y, width, height, pageX, pageY) => {
+            canvasOriginRef.current = { x: pageX, y: pageY };
+          });
+          rememberPinch();
+        }
+      },
+      onPanResponderMove: (event, { dx, dy }) => {
+        const pinch = getPinch(event.nativeEvent.touches);
+        if (pinch?.distance) {
+          if (!pinchRef.current) {
+            pinchRef.current = { ...pinch, scale: mapScaleRef.current, pan: mapPanRef.current };
+          }
+          const start = pinchRef.current;
+          const scale = clampScale(start.scale * pinch.distance / start.distance);
+          setCamera(scale, zoomAround(scale, pinch.center, start.scale, start.pan, start.center));
+          return;
         }
 
-        const nextPan = clampPan(
-          {
-            x: gestureStartPanRef.current.x + gestureState.dx,
-            y: gestureStartPanRef.current.y + gestureState.dy,
-          },
-          nextScale,
-        );
-        panAnim.setValue(nextPan);
-      },
-      onPanResponderRelease: (_, gestureState) => {
-        const nextScale = clampScale(scaleAnim.__getValue?.() ?? mapScaleRef.current);
-        mapScaleRef.current = nextScale;
-        setMapScale(nextScale);
-        scaleAnim.setValue(nextScale);
-        setPanPosition({
-          x: gestureStartPanRef.current.x + gestureState.dx,
-          y: gestureStartPanRef.current.y + gestureState.dy,
+        if (pinchRef.current) {
+          pinchRef.current = null;
+          gestureStartPanRef.current = mapPanRef.current;
+          dragOffset = { x: dx, y: dy };
+        }
+        setCamera(mapScaleRef.current, {
+          x: gestureStartPanRef.current.x + dx - dragOffset.x,
+          y: gestureStartPanRef.current.y + dy - dragOffset.y,
         });
-        gestureStartDistanceRef.current = null;
       },
-      onPanResponderTerminate: (_, gestureState) => {
-        const nextScale = clampScale(scaleAnim.__getValue?.() ?? mapScaleRef.current);
-        mapScaleRef.current = nextScale;
-        setMapScale(nextScale);
-        scaleAnim.setValue(nextScale);
-        setPanPosition({
-          x: gestureStartPanRef.current.x + gestureState.dx,
-          y: gestureStartPanRef.current.y + gestureState.dy,
-        });
-        gestureStartDistanceRef.current = null;
-      },
-      onPanResponderTerminationRequest: () => !fullscreen,
+      onPanResponderRelease: finish,
+      onPanResponderTerminate: finish,
+      onPanResponderTerminationRequest: () => !fullscreen && !pinchRef.current,
       onShouldBlockNativeResponder: () => fullscreen,
-    }),
-    [activeFloor, fullscreen, maxMapScale, viewportWidth],
-  );
+    });
+  }, [activeFloor, fullscreen, maxMapScale, viewportWidth]);
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const canvas = canvasRef.current;
+    if (!canvas?.addEventListener) return;
+    let settle;
+    const onWheel = (event) => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      stopCameraAnimation();
+      const bounds = canvas.getBoundingClientRect();
+      const anchor = {
+        x: event.clientX - bounds.left - bounds.width / 2,
+        y: event.clientY - bounds.top - bounds.height / 2,
+      };
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? bounds.height : 1;
+      const scale = clampScale(mapScaleRef.current * Math.exp(-event.deltaY * unit * 0.002));
+      setCamera(scale, zoomAround(scale, anchor));
+      clearTimeout(settle);
+      settle = setTimeout(() => setMapScale(mapScaleRef.current), 100);
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      clearTimeout(settle);
+      canvas.removeEventListener("wheel", onWheel);
+    };
+  }, [activeFloor, fullscreen, maxMapScale, viewportWidth]);
 
   const normalizeFloorId = (floorId) => {
     if (floorId === "mezzanine") {
@@ -283,6 +311,7 @@ const CampusMap = ({
   }, [defaultFloorId, selectedFloor]);
 
   const resetMapView = () => {
+    stopCameraAnimation();
     setSelectedVisitorGroupKey(null);
     mapScaleRef.current = safeInitialScale;
     mapPanRef.current = { x: 0, y: 0 };
@@ -316,12 +345,12 @@ const CampusMap = ({
         Animated.timing(routePulseAnim, {
           toValue: 1,
           duration: 1200,
-          useNativeDriver: Platform.OS !== "web",
+          useNativeDriver: false,
         }),
         Animated.timing(routePulseAnim, {
           toValue: 0,
           duration: 1200,
-          useNativeDriver: Platform.OS !== "web",
+          useNativeDriver: false,
         }),
       ]),
     );
@@ -375,24 +404,20 @@ const CampusMap = ({
 
   const getVisitorCoordinates = (visitor) => getMapCoordinates(visitor?.location?.coordinates);
 
-  // Get visitor position style based on coordinates
-  const getVisitorPositionStyle = (visitor) => {
-    const { x, y } = getVisitorCoordinates(visitor);
+  // Only the artwork scales. Overlay anchors translate from the same stage center.
+  const projectAnchor = (x, y, offsetX = 0, offsetY = 0) => {
+    const point = { x: Number.parseFloat(x), y: Number.parseFloat(y) };
+    const offset = getMapZoomOffset(point, stageSize || mapSizeRef.current);
     return {
-      position: "absolute",
-      left: `${x}%`,
-      top: `${y}%`,
-      marginLeft: -12,
-      marginTop: -12,
+      left: `${point.x}%`,
+      top: `${point.y}%`,
+      marginLeft: offsetX,
+      marginTop: offsetY,
+      transform: [
+        { translateX: Animated.multiply(zoomDelta, offset.x) },
+        { translateY: Animated.multiply(zoomDelta, offset.y) },
+      ],
     };
-  };
-
-  const getTouchDistance = (touches = []) => {
-    if (!touches || touches.length < 2) return null;
-    const [firstTouch, secondTouch] = touches;
-    const deltaX = firstTouch.pageX - secondTouch.pageX;
-    const deltaY = firstTouch.pageY - secondTouch.pageY;
-    return Math.sqrt(deltaX * deltaX + deltaY * deltaY);
   };
 
   // Get visitor status color
@@ -593,8 +618,8 @@ const CampusMap = ({
         <Animated.View
           key={office.id}
           style={{
-            position: "absolute", left: position.x, top: position.y, zIndex: 5,
-            transformOrigin: "left top", transform: [{ scale: markerInverseScale }],
+            position: "absolute", zIndex: 5,
+            ...projectAnchor(position.x, position.y),
           }}
         >
           <MapPressable
@@ -619,7 +644,9 @@ const CampusMap = ({
     if (!labels.length) return null;
 
     if (!stageSize?.width || !stageSize?.height) return null;
-    const markerCoordinates = visibleVisitors.map((visitor) => visitor.location.coordinates);
+    const markerCoordinates = showVisitorMarkers
+      ? visitorGroups.map(({ primaryVisitor }) => primaryVisitor.location.coordinates)
+      : [];
     return layoutCheckpointLabels(labels, { ...stageSize, zoom: mapScale, markerCoordinates }).map(
       ({ label, labelWidth, labelHeight, lineCount, fontSize, offsetY }) => (
         <Animated.View
@@ -628,13 +655,9 @@ const CampusMap = ({
           style={[
             styles.mapTextLabel,
             {
-              left: `${Number.parseFloat(label.x)}%`,
-              top: `${Number.parseFloat(label.y)}%`,
-              marginLeft: -labelWidth / 2,
+              ...projectAnchor(label.x, label.y, -labelWidth / 2, offsetY),
               width: labelWidth,
               minHeight: labelHeight,
-              transformOrigin: "center top",
-              transform: [{ scale: markerInverseScale }, { translateY: offsetY }],
             },
           ]}
         >
@@ -691,8 +714,7 @@ const CampusMap = ({
     return visitorGroups.map(({ key, visitors: groupVisitors, primaryVisitor }) => {
       const visitor = primaryVisitor;
       const statusColor = getVisitorMarkerColor(visitor);
-      const positionStyle = getVisitorPositionStyle(visitor);
-      const markerTransform = [{ scale: markerInverseScale }];
+      const { x, y } = getVisitorCoordinates(visitor);
       const isHovered =
         hoveredVisitorGroupKey === key ||
         groupVisitors.some((groupVisitor) => hoveredVisitor?.id === groupVisitor.id);
@@ -700,7 +722,7 @@ const CampusMap = ({
       return (
         <Animated.View
           key={key}
-          style={[styles.visitorMarker, positionStyle, { transform: markerTransform }]}
+          style={[styles.visitorMarker, projectAnchor(x, y, -12, -12)]}
           onMouseEnter={() => {
             setHoveredVisitorGroupKey(key);
             onVisitorHover?.(visitor);
@@ -757,30 +779,10 @@ const CampusMap = ({
     return visibleDestinations.map((marker) => {
       const position = marker.position || getOfficePosition(marker.officeId);
       if (!position) return null;
-      const left = typeof position.x === "number" ? `${position.x}%` : position.x;
-      const top = typeof position.y === "number" ? `${position.y}%` : position.y;
-
       return (
         <Animated.View
           key={marker.id || marker.officeId || marker.label}
-          style={[
-            styles.destinationMarker,
-            { left, top },
-            {
-              transformOrigin: "left top",
-              transform: [
-                { scale: markerInverseScale },
-                { translateX: -13 },
-                { translateY: -13 },
-                {
-                  scale: routePulseAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.98, 1.05],
-                  }),
-                },
-              ],
-            },
-          ]}
+          style={[styles.destinationMarker, projectAnchor(position.x, position.y, -13, -13)]}
         >
           <Animated.View
             style={[
@@ -853,16 +855,19 @@ const CampusMap = ({
     const verticalTop = Math.min(start.y, end.y);
     const verticalHeight = Math.max(Math.abs(end.y - start.y), 1.5);
 
+    const horizontalAnchor = projectAnchor(horizontalLeft, start.y);
+    const verticalAnchor = projectAnchor(end.x, verticalTop);
+
     return (
       <View style={[styles.routeGuideLayer, { pointerEvents: "none" }]}>
         <Animated.View
           style={[
             styles.routeGuideSegment,
             {
-              left: `${horizontalLeft}%`,
-              top: `${start.y}%`,
+              ...horizontalAnchor,
               width: `${horizontalWidth}%`,
-              transform: [{ scaleY: markerInverseScale }],
+              transformOrigin: "left top",
+              transform: [...horizontalAnchor.transform, { scaleX: scaleAnim }],
               opacity: routePulseAnim.interpolate({
                 inputRange: [0, 1],
                 outputRange: [0.42, 0.82],
@@ -875,10 +880,10 @@ const CampusMap = ({
             styles.routeGuideSegment,
             styles.routeGuideSegmentVertical,
             {
-              left: `${end.x}%`,
-              top: `${verticalTop}%`,
+              ...verticalAnchor,
               height: `${verticalHeight}%`,
-              transform: [{ scaleX: markerInverseScale }],
+              transformOrigin: "left top",
+              transform: [...verticalAnchor.transform, { scaleY: scaleAnim }],
               opacity: routePulseAnim.interpolate({
                 inputRange: [0, 1],
                 outputRange: [0.42, 0.82],
@@ -891,20 +896,8 @@ const CampusMap = ({
           style={[
             styles.routeStartMarker,
             {
-              left: `${(start.x + end.x) / 2}%`,
-              top: `${(start.y + end.y) / 2}%`,
+              ...projectAnchor((start.x + end.x) / 2, (start.y + end.y) / 2, -10, -10),
               backgroundColor: "rgba(10, 61, 145, 0.85)",
-              transform: [
-                { translateX: -10 },
-                { translateY: -10 },
-                { scale: markerInverseScale },
-                {
-                  scale: routePulseAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.9, 1.2],
-                  }),
-                },
-              ],
             },
           ]}
         >
@@ -914,9 +907,7 @@ const CampusMap = ({
           style={[
             styles.routeStartMarker,
             {
-              left: `${start.x}%`,
-              top: `${start.y}%`,
-              transform: [{ translateX: -18 }, { translateY: -18 }, { scale: markerInverseScale }],
+              ...projectAnchor(start.x, start.y, -18, -18),
             },
           ]}
         >
@@ -926,52 +917,40 @@ const CampusMap = ({
     );
   };
 
-  // Handle zoom
-  const clampScale = (scale) => Math.max(0.5, Math.min(maxMapScale, scale));
-
-  const handleZoomIn = () => {
-    const newScale = clampScale(mapScale + 0.25);
-    mapScaleRef.current = newScale;
-    setMapScale(newScale);
-    Animated.spring(scaleAnim, {
-      toValue: newScale,
-      useNativeDriver: Platform.OS !== "web",
-    }).start();
+  const animateCamera = (scale, pan) => {
+    stopCameraAnimation();
+    cameraTargetRef.current = scale;
+    const fromScale = mapScaleRef.current;
+    const fromPan = mapPanRef.current;
+    const targetPan = clampPan(pan, scale);
+    const progress = new Animated.Value(0);
+    const subscription = progress.addListener(({ value }) => {
+      setCamera(fromScale + (scale - fromScale) * value, {
+        x: fromPan.x + (targetPan.x - fromPan.x) * value,
+        y: fromPan.y + (targetPan.y - fromPan.y) * value,
+      });
+    });
+    const animation = Animated.timing(progress, { toValue: 1, duration: 180, useNativeDriver: false });
+    cameraAnimationRef.current = animation;
+    animation.start(({ finished }) => {
+      progress.removeListener(subscription);
+      if (cameraAnimationRef.current !== animation) return;
+      cameraAnimationRef.current = null;
+      if (finished) setCamera(scale, targetPan);
+      setMapScale(mapScaleRef.current);
+    });
   };
 
-  const handleZoomOut = () => {
-    const newScale = clampScale(mapScale - 0.25);
-    mapScaleRef.current = newScale;
-    setMapScale(newScale);
-    const nextPan = clampPan(mapPanRef.current, newScale);
-    mapPanRef.current = nextPan;
-    Animated.parallel([
-      Animated.spring(scaleAnim, {
-        toValue: newScale,
-        useNativeDriver: Platform.OS !== "web",
-      }),
-      Animated.spring(panAnim, {
-        toValue: nextPan,
-        useNativeDriver: Platform.OS !== "web",
-      }),
-    ]).start();
+  useEffect(() => stopCameraAnimation, []);
+
+  const stepZoom = (step) => {
+    const scale = clampScale((cameraAnimationRef.current ? cameraTargetRef.current : mapScaleRef.current) + step);
+    animateCamera(scale, zoomAround(scale, { x: 0, y: 0 }));
   };
 
   const handleReset = () => {
     setSelectedVisitorGroupKey(null);
-    mapScaleRef.current = safeInitialScale;
-    mapPanRef.current = { x: 0, y: 0 };
-    setMapScale(safeInitialScale);
-    Animated.parallel([
-      Animated.spring(scaleAnim, {
-        toValue: safeInitialScale,
-        useNativeDriver: Platform.OS !== "web",
-      }),
-      Animated.spring(panAnim, {
-        toValue: { x: 0, y: 0 },
-        useNativeDriver: Platform.OS !== "web",
-      }),
-    ]).start();
+    animateCamera(safeInitialScale, { x: 0, y: 0 });
   };
 
   const handleCenterDestination = () => {
@@ -989,18 +968,11 @@ const CampusMap = ({
       return;
     }
     const targetScale = Math.min(maxMapScale, 1.8);
-    const mapWidth = mapSizeRef.current.width || viewportWidth || 320;
-    const mapHeight = mapSizeRef.current.height || 500;
-    const targetX = (50 - Number(position.x || 50)) * (mapWidth / 100) * 0.8;
-    const targetY = (50 - Number(position.y || 50)) * (mapHeight / 100) * 0.8;
-    const clamped = clampPan({ x: targetX, y: targetY }, targetScale);
-    mapScaleRef.current = targetScale;
-    setMapScale(targetScale);
-    setPanPosition(clamped, true);
-    Animated.spring(scaleAnim, {
-      toValue: targetScale,
-      useNativeDriver: Platform.OS !== "web",
-    }).start();
+    const offset = getMapZoomOffset({
+      x: Number.parseFloat(position.x),
+      y: Number.parseFloat(position.y),
+    }, stageSize || mapSizeRef.current);
+    animateCamera(targetScale, { x: -offset.x * targetScale, y: -offset.y * targetScale });
   };
 
   const floorPlanImage = getFloorPlanImage();
@@ -1028,10 +1000,14 @@ const CampusMap = ({
       {showFloorNavigation ? renderFloorNavigation() : null}
       
       <View
+        ref={canvasRef}
         style={[styles.mapCanvas, fullscreen && styles.mapCanvasFullscreen]}
         onLayout={(event) => {
           mapSizeRef.current = event.nativeEvent.layout;
-          setPanPosition(mapPanRef.current, false);
+          setCamera(mapScaleRef.current, mapPanRef.current);
+          canvasRef.current?.measure?.((x, y, width, height, pageX, pageY) => {
+            canvasOriginRef.current = { x: pageX, y: pageY };
+          });
         }}
       >
         <Animated.View
@@ -1044,7 +1020,6 @@ const CampusMap = ({
               transform: [
                 { translateX: panAnim.x },
                 { translateY: panAnim.y },
-                { scale: scaleAnim },
               ],
             },
           ]}
@@ -1059,12 +1034,14 @@ const CampusMap = ({
                 { aspectRatio: blueprintAspectRatio },
               ]}
             >
-              <Image
-                source={floorPlanImage}
-                style={styles.floorPlanImage}
-                resizeMode="stretch"
-                onError={() => setImageError(true)}
-              />
+              <Animated.View pointerEvents="none" style={[styles.floorPlanImage, { transform: [{ scale: scaleAnim }] }]}>
+                <Image
+                  source={floorPlanImage}
+                  style={styles.floorPlanImage}
+                  resizeMode="stretch"
+                  onError={() => setImageError(true)}
+                />
+              </Animated.View>
 
               {/* Text labels, visitors, and destinations share the blueprint coordinate space. */}
               {shouldShowMapLabels ? renderMapLabels() : null}
@@ -1073,7 +1050,7 @@ const CampusMap = ({
               {renderDestinationMarkers()}
             </View>
           ) : (
-            <>
+            <View onLayout={rememberStageSize} style={styles.fallbackMapStage}>
               <View style={styles.floorPlanPlaceholder}>
                 <View style={styles.floorPlanContent}>
                   <Ionicons
@@ -1111,7 +1088,7 @@ const CampusMap = ({
               {renderRouteGuide()}
               {renderVisitorMarkers()}
               {renderDestinationMarkers()}
-            </>
+            </View>
           )}
         </Animated.View>
 
@@ -1121,14 +1098,14 @@ const CampusMap = ({
         <View style={styles.mapControls}>
           <MapPressable
             style={[styles.mapControlButton, styles.mapControlButtonPrimary]}
-            onPress={handleZoomIn}
+            onPress={() => stepZoom(0.25)}
             accessibilityLabel="Zoom map in"
           >
             <Ionicons name="add" size={20} color={designColors.surface} />
           </MapPressable>
           <MapPressable
             style={styles.mapControlButton}
-            onPress={handleZoomOut}
+            onPress={() => stepZoom(-0.25)}
             accessibilityLabel="Zoom map out"
           >
             <Ionicons name="remove" size={20} color={designColors.runway} />

@@ -132,6 +132,11 @@ export default StyleSheet.create({
     left: 0,
   },
 
+  fallbackMapStage: {
+    width: "100%",
+    height: "100%",
+  },
+
   floorPlanPlaceholder: {
     width: "100%",
     minHeight: 500,

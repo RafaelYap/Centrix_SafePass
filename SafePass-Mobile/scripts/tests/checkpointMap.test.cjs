@@ -44,3 +44,26 @@ test("labels stay the same size as zoom changes and prioritize checkpoints when 
   assert.equal(large[0].fontSize, small[0].fontSize);
   assert.equal(large[0].labelWidth, small[0].labelWidth);
 });
+
+test("overlay anchors follow artwork coordinates at every zoom without changing their size", async () => {
+  const { getMapZoomOffset } = await checkpointMap;
+  const stage = { width: 940, height: 280 };
+  const point = { x: 23, y: 67 };
+  const offset = getMapZoomOffset(point, stage);
+  for (const zoom of [0.5, 1, 1.75, 2.2, 3]) {
+    const projectedX = stage.width * point.x / 100 + offset.x * (zoom - 1);
+    const projectedY = stage.height * point.y / 100 + offset.y * (zoom - 1);
+    assert.ok(Math.abs(projectedX - (stage.width / 2 + offset.x * zoom)) < 1e-9);
+    assert.ok(Math.abs(projectedY - (stage.height / 2 + offset.y * zoom)) < 1e-9);
+  }
+});
+
+test("zooming and moving a pinch preserve the map point under its center", async () => {
+  const { getAnchoredMapPan } = await checkpointMap;
+  const before = { x: 96, y: -57 };
+  const after = { x: 124, y: -40 };
+  const pan = { x: 20, y: 11 };
+  const next = getAnchoredMapPan(1.25, 2.5, pan, before, after);
+  assert.deepEqual(next, { x: -28, y: 96 });
+  assert.deepEqual(getAnchoredMapPan(2.5, 1.25, next, after, before), pan);
+});

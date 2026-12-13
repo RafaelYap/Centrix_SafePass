@@ -9095,6 +9095,26 @@ const isPlaceholderSignInPhone = (phone) => {
   return ["09156717201", ...configured].some((value) => normalizePhoneForOtp(value) === phone);
 };
 
+// An operator can temporarily restore SMS verification for one existing admin
+// whose own number was also imported as the demo placeholder.
+const getPlaceholderRecoverySession = (account, token, phone) => {
+  const [configuredEmail, configuredPhone, expiresAt] =
+    String(process.env.ADMIN_SMS_RECOVERY || "").split("|");
+  const now = Date.now();
+  const issuedAt = Number(token?.iat) * 1000;
+  const revokedAt = account?.sessionsRevokedAt ? new Date(account.sessionsRevokedAt).getTime() : 0;
+  if (
+    !configuredEmail || normalizePhoneForOtp(configuredPhone) !== phone ||
+    !(Date.parse(expiresAt) > now) ||
+    account?.email !== configuredEmail || account.role !== "admin" ||
+    account.status !== "active" || account.isActive === false ||
+    normalizePhoneForOtp(account.phone) !== phone ||
+    token?.stage !== "password" || typeof token.jti !== "string" || !token.jti ||
+    !(issuedAt <= now && now - issuedAt < 10 * 60 * 1000) || issuedAt < revokedAt
+  ) return null;
+  return token.jti;
+};
+
 const isUnsupportedSmsSender = (error) =>
   /smart\s*\/\s*tnt|shared sender name/i.test(String(error?.data?.message || error?.message || ""));
 
@@ -9121,25 +9141,24 @@ app.post("/api/auth/request-otp", async (req, res) => {
       });
     }
 
-    if (isPlaceholderSignInPhone(cleanPhone)) {
+    const signInToken = readSignInToken(req);
+    const account = signInToken
+      ? await User.findById(signInToken.userId).select("phone email role status isActive sessionsRevokedAt")
+      : null;
+    const placeholder = isPlaceholderSignInPhone(cleanPhone);
+    const recoverySession = placeholder ? getPlaceholderRecoverySession(account, signInToken, cleanPhone) : null;
+    if (placeholder && !recoverySession) {
       return res.status(400).json({
         success: false,
         message: "This account uses a placeholder mobile number. Use your verified email or contact your SafePass administrator to update your account.",
       });
     }
 
-    // A signed-in request (the updated app sends its login token) may only send a
-    // code to the account's own number. Older apps send no token here; for them the
-    // number is checked when the code is verified.
-    const signInToken = readSignInToken(req);
-    if (signInToken) {
-      const account = await User.findById(signInToken.userId).select("phone");
-      if (!account || normalizePhoneForOtp(account.phone) !== cleanPhone) {
-        return res.status(403).json({
-          success: false,
-          message: "Use the mobile number on your account or request a code at your verified email. If you cannot access either, contact your SafePass administrator.",
-        });
-      }
+    if (signInToken && (!account || normalizePhoneForOtp(account.phone) !== cleanPhone)) {
+      return res.status(403).json({
+        success: false,
+        message: "Use the mobile number on your account or request a code at your verified email. If you cannot access either, contact your SafePass administrator.",
+      });
     }
 
     const retryAfter = Math.ceil(((phoneOtpSendCooldowns.get(cleanPhone) || 0) - Date.now()) / 1000);
@@ -9239,6 +9258,7 @@ app.post("/api/auth/request-otp", async (req, res) => {
       code: otpCode,
       expiresAt: Date.now() + 5 * 60 * 1000,
       attempts: 0,
+      ...(recoverySession ? { recoverySession } : {}),
     });
     logPhoneOtpForDemo({
       phoneNumber: cleanPhone,
@@ -9280,7 +9300,13 @@ app.post("/api/auth/verify-otp", async (req, res) => {
       });
     }
 
-    if (isPlaceholderSignInPhone(cleanPhone)) {
+    const signInToken = readSignInToken(req);
+    const signInAccount = signInToken
+      ? await User.findById(signInToken.userId).select("phone email role status isActive sessionsRevokedAt")
+      : null;
+    const placeholder = isPlaceholderSignInPhone(cleanPhone);
+    const recoverySession = placeholder ? getPlaceholderRecoverySession(signInAccount, signInToken, cleanPhone) : null;
+    if (placeholder && !recoverySession) {
       return res.status(400).json({
         success: false,
         verified: false,
@@ -9308,25 +9334,17 @@ app.post("/api/auth/verify-otp", async (req, res) => {
       );
     }
 
-    // When this verifies a sign-in, the code must have gone to that account's own
-    // number. Checked before the code is used, so a code to another number can't
-    // upgrade someone else's login.
-    const signInToken = readSignInToken(req);
-    let signInAccount = null;
-    if (signInToken) {
-      signInAccount = await User.findById(signInToken.userId).select("phone");
-      if (!signInAccount || normalizePhoneForOtp(signInAccount.phone) !== cleanPhone) {
-        return res.status(403).json({
-          success: false,
-          verified: false,
-          message: "Use the mobile number on your account or request a code at your verified email. If you cannot access either, contact your SafePass administrator.",
-        });
-      }
+    if (signInToken && (!signInAccount || normalizePhoneForOtp(signInAccount.phone) !== cleanPhone)) {
+      return res.status(403).json({
+        success: false,
+        verified: false,
+        message: "Use the mobile number on your account or request a code at your verified email. If you cannot access either, contact your SafePass administrator.",
+      });
     }
 
     const storedData = otpStore.get(cleanPhone);
 
-    if (!storedData) {
+    if (!storedData || (placeholder && storedData.recoverySession !== recoverySession)) {
       return res.status(400).json({
         success: false,
         verified: false,

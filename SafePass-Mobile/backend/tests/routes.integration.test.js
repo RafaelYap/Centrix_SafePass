@@ -1486,3 +1486,33 @@ test("a duplicate SMS OTP request is rejected before sending another text", asyn
   });
   assert.equal(verified.status, 200);
 });
+
+test("temporary placeholder recovery requires the specified admin and the same password sign-in session", async (t) => {
+  const phoneNumber = "09156717201";
+  persistActiveUser("recovery-admin", "admin", { phone: phoneNumber });
+  persistActiveUser("recovery-other", "admin", { phone: phoneNumber });
+  t.after(() => { delete process.env.ADMIN_SMS_RECOVERY; });
+  process.env.ADMIN_SMS_RECOVERY = `recovery-admin@example.com|${phoneNumber}|${new Date(Date.now() + 60000).toISOString()}`;
+  const login = await loginWithPassword("recovery-admin@example.com");
+  const anotherLogin = await loginWithPassword("recovery-admin@example.com");
+  const otherAdmin = await loginWithPassword("recovery-other@example.com");
+  const attempt = (route, token, extra = {}) => requestJson(`/api/auth/${route}-otp`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: { phoneNumber, ...extra },
+  });
+  assert.equal((await attempt("request")).status, 400);
+  assert.equal((await attempt("request", otherAdmin.body.token)).status, 400);
+  const { response, code } = await captureLoggedOtp(() => attempt("request", login.body.token));
+  assert.equal(response.status, 200);
+  assert.match(code, /^\d{6}$/);
+  assert.equal((await attempt("verify", anotherLogin.body.token, { otpCode: code })).status, 400);
+  assert.equal((await attempt("verify", otherAdmin.body.token, { otpCode: code })).status, 400);
+  const verified = await attempt("verify", login.body.token, { otpCode: code });
+  assert.equal(verified.status, 200);
+  assert.equal((await requestJson("/api/profile", {
+    headers: { Authorization: `Bearer ${verified.body.token}` },
+  })).status, 200);
+  process.env.ADMIN_SMS_RECOVERY = `recovery-admin@example.com|${phoneNumber}|2000-01-01T00:00:00.000Z`;
+  assert.equal((await attempt("request", anotherLogin.body.token)).status, 400);
+});

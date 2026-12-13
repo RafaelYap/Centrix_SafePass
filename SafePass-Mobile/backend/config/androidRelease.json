@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.09",
-  "buildNumber": 109,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.09/CentrixMobile.apk",
+  "latestVersion": "1.10",
+  "buildNumber": 110,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.10/CentrixMobile.apk",
   "releaseNotes": [
     "Keep campus map labels and markers readable while zooming.",
-    "Show verified visitor checkpoints and recent access events on the Security map.",
-    "Filter campus checkpoint activity and history from the Admin map."
+    "Zoom smoothly using buttons, a mouse wheel, a trackpad, or touch pinch.",
+    "Keep map markers aligned with their recorded coordinates while zooming."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-13T02:52:18.970Z"
+  "publishedAt": "2026-12-13T05:13:39.147Z"
 }

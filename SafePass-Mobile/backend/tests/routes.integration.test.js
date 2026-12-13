@@ -1572,7 +1572,7 @@ test("assisted reset consumes a matching token once and revokes existing session
 });
 
 test("sign-in verification never sends a code to a different typed email", async () => {
-  persistActiveUser("otp-email-owner", "admin");
+  persistActiveUser("otp-email-owner", "admin", { verifiedEmail: "otp-email-owner@example.com" });
   const login = await loginWithPassword("otp-email-owner@example.com");
   assert.equal(login.status, 200);
   const response = await requestJson("/api/auth/request-sign-in-email-otp", {
@@ -1628,7 +1628,7 @@ test("a separate verification email needs inbox proof and leaves the login email
 
 test("admin assigns an unverified OTP email separately from the login address", async () => {
   const admin = persistActiveUser("assign-email-admin", "admin");
-  const owner = persistActiveUser("assign-email-owner", "security");
+  const owner = persistActiveUser("assign-email-owner", "security", { isVerified: false });
   const address = "assigned-otp@example.com";
   const assign = (session, value) => requestJson("/api/admin/users/assign-email-owner", {
     method: "PUT",
@@ -1654,6 +1654,7 @@ test("admin assigns an unverified OTP email separately from the login address", 
   assert.equal((await requestCode("someone-else@example.com")).status, 403);
   // This route selected the assigned inbox, but SMTP is intentionally unavailable here.
   assert.equal((await requestCode(address)).status, 502);
+  assert.equal((await requestCode()).status, 502);
 });
 
 test("admin OTP email assignment is limited to staff, teachers, and security", async () => {

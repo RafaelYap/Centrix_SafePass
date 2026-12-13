@@ -17,6 +17,7 @@ const AppSettings = require("./models/AppSettings");
 const Counter = require("./models/Counter");
 const {
   classifyLoginIdentifier,
+  isEmailVerified,
   isPhoneVerified,
   isSharedRecoveryInbox,
   normalizeVerificationEmail,
@@ -9091,7 +9092,7 @@ const getSignInEmailDestinations = async (user, token) => {
         token?.stage === PASSWORD_STAGE && !isSharedRecoveryInbox(account.pendingVerificationEmail)) {
       pending = account.pendingVerificationEmail;
     }
-    if (user.isVerified === true && user.email) destinations.push(user.email);
+    if (isEmailVerified(user)) destinations.push(user.email);
   }
   return { destinations, pending };
 };
@@ -9106,7 +9107,7 @@ app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMidd
 
   const input = req.body?.email;
   const destination = input === undefined
-    ? destinations[0]
+    ? pending || destinations[0]
     : typeof input === "string" && allowed.find((address) =>
         normalizeVerificationEmail(input) === normalizeVerificationEmail(address));
   if (!destination) {

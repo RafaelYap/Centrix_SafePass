@@ -1510,66 +1510,6 @@ const generateToken = (userId, { stage = "verified" } = {}) => {
   );
 };
 
-/** Another account whose verified, current mobile number is this one. */
-const findOtherVerifiedPhoneOwner = async (userId, cleanPhone) => {
-  const holder = await User.findOne({ verifiedPhone: cleanPhone, _id: { $ne: userId } });
-  return holder && isPhoneVerified(holder) ? holder : null;
-};
-
-/**
- * After a sign-in code to `cleanPhone` is verified, make it the account's verified
- * mobile number. If it differs from the number on file (the person couldn't use
- * their old one), alert the account's email and record it in the activity log.
- * @returns {Promise<boolean>} true when the mobile number changed.
- */
-const adoptSignInPhone = async (userId, cleanPhone, req) => {
-  const user = await User.findById(userId);
-  if (!user) return false;
-  const previousPhone = normalizePhoneForOtp(user.phone);
-  const changed = previousPhone !== cleanPhone;
-  if (!changed) {
-    // Their own number on file. Mark it verified only if no other account holds it
-    // verified, so accounts sharing one number don't take it from each other.
-    if (user.verifiedPhone !== cleanPhone && !(await findOtherVerifiedPhoneOwner(user._id, cleanPhone))) {
-      user.verifiedPhone = cleanPhone;
-      await user.save();
-    }
-    return false;
-  }
-
-  // Free the number from accounts where it is no longer the current phone.
-  await User.updateMany(
-    { verifiedPhone: cleanPhone, _id: { $ne: user._id } },
-    { $unset: { verifiedPhone: 1 } },
-  );
-  user.phone = cleanPhone;
-  user.verifiedPhone = cleanPhone;
-  await user.save();
-  if (!changed) return false;
-
-  const maskedNew = `${cleanPhone.slice(0, 4)}***${cleanPhone.slice(-4)}`;
-  if (user.email) {
-    sendEmail(
-      user.email,
-      "Your SafePass mobile number was changed",
-      `Hi ${user.firstName || ""},\n\nThe mobile number on your SafePass account was changed to ${maskedNew} while signing in on ${new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" })}.\n\nIf this was you, no action is needed. If it wasn't, change your password right away and contact your SafePass administrator.\n\n${getSupportEmailSignature()}`,
-    ).catch((error) => console.error("Mobile change alert email error:", error?.message || error));
-  }
-  await createSystemActivity({
-    actorUser: user,
-    relatedUser: user,
-    activityType: "sign_in_mobile_changed",
-    status: "granted",
-    location: "Sign-in",
-    notes: `${user.firstName || ""} ${user.lastName || ""} changed their mobile number to ${maskedNew} while signing in.`.trim(),
-    metadata: {
-      previousPhone: previousPhone ? `${previousPhone.slice(0, 4)}***${previousPhone.slice(-4)}` : "",
-      newPhone: maskedNew,
-    },
-  });
-  return true;
-};
-
 /** The sign-in token a verification request carries (header, or older apps' tempToken). */
 const readSignInToken = (req) => {
   const headerToken = String(req.header("Authorization") || "").replace("Bearer ", "").trim();
@@ -9151,6 +9091,16 @@ app.post("/api/auth/verify-sign-in-email-otp", allowUnverifiedSession, authMiddl
   return res.json({ success: true, verified: true, ...(token ? { token } : {}) });
 });
 
+// The legacy placeholder is never a delivery destination. Allow an override for
+// installations that used a different placeholder in their account import.
+const isPlaceholderSignInPhone = (phone) => {
+  const configured = String(process.env.PHONE_OTP_PLACEHOLDER_NUMBERS || "").split(",");
+  return ["09156717201", ...configured].some((value) => normalizePhoneForOtp(value) === phone);
+};
+
+const isUnsupportedSmsSender = (error) =>
+  /smart\s*\/\s*tnt|shared sender name/i.test(String(error?.data?.message || error?.message || ""));
+
 // Request OTP
 app.post("/api/auth/request-otp", async (req, res) => {
 
@@ -9165,21 +9115,25 @@ app.post("/api/auth/request-otp", async (req, res) => {
       });
     }
 
-    // At sign-in, people may use a different number if they can't use the one on
-    // their account (owner's decision). It just can't be another account's verified
-    // number. Older apps send no token here; for them this is checked on verify.
-    const signInToken = readSignInToken(req);
-    const requestAccount = signInToken ? await User.findById(signInToken.userId).select("phone") : null;
-    // The account's own number on file is always allowed, even if other accounts share it.
-    if (
-      requestAccount &&
-      normalizePhoneForOtp(requestAccount.phone) !== cleanPhone &&
-      await findOtherVerifiedPhoneOwner(requestAccount._id, cleanPhone)
-    ) {
-      return res.status(409).json({
+    if (isPlaceholderSignInPhone(cleanPhone)) {
+      return res.status(400).json({
         success: false,
-        message: "That mobile number is already used by another account. Use a different number or get a code by email.",
+        message: "This account uses a placeholder mobile number. Use your verified email or contact your SafePass administrator to update your account.",
       });
+    }
+
+    // A signed-in request (the updated app sends its login token) may only send a
+    // code to the account's own number. Older apps send no token here; for them the
+    // number is checked when the code is verified.
+    const signInToken = readSignInToken(req);
+    if (signInToken) {
+      const account = await User.findById(signInToken.userId).select("phone");
+      if (!account || normalizePhoneForOtp(account.phone) !== cleanPhone) {
+        return res.status(403).json({
+          success: false,
+          message: "Use the mobile number on your account or request a code at your verified email. If you cannot access either, contact your SafePass administrator.",
+        });
+      }
     }
 
     const phoneRequestRateLimit = phoneOtpRequestLimiter.hit({
@@ -9243,7 +9197,12 @@ app.post("/api/auth/request-otp", async (req, res) => {
       try {
         await sendPhoneOtp({ phoneNumber: cleanPhone, otpCode, provider: deliveryProvider });
       } catch (smsError) {
-        console.error(`${deliveryProvider} OTP SMS error:`, smsError?.data || smsError);
+        const unsupportedSender = isUnsupportedSmsSender(smsError);
+        console.error("OTP SMS delivery rejected", {
+          provider: deliveryProvider,
+          status: smsError?.status || null,
+          reason: unsupportedSender ? "sender_unsupported_for_network" : "delivery_failed",
+        });
         if (shouldFallbackPhoneOtpToBackendLog()) {
           const failedProvider = deliveryProvider;
           deliveryProvider = "backend_log";
@@ -9258,7 +9217,9 @@ app.post("/api/auth/request-otp", async (req, res) => {
           otpStore.delete(cleanPhone);
           return res.status(502).json({
             success: false,
-            message: "We could not send a text right now. Try your verified email or contact your SafePass administrator.",
+            message: unsupportedSender
+              ? "Our SMS sender cannot deliver to this mobile network. Use your verified email or contact your SafePass administrator."
+              : "We could not send a text right now. Try your verified email or contact your SafePass administrator.",
           });
         }
       }
@@ -9304,6 +9265,14 @@ app.post("/api/auth/verify-otp", async (req, res) => {
       });
     }
 
+    if (isPlaceholderSignInPhone(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        verified: false,
+        message: "This account uses a placeholder mobile number. Use your verified email or contact your SafePass administrator to update your account.",
+      });
+    }
+
     if (!/^\d{6}$/.test(cleanOtpCode)) {
       return res.status(400).json({
         success: false,
@@ -9324,24 +9293,18 @@ app.post("/api/auth/verify-otp", async (req, res) => {
       );
     }
 
-    // When this verifies a sign-in, the code may have gone to the account's own number
-    // or to a different one (the account's number is then replaced). A number that is
-    // another account's verified mobile is refused before the code is used.
+    // When this verifies a sign-in, the code must have gone to that account's own
+    // number. Checked before the code is used, so a code to another number can't
+    // upgrade someone else's login.
     const signInToken = readSignInToken(req);
     let signInAccount = null;
     if (signInToken) {
       signInAccount = await User.findById(signInToken.userId).select("phone");
-      if (!signInAccount) {
-        return res.status(401).json({ success: false, verified: false, message: "Please sign in again." });
-      }
-      if (
-        normalizePhoneForOtp(signInAccount.phone) !== cleanPhone &&
-        await findOtherVerifiedPhoneOwner(signInAccount._id, cleanPhone)
-      ) {
-        return res.status(409).json({
+      if (!signInAccount || normalizePhoneForOtp(signInAccount.phone) !== cleanPhone) {
+        return res.status(403).json({
           success: false,
           verified: false,
-          message: "That mobile number is already used by another account. Use a different number or get a code by email.",
+          message: "Use the mobile number on your account or request a code at your verified email. If you cannot access either, contact your SafePass administrator.",
         });
       }
     }
@@ -9376,19 +9339,13 @@ app.post("/api/auth/verify-otp", async (req, res) => {
 
     if (storedData.code === cleanOtpCode) {
       otpStore.delete(cleanPhone);
-      const phoneChanged = signInAccount
-        ? await adoptSignInPhone(signInAccount._id, cleanPhone, req)
-        : false;
       const token = signInAccount
         ? await completeSignInVerification(signInAccount._id, signInToken)
         : null;
       return res.json({
         success: true,
         verified: true,
-        message: phoneChanged
-          ? "Verified. This number is now the mobile number on your account."
-          : "OTP verified successfully",
-        ...(phoneChanged ? { phoneChanged: true } : {}),
+        message: "OTP verified successfully",
         ...(token ? { token } : {}),
       });
     } else {

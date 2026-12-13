@@ -1217,93 +1217,33 @@ test("the account's own phone code upgrades the login token, including for older
   }
 });
 
-// Owner's decision (2026-12-13): anyone who can't receive the code on their account's
-// number may use a different number at sign-in. The code still has to reach that new
-// number, which then becomes the account's verified mobile; the account's email is
-// alerted and an activity log entry is recorded. A number that is already another
-// account's verified mobile number is refused.
-test("signing in with a different number makes it the account's verified mobile number", async () => {
-  persistActiveUser("switch-number", "admin", { phone: "09171230003" });
-  const login = await loginWithPassword("switch-number@example.com");
+test("a code sent to a different phone number cannot verify someone else's sign-in", async () => {
+  persistActiveUser("stage-victim", "admin", { phone: "09171230003" });
+  const login = await loginWithPassword("stage-victim@example.com");
 
-  const { response: sent, code } = await captureLoggedOtp(() => requestJson("/api/auth/request-otp", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${login.body.token}` },
-    body: { phoneNumber: "+63 917 999 9999" },
-  }));
-  assert.equal(sent.status, 200);
-
+  const { code } = await captureLoggedOtp(() =>
+    requestJson("/api/auth/request-otp", { method: "POST", body: { phoneNumber: "09179999999" } }));
   const verify = await requestJson("/api/auth/verify-otp", {
     method: "POST",
     headers: { Authorization: `Bearer ${login.body.token}` },
     body: { phoneNumber: "09179999999", otpCode: code, tempToken: login.body.token },
   });
-  assert.equal(verify.status, 200);
-  assert.ok(verify.body.token);
-  assert.equal(verify.body.phoneChanged, true);
-
-  const stored = state.users.find((user) => user._id === "switch-number");
-  assert.equal(stored.phone, "09179999999");
-  assert.equal(stored.verifiedPhone, "09179999999");
-  assert.ok(
-    state.accessLogCreates.some((entry) => entry.activityType === "sign_in_mobile_changed"),
-    "the change is recorded in the activity log",
-  );
-  assert.equal((await requestJson("/api/profile", { headers: { Authorization: `Bearer ${login.body.token}` } })).status, 200);
-  assert.equal((await loginWithPassword("09179999999")).status, 200, "the new number signs in");
-});
-
-test("older app versions can also verify with a different number", async () => {
-  persistActiveUser("switch-old-app", "staff", { phone: "09171230004" });
-  const login = await loginWithPassword("switch-old-app@example.com");
-  // Installed apps request the code without a token and send the login token as tempToken.
-  const { code } = await captureLoggedOtp(() =>
-    requestJson("/api/auth/request-otp", { method: "POST", body: { phoneNumber: "09179999998" } }));
-  const verify = await requestJson("/api/auth/verify-otp", {
-    method: "POST",
-    body: { phoneNumber: "09179999998", otpCode: code, tempToken: login.body.token },
-  });
-  assert.equal(verify.status, 200);
-  assert.equal(state.users.find((user) => user._id === "switch-old-app").verifiedPhone, "09179999998");
-});
-
-test("a number that is already another account's verified mobile cannot be used", async () => {
-  persistActiveUser("number-owner", "student", { phone: "09177770000", verifiedPhone: "09177770000" });
-  persistActiveUser("number-taker", "staff", { phone: "09171230010" });
-  const login = await loginWithPassword("number-taker@example.com");
-
-  const request = await requestJson("/api/auth/request-otp", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${login.body.token}` },
-    body: { phoneNumber: "09177770000" },
-  });
-  assert.equal(request.status, 409);
-
-  const { code } = await captureLoggedOtp(() =>
-    requestJson("/api/auth/request-otp", { method: "POST", body: { phoneNumber: "09177770000" } }));
-  const verify = await requestJson("/api/auth/verify-otp", {
-    method: "POST",
-    body: { phoneNumber: "09177770000", otpCode: code, tempToken: login.body.token },
-  });
-  assert.equal(verify.status, 409);
+  assert.equal(verify.status, 403);
   assert.equal(verify.body.token, undefined);
-  assert.equal((await requestJson("/api/profile", { headers: { Authorization: `Bearer ${login.body.token}` } })).status, 401);
+
+  const profile = await requestJson("/api/profile", { headers: { Authorization: `Bearer ${login.body.token}` } });
+  assert.equal(profile.status, 401);
 });
 
-test("a code to the account's own number also marks that number verified", async () => {
-  persistActiveUser("own-number", "teacher", { phone: "09171230011" });
-  const login = await loginWithPassword("own-number@example.com");
-  const { code } = await captureLoggedOtp(() => requestJson("/api/auth/request-otp", {
-    method: "POST", headers: { Authorization: `Bearer ${login.body.token}` }, body: { phoneNumber: "09171230011" },
-  }));
-  const verify = await requestJson("/api/auth/verify-otp", {
+test("a signed-in request for a code to another number is refused up front", async () => {
+  persistActiveUser("stage-staff", "staff", { phone: "09171230004" });
+  const login = await loginWithPassword("stage-staff@example.com");
+  const response = await requestJson("/api/auth/request-otp", {
     method: "POST",
     headers: { Authorization: `Bearer ${login.body.token}` },
-    body: { phoneNumber: "09171230011", otpCode: code, tempToken: login.body.token },
+    body: { phoneNumber: "09179999998" },
   });
-  assert.equal(verify.status, 200);
-  assert.notEqual(verify.body.phoneChanged, true);
-  assert.equal(state.users.find((user) => user._id === "own-number").verifiedPhone, "09171230011");
+  assert.equal(response.status, 403);
 });
 
 test("a trusted device upgrades the login token", async () => {
@@ -1520,26 +1460,14 @@ test("profile editing cannot change the email or mobile number without a code", 
   assert.equal(stored.phone, "09171231234");
 });
 
-// Several accounts may share the same number on file (e.g. one contact phone for a
-// group of accounts). Each must still receive its sign-in codes there, and one of
-// them verifying it must not lock the others out.
-test("accounts sharing the same number on file can all receive sign-in codes", async () => {
-  const shared = "09156710000";
-  for (const id of ["shared-a", "shared-b"]) persistActiveUser(id, "staff", { phone: shared });
-
-  for (const id of ["shared-a", "shared-b", "shared-a"]) {
-    const login = await loginWithPassword(`${id}@example.com`);
-    const { response: sent, code } = await captureLoggedOtp(() => requestJson("/api/auth/request-otp", {
-      method: "POST", headers: { Authorization: `Bearer ${login.body.token}` }, body: { phoneNumber: shared },
-    }));
-    assert.equal(sent.status, 200, `${id} request`);
-    const verify = await requestJson("/api/auth/verify-otp", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${login.body.token}` },
-      body: { phoneNumber: shared, otpCode: code, tempToken: login.body.token },
-    });
-    assert.equal(verify.status, 200, `${id} verify`);
-    assert.equal((await requestJson("/api/profile", { headers: { Authorization: `Bearer ${login.body.token}` } })).status, 200);
-  }
-  assert.equal(state.users.find((user) => user._id === "shared-b").phone, shared);
+test("the legacy placeholder cannot request or verify a phone OTP", async () => {
+  const phoneNumber = "09156717201";
+  const requested = await requestJson("/api/auth/request-otp", { method: "POST", body: { phoneNumber } });
+  assert.equal(requested.status, 400);
+  assert.match(requested.body.message, /placeholder/i);
+  const verified = await requestJson("/api/auth/verify-otp", {
+    method: "POST", body: { phoneNumber, otpCode: "000000" },
+  });
+  assert.equal(verified.status, 400);
+  assert.equal(verified.body.verified, false);
 });

@@ -46,3 +46,6 @@ yarn-error.*
 e2e-results/
 
 .env*
+
+# Phone backups from scripts/setDefaultPhone.js contain real phone numbers
+phone-backup-*.json

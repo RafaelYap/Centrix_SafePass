@@ -16,6 +16,11 @@ const normalizeVerificationEmail = (value) => {
     : email;
 };
 
+const isSharedRecoveryInbox = (value) => [
+  "sapphire.safepass@gmail.com",
+  process.env.SHARED_RECOVERY_EMAIL,
+].some((email) => email && normalizeVerificationEmail(email) === normalizeVerificationEmail(value));
+
 const isValidEmail = (value = "") => EMAIL_PATTERN.test(normalizeEmail(value));
 
 /**
@@ -81,6 +86,7 @@ module.exports = {
   isEmailVerified,
   isPhoneVerified,
   isValidEmail,
+  isSharedRecoveryInbox,
   maskEmail,
   maskPhone,
   normalizeEmail,

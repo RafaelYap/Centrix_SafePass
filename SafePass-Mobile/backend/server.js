@@ -18,6 +18,7 @@ const Counter = require("./models/Counter");
 const {
   classifyLoginIdentifier,
   isPhoneVerified,
+  isSharedRecoveryInbox,
   normalizeVerificationEmail,
 } = require("./utils/credentialUtils");
 const createAccountCredentialRoutes = require("./routes/accountCredentialRoutes");
@@ -9070,6 +9071,7 @@ const getEmailSignInOtpKey = (req) =>
   "sign-in-email:" + crypto.createHash("sha256").update(req.token).digest("hex");
 
 const getSignInEmailDestinations = async (user, token) => {
+  let pending = null;
   const [recoveryEmail, expiresAt] = String(process.env.ADMIN_EMAIL_RECOVERY || "").split("|");
   const age = Date.now() - Number(token?.iat) * 1000;
   const destinations = [];
@@ -9080,24 +9082,29 @@ const getSignInEmailDestinations = async (user, token) => {
     destinations.push(recoveryEmail);
   }
   if (user.status === "active" && user.isActive !== false) {
-    const account = await User.findById(user._id).select("+verificationEmail");
+    const account = await User.findById(user._id).select("+verificationEmail +pendingVerificationEmail");
     if (account?.verificationEmail) destinations.push(account.verificationEmail);
+    if (!account?.verificationEmail && account?.pendingVerificationEmail &&
+        token?.stage === PASSWORD_STAGE && !isSharedRecoveryInbox(account.pendingVerificationEmail)) {
+      pending = account.pendingVerificationEmail;
+    }
     if (user.isVerified === true && user.email) destinations.push(user.email);
   }
-  return destinations;
+  return { destinations, pending };
 };
 
 app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
   const { user } = req;
-  const destinations = await getSignInEmailDestinations(user, req.tokenPayload);
-  if (destinations.length === 0) {
+  const { destinations, pending } = await getSignInEmailDestinations(user, req.tokenPayload);
+  const allowed = pending ? [...destinations, pending] : destinations;
+  if (allowed.length === 0) {
     return res.status(403).json({ success: false, message: "Email verification is unavailable for this account. Ask your SafePass administrator to update your sign-in contact." });
   }
 
   const input = req.body?.email;
   const destination = input === undefined
     ? destinations[0]
-    : typeof input === "string" && destinations.find((address) =>
+    : typeof input === "string" && allowed.find((address) =>
         normalizeVerificationEmail(input) === normalizeVerificationEmail(address));
   if (!destination) {
     return res.status(403).json({ success: false, message: "Enter the email address enabled for this account’s sign-in verification." });
@@ -9115,7 +9122,7 @@ app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMidd
   }
 
   const code = crypto.randomInt(100000, 1000000).toString();
-  const challenge = { code, email: destination, createdAt: Date.now(), attempts: 0, sending: true };
+  const challenge = { code, email: destination, pending: destination === pending, createdAt: Date.now(), attempts: 0, sending: true };
   otpStore.set(key, challenge);
   const delivery = await sendEmail(destination, "Your Sapphire SafePass sign-in code",
     `Your SafePass sign-in code is ${code}. It expires in 5 minutes.`);
@@ -9141,8 +9148,9 @@ app.post("/api/auth/verify-sign-in-email-otp", allowUnverifiedSession, authMiddl
 
   const key = getEmailSignInOtpKey(req);
   const challenge = otpStore.get(key);
+  const { destinations, pending } = await getSignInEmailDestinations(req.user, req.tokenPayload);
   if (!challenge || challenge.sending || challenge.expiresAt <= Date.now() ||
-      !(await getSignInEmailDestinations(req.user, req.tokenPayload)).includes(challenge.email) ||
+      (challenge.pending ? pending !== challenge.email : !destinations.includes(challenge.email)) ||
       otpStore.get(key) !== challenge) {
     return res.status(400).json({ success: false, message: "Request a new email code." });
   }
@@ -9154,6 +9162,31 @@ app.post("/api/auth/verify-sign-in-email-otp", allowUnverifiedSession, authMiddl
   }
 
   otpStore.delete(key);
+  if (challenge.pending) {
+    try {
+      const result = await User.updateOne({
+        _id: req.user._id,
+        status: "active",
+        isActive: { $ne: false },
+        email: req.user.email,
+        role: req.user.role,
+        sessionsRevokedAt: req.user.sessionsRevokedAt ?? null,
+        verificationEmail: null,
+        pendingVerificationEmail: challenge.email,
+      }, {
+        $set: { verificationEmail: challenge.email },
+        $unset: { pendingVerificationEmail: "" },
+      });
+      if (!result.modifiedCount) {
+        return res.status(409).json({ success: false, message: "The assigned OTP email changed. Start a new sign-in." });
+      }
+    } catch (error) {
+      if (error?.code === 11000) {
+        return res.status(409).json({ success: false, message: "That OTP email is already verified on another account." });
+      }
+      return res.status(500).json({ success: false, message: "Could not verify the assigned OTP email." });
+    }
+  }
   const token = await completeSignInVerification(req.user._id, req.tokenPayload);
   return res.json({ success: true, verified: true, ...(token ? { token } : {}) });
 });
@@ -13757,7 +13790,7 @@ app.get("/api/admin/users", authMiddleware, async (req, res) => {
 
     const [users, total] = await Promise.all([
       User.find(query)
-        .select("-password +recoveryEmail +verificationEmail")
+        .select("-password +recoveryEmail +verificationEmail +pendingVerificationEmail")
         .skip(skip)
         .limit(parsedLimit)
         .sort({ createdAt: -1 })
@@ -13785,7 +13818,7 @@ app.get("/api/admin/users/:id", authMiddleware, async (req, res) => {
       return res.status(403).json({ success: false, message: "Access denied" });
     }
 
-    const user = await User.findById(req.params.id).select("-password +recoveryEmail +verificationEmail");
+    const user = await User.findById(req.params.id).select("-password +recoveryEmail +verificationEmail +pendingVerificationEmail");
 
     if (!user) {
       return res
@@ -13815,7 +13848,7 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
     delete updates.assistedResetExpiresAt;
     delete updates.verificationEmail;
 
-    const existingUser = await User.findById(req.params.id);
+    const existingUser = await User.findById(req.params.id).select("+verificationEmail +pendingVerificationEmail");
     if (!existingUser) {
       return res
         .status(404)
@@ -13868,6 +13901,42 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
       }
 
       updates.email = normalizedEmail;
+    }
+
+    if (updates.pendingVerificationEmail !== undefined) {
+      const input = updates.pendingVerificationEmail;
+      const address = typeof input === "string" ? normalizeVerificationEmail(input) : null;
+      if (address === null || (address && (
+        input.length > 254 || !isValidEmailValue(address) || isSharedRecoveryInbox(address) ||
+        address === normalizeVerificationEmail(updates.email ?? existingUser.email)
+      ))) {
+        return res.status(400).json({
+          success: false,
+          field: "pendingVerificationEmail",
+          message: "Enter the account owner's personal OTP email, different from their login email, or leave it blank.",
+        });
+      }
+
+      if (address && (existingUser.verificationEmail || String(req.user._id) === String(existingUser._id))) {
+        return res.status(403).json({
+          success: false,
+          field: "pendingVerificationEmail",
+          message: "The account owner must change an existing OTP email in Sign-in details. Another admin must assign your initial OTP email.",
+        });
+      }
+
+      if (address && await User.findOne({
+        _id: { $ne: existingUser._id },
+        $or: [{ email: address }, { verificationEmail: address }, { pendingVerificationEmail: address }],
+      })) {
+        return res.status(409).json({
+          success: false,
+          field: "pendingVerificationEmail",
+          message: "That OTP email is already used by another account.",
+        });
+      }
+
+      updates.pendingVerificationEmail = address || undefined;
     }
 
     if (updates.recoveryEmail !== undefined) {
@@ -14128,7 +14197,7 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
 
     existingUser.set({ ...updates, updatedAt: new Date() });
     await existingUser.save();
-    const user = await User.findById(existingUser._id).select("-password +recoveryEmail +verificationEmail");
+    const user = await User.findById(existingUser._id).select("-password +recoveryEmail +verificationEmail +pendingVerificationEmail");
 
     const visitorSync = await syncVisitorRecordsForUserUpdate(existingUser, user);
 

@@ -61,6 +61,7 @@ const cloneUserRecord = (record) => ({
   verifiedSessions: record.verifiedSessions || [],
   verifiedEmail: record.verifiedEmail || undefined,
   verificationEmail: record.verificationEmail || undefined,
+  pendingVerificationEmail: record.pendingVerificationEmail || undefined,
   verifiedPhone: record.verifiedPhone || undefined,
   sessionsRevokedAt: record.sessionsRevokedAt || null,
   failedLoginAttempts: record.failedLoginAttempts || 0,
@@ -87,6 +88,7 @@ const createUserDoc = (record) => {
     return doc;
   };
   doc.toObject = () => ({ ...doc });
+  doc.set = (updates) => Object.assign(doc, updates);
 
   return doc;
 };
@@ -1622,4 +1624,34 @@ test("a separate verification email needs inbox proof and leaves the login email
   assert.equal((await requestCode("arbitrary@example.com")).status, 403);
   // Real SMTP is intentionally unavailable in the test environment.
   assert.equal((await requestCode(alternate)).status, 502);
+});
+
+test("admin assigns an unverified OTP email separately from the login address", async () => {
+  const admin = persistActiveUser("assign-email-admin", "admin");
+  const owner = persistActiveUser("assign-email-owner", "student");
+  const address = "assigned-otp@example.com";
+  const assign = (session, value) => requestJson("/api/admin/users/assign-email-owner", {
+    method: "PUT",
+    headers: authHeader(session),
+    body: { pendingVerificationEmail: value, verificationEmail: value },
+  });
+  assert.equal((await assign(owner, address)).status, 403);
+  assert.equal((await assign(admin, "sapphire.safepass+shared@gmail.com")).status, 400);
+  const saved = await assign(admin, address);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.user.email, "assign-email-owner@example.com");
+  assert.equal(saved.body.user.pendingVerificationEmail, address);
+  assert.equal(saved.body.user.verificationEmail, undefined);
+  assert.equal((await loginWithPassword(address)).status, 401);
+
+  const login = await loginWithPassword("assign-email-owner@example.com");
+  assert.equal(login.status, 200);
+  const requestCode = (email) => requestJson("/api/auth/request-sign-in-email-otp", {
+    method: "POST",
+    headers: authHeader(login.body.token),
+    body: { email },
+  });
+  assert.equal((await requestCode("someone-else@example.com")).status, 403);
+  // This route selected the assigned inbox, but SMTP is intentionally unavailable here.
+  assert.equal((await requestCode(address)).status, 502);
 });

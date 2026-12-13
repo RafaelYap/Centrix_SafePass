@@ -4520,17 +4520,46 @@ const loadDashboardData = useCallback(async () => {
     });
   };
 
-  const renderOtpEmail = () => (
-    <View style={[styles.userEditorHalfField, styles.inputGroup]}>
-      <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>OTP email</Text>
-      <Text style={[styles.userProfileEmail, isDarkMode && styles.darkTextSecondary]}>
-        {selectedUser?.verificationEmail || "No separate OTP email verified"}
-      </Text>
-      <Text style={[styles.userProfileEmail, isDarkMode && styles.darkTextSecondary]}>
-        The account owner verifies this address under Sign-in details.
-      </Text>
-    </View>
-  );
+  const renderOtpEmail = (editable = false) => {
+    const verifiedEmail = selectedUser?.verificationEmail;
+    const canAssign = editable && !verifiedEmail;
+    return (
+      <View style={[styles.userEditorHalfField, styles.inputGroup]}>
+        <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>OTP email</Text>
+        {canAssign ? (
+          <TextInput
+            accessibilityLabel="OTP email"
+            style={[
+              styles.input,
+              editUserErrors.pendingVerificationEmail && styles.inputErrorState,
+              isDarkMode && { backgroundColor: "#111827", borderColor: theme.borderColor, color: "#F8FBFE" },
+            ]}
+            value={editUserData.pendingVerificationEmail || ""}
+            onChangeText={(pendingVerificationEmail) => {
+              setEditUserData((current) => ({ ...current, pendingVerificationEmail }));
+              setEditUserErrors((current) => ({ ...current, pendingVerificationEmail: null }));
+            }}
+            placeholder="Account owner’s personal email"
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            maxLength={254}
+            placeholderTextColor={isDarkMode ? "#64748B" : "#9CA3AF"}
+          />
+        ) : (
+          <Text style={[styles.userProfileEmail, isDarkMode && styles.darkTextSecondary]}>
+            {verifiedEmail || selectedUser?.pendingVerificationEmail || "No OTP email assigned"}
+          </Text>
+        )}
+        {renderEditUserFieldError("pendingVerificationEmail")}
+        <Text style={[styles.userProfileEmail, isDarkMode && styles.darkTextSecondary]}>
+          {verifiedEmail
+            ? "Verified. The account owner can change it in Sign-in details."
+            : "Verify the owner’s identity before assigning an address. They confirm it with a code at sign-in."}
+        </Text>
+      </View>
+    );
+  };
 
   const renderRecoveryEmailField = () => (
     <View style={[styles.userEditorHalfField, styles.inputGroup]}>
@@ -4577,6 +4606,7 @@ const loadDashboardData = useCallback(async () => {
       username: userItem.username || "",
       email: userItem.email || "",
       recoveryEmail: userItem.recoveryEmail || "",
+      pendingVerificationEmail: userItem.pendingVerificationEmail || "",
       phone: userItem.phone || "",
       role: userItem.role || "staff",
       department: userItem.department || "",
@@ -4742,6 +4772,10 @@ const loadDashboardData = useCallback(async () => {
       const recoveryEmail = String(editUserData.recoveryEmail || "").trim().toLowerCase();
       if (recoveryEmail !== (selectedUser?.recoveryEmail || "")) {
         updatePayload.recoveryEmail = recoveryEmail;
+      }
+      const otpEmail = String(editUserData.pendingVerificationEmail || "").trim().toLowerCase();
+      if (!selectedUser?.verificationEmail && otpEmail !== (selectedUser?.pendingVerificationEmail || "")) {
+        updatePayload.pendingVerificationEmail = otpEmail;
       }
 
       if (isEditingStudent) {
@@ -7999,7 +8033,7 @@ const loadDashboardData = useCallback(async () => {
               />
               {renderEditUserFieldError("email")}
             </View>
-            {renderOtpEmail()}
+            {renderOtpEmail(true)}
             {renderRecoveryEmailField()}
             <View style={[styles.userEditorHalfField, styles.inputGroup]}>
               <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Phone</Text>
@@ -13586,7 +13620,7 @@ const loadDashboardData = useCallback(async () => {
                     />
                     {renderEditUserFieldError("email")}
                   </View>
-                  {renderOtpEmail()}
+                  {renderOtpEmail(true)}
                   {renderRecoveryEmailField()}
                 </View>
                 <View style={styles.userEditorGrid}>

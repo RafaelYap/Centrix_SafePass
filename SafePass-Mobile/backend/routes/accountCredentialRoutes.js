@@ -11,6 +11,7 @@ const {
   isEmailVerified,
   isPhoneVerified,
   isValidEmail,
+  isSharedRecoveryInbox,
   maskEmail,
   maskPhone,
   normalizeEmail,
@@ -50,16 +51,13 @@ module.exports = function createAccountCredentialRoutes({
   };
 
   const isSharedVerificationEmail = (channel, value) =>
-    channel === "verificationEmail" && [
-      "sapphire.safepass@gmail.com",
-      process.env.SHARED_RECOVERY_EMAIL,
-    ].some((email) => email && normalizeVerificationEmail(email) === value);
+    channel === "verificationEmail" && isSharedRecoveryInbox(value);
 
   /** Another account that already signs in with this email or verified number. */
   const findOtherOwner = async (user, channel, value) => {
     if (isEmailChannel(channel)) {
       const addresses = [{ email: value }];
-      if (channel === "verificationEmail") addresses.push({ verificationEmail: value });
+      if (channel === "verificationEmail") addresses.push({ verificationEmail: value }, { pendingVerificationEmail: value });
       const conditions = addresses.length === 1 ? addresses[0] : { $or: addresses };
       return User.findOne({ ...conditions, _id: { $ne: user._id } });
     }
@@ -232,7 +230,7 @@ module.exports = function createAccountCredentialRoutes({
         });
       }
 
-      const user = await User.findById(req.user._id).select("+verificationEmail");
+      const user = await User.findById(req.user._id).select("+verificationEmail +pendingVerificationEmail");
       if (!user) return res.status(404).json({ success: false, message: "Account not found." });
 
       if (channel === "verificationEmail") {
@@ -251,6 +249,7 @@ module.exports = function createAccountCredentialRoutes({
       const before = { email: user.email, phone: user.phone, role: user.role, _id: user._id };
       if (channel === "verificationEmail") {
         user.verificationEmail = challenge.value;
+        user.pendingVerificationEmail = undefined;
       } else if (channel === "email") {
         user.email = challenge.value;
         user.verifiedEmail = challenge.value;

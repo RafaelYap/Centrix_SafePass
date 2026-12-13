@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import styles from "../styles/CampusMapStyles";
-import { getAnchoredMapPan, getMapCoordinates, getMapZoomOffset, layoutCheckpointLabels } from "../utils/checkpointMap";
+import { getAnchoredMapPan, getMapCoordinates, getMapZoomOffset, getWheelZoomFactor, layoutCheckpointLabels } from "../utils/checkpointMap";
 
 const TRACKING_FRESHNESS = {
   LIVE: "live",
@@ -100,7 +100,8 @@ const CampusMap = ({
   const [activeFloor, setActiveFloor] = useState(selectedFloor || defaultFloorId);
   const [imageError, setImageError] = useState(false);
   const [hoveredVisitorGroupKey, setHoveredVisitorGroupKey] = useState(null);
-  
+  const [showWheelHint, setShowWheelHint] = useState(false);
+
   const scaleAnim = useRef(new Animated.Value(safeInitialScale)).current;
   const panAnim = useRef(new Animated.ValueXY()).current;
   const floorFadeAnim = useRef(new Animated.Value(1)).current;
@@ -242,17 +243,27 @@ const CampusMap = ({
     const canvas = canvasRef.current;
     if (!canvas?.addEventListener) return;
     let settle;
+    let hintTimer;
     const onWheel = (event) => {
-      if (!event.deltaY) return;
-      event.preventDefault();
-      stopCameraAnimation();
       const bounds = canvas.getBoundingClientRect();
+      const factor = getWheelZoomFactor(event, { fullscreen, pageHeight: bounds.height });
+      if (factor == null) {
+        // Let the page scroll, and say how to zoom instead.
+        if (event.deltaY) {
+          setShowWheelHint(true);
+          clearTimeout(hintTimer);
+          hintTimer = setTimeout(() => setShowWheelHint(false), 1600);
+        }
+        return;
+      }
+      event.preventDefault();
+      setShowWheelHint(false);
+      stopCameraAnimation();
       const anchor = {
         x: event.clientX - bounds.left - bounds.width / 2,
         y: event.clientY - bounds.top - bounds.height / 2,
       };
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? bounds.height : 1;
-      const scale = clampScale(mapScaleRef.current * Math.exp(-event.deltaY * unit * 0.002));
+      const scale = clampScale(mapScaleRef.current * factor);
       setCamera(scale, zoomAround(scale, anchor));
       clearTimeout(settle);
       settle = setTimeout(() => setMapScale(mapScaleRef.current), 100);
@@ -260,6 +271,7 @@ const CampusMap = ({
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       clearTimeout(settle);
+      clearTimeout(hintTimer);
       canvas.removeEventListener("wheel", onWheel);
     };
   }, [activeFloor, fullscreen, maxMapScale, viewportWidth]);
@@ -546,12 +558,14 @@ const CampusMap = ({
       <View style={styles.mapEmptyState} pointerEvents="none">
         <View style={styles.mapEmptyStateCard}>
           <View style={styles.mapEmptyStateIcon}>
-            <Ionicons name="location-outline" size={22} color={designColors.runway} />
+            <Ionicons name="location-outline" size={18} color={designColors.runway} />
           </View>
-          <Text style={styles.mapEmptyStateTitle}>No live visitors on this floor</Text>
-          <Text style={styles.mapEmptyStateText}>
-            Markers appear when a recorded checkpoint has a map position.
-          </Text>
+          <View style={styles.mapEmptyStateCopy}>
+            <Text style={styles.mapEmptyStateTitle}>No visitors on this floor</Text>
+            <Text style={styles.mapEmptyStateText}>
+              A visitor appears here after a recorded checkpoint tap.
+            </Text>
+          </View>
         </View>
       </View>
     );
@@ -1139,6 +1153,12 @@ const CampusMap = ({
         <View style={styles.zoomLevelBadge}>
           <Text style={styles.zoomLevelText}>{Math.round(mapScale * 100)}%</Text>
         </View>
+
+        {showWheelHint ? (
+          <View style={styles.mapWheelHint} pointerEvents="none" accessibilityLiveRegion="polite">
+            <Text style={styles.mapWheelHintText}>To zoom, pinch or hold Ctrl/⌘ while scrolling</Text>
+          </View>
+        ) : null}
       </View>
       
       {selectedVisitorGroup ? (

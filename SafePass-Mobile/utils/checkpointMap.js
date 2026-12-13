@@ -69,6 +69,21 @@ export function getMapZoomOffset(point, { width, height }) {
   return { x: (point.x / 100 - 0.5) * width, y: (point.y / 100 - 0.5) * height };
 }
 
+/**
+ * Decide whether a wheel event over the map zooms it, and by how much.
+ * Plain scrolling over the embedded map returns null so the page keeps scrolling.
+ * Trackpad pinches arrive as wheel events with ctrlKey set, so pinch and
+ * Ctrl/Cmd + wheel zoom; in full screen there is no page to scroll, so any wheel zooms.
+ * @returns {number|null} the scale multiplier, or null to leave the event alone.
+ */
+export function getWheelZoomFactor(event, { fullscreen = false, pageHeight = 800 } = {}) {
+  const deltaY = Number(event?.deltaY) || 0;
+  if (!deltaY) return null;
+  if (!fullscreen && !event.ctrlKey && !event.metaKey) return null;
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? pageHeight : 1;
+  return Math.exp(-deltaY * unit * 0.002);
+}
+
 export function getAnchoredMapPan(startScale, nextScale, pan, startAnchor, nextAnchor) {
   const ratio = nextScale / startScale;
   return {

@@ -392,27 +392,27 @@ export default StyleSheet.create({
     color: designColors.runway,
   },
 
+  // A small note in the corner: the floor plan stays visible and usable behind it.
   mapEmptyState: {
     position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
+    left: 12,
+    bottom: 12,
+    right: 12,
+    alignItems: "flex-start",
     zIndex: 12,
   },
 
   mapEmptyStateCard: {
-    width: "100%",
-    maxWidth: 320,
+    maxWidth: 300,
+    flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.94)",
+    gap: 10,
+    backgroundColor: designColors.surface,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    borderRadius: 18,
-    padding: 18,
+    borderColor: designColors.line,
+    borderRadius: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -426,28 +426,45 @@ export default StyleSheet.create({
   },
 
   mapEmptyStateIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#F1F5F9",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: designColors.paper,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 10,
+  },
+
+  mapEmptyStateCopy: {
+    flexShrink: 1,
   },
 
   mapEmptyStateTitle: {
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: "800",
     color: designColors.ink,
-    marginBottom: 5,
-    textAlign: "center",
   },
 
   mapEmptyStateText: {
     fontSize: 12,
-    lineHeight: 18,
-    color: "#64748B",
-    textAlign: "center",
+    lineHeight: 16,
+    color: designColors.muted,
+  },
+
+  mapWheelHint: {
+    position: "absolute",
+    top: 18,
+    alignSelf: "center",
+    backgroundColor: designColors.night,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    zIndex: 21,
+  },
+
+  mapWheelHintText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: designColors.onNight,
   },
 
   officeLabel: {

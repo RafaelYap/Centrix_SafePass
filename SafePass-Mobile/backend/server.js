@@ -9103,16 +9103,22 @@ const getPlaceholderRecoverySession = (account, token, phone) => {
   const now = Date.now();
   const issuedAt = Number(token?.iat) * 1000;
   const revokedAt = account?.sessionsRevokedAt ? new Date(account.sessionsRevokedAt).getTime() : 0;
-  if (
-    !configuredEmail || normalizePhoneForOtp(configuredPhone) !== phone ||
-    !(Date.parse(expiresAt) > now) ||
-    account?.email !== configuredEmail || account.role !== "admin" ||
-    account.status !== "active" || account.isActive === false ||
-    normalizePhoneForOtp(account.phone) !== phone ||
-    token?.stage !== "password" || typeof token.jti !== "string" || !token.jti ||
-    !(issuedAt <= now && now - issuedAt < 10 * 60 * 1000) || issuedAt < revokedAt
-  ) return null;
-  return token.jti;
+  const eligible = {
+    configured: Boolean(configuredEmail) && normalizePhoneForOtp(configuredPhone) === phone &&
+      Date.parse(expiresAt) > now,
+    passwordSession: token?.stage === PASSWORD_STAGE && typeof token.jti === "string" &&
+      Boolean(token.jti) && issuedAt <= now && now - issuedAt < 10 * 60 * 1000 && issuedAt >= revokedAt,
+    adminIdentity: Boolean(account) && String(account.email || "").trim().toLowerCase() ===
+      String(configuredEmail || "").trim().toLowerCase() && normalizeUserRoleValue(account.role) === "admin",
+    active: Boolean(account) && account.isActive !== false &&
+      !["inactive", "suspended", "pending"].includes(account.status),
+    phoneMatches: Boolean(account) && normalizePhoneForOtp(account.phone) === phone,
+  };
+  if (Object.values(eligible).every(Boolean)) return token.jti;
+  if (token) {
+    console.info("Admin SMS recovery denied", JSON.stringify(eligible));
+  }
+  return null;
 };
 
 const isUnsupportedSmsSender = (error) =>

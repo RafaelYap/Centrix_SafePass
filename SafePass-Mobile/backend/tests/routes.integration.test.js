@@ -1567,3 +1567,17 @@ test("assisted reset consumes a matching token once and revokes existing session
   assert.equal((await reset(owner.email)).status, 200);
   assert.equal((await reset(owner.email)).status, 400);
 });
+
+test("sign-in verification never sends a code to a different typed email", async () => {
+  persistActiveUser("otp-email-owner", "admin");
+  const login = await loginWithPassword("otp-email-owner@example.com");
+  assert.equal(login.status, 200);
+  const response = await requestJson("/api/auth/request-sign-in-email-otp", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${login.body.token}` },
+    body: { email: "another-address@example.com" },
+  });
+  assert.equal(response.status, 403);
+  assert.match(response.body.message, /enabled for this account/);
+  assert.equal(response.body.destination, undefined);
+});

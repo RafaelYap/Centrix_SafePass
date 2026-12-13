@@ -73,6 +73,9 @@ export default function VerificationScreen({ navigation }) {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [emailDestination, setEmailDestination] = useState("");
+  const [useEmail, setUseEmail] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpTimer, setOtpTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
@@ -267,9 +270,14 @@ export default function VerificationScreen({ navigation }) {
   };
 
   const requestEmailOtp = async () => {
+    const address = verificationEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      setEmailError("Enter a valid email address.");
+      return;
+    }
     setIsLoading(true);
     try {
-      const response = await ApiService.requestSignInEmailOtp(tempToken);
+      const response = await ApiService.requestSignInEmailOtp(tempToken, address);
       setEmailDestination(response.destination);
       setOtpSent(true);
       setShowPhoneInput(false);
@@ -411,7 +419,9 @@ export default function VerificationScreen({ navigation }) {
     navigation.goBack();
   };
 
-  const handleChangeMethod = () => {
+  const handleChangeMethod = (emailMethod) => {
+    setUseEmail(emailMethod);
+    setEmailError("");
     setEmailDestination("");
     setShowPhoneInput(true);
     setOtpSent(false);
@@ -593,7 +603,7 @@ export default function VerificationScreen({ navigation }) {
 
                 <Text style={verificationStyles.panelMetaValue}>
                   {email || "User"} · {verificationConfig.roleLabel} ·{" "}
-                  {emailDestination ? "Email verification" : otpSent ? "Text message" : "Phone verification"}
+                  {useEmail ? "Email verification" : otpSent ? "Text message" : "Phone verification"}
                 </Text>
 
                 {!otpVerified && (
@@ -617,53 +627,76 @@ export default function VerificationScreen({ navigation }) {
                     {showPhoneInput ? (
                       <View style={verificationStyles.card}>
                         <View style={verificationStyles.panelHeader}>
-                          <Text style={verificationStyles.sectionTitle}>{verificationConfig.setupTitle}</Text>
+                          <Text style={verificationStyles.sectionTitle}>{useEmail ? "Confirm your email address" : verificationConfig.setupTitle}</Text>
                           <Text style={verificationStyles.sectionSubtitle}>
-                            {verificationConfig.setupSubtitle}
+                            {useEmail ? "Enter the email enabled for your account to receive a code." : verificationConfig.setupSubtitle}
                           </Text>
                         </View>
 
-                        <View style={verificationStyles.inputGroup}>
-                          <Text style={verificationStyles.label}>Mobile Number</Text>
-                          <View style={[
-                            verificationStyles.inputContainer,
-                            phoneError && verificationStyles.inputError
-                          ]}>
-                            <View style={verificationStyles.countryCode}>
-                              <Text style={verificationStyles.countryCodeText}>+63</Text>
+                        {useEmail ? (
+                          <View style={verificationStyles.inputGroup}>
+                            <Text style={verificationStyles.label}>Email address</Text>
+                            <View style={[verificationStyles.inputContainer, emailError && verificationStyles.inputError]}>
+                              <TextInput
+                                style={verificationStyles.input}
+                                accessibilityLabel="Verification email address"
+                                autoComplete="email"
+                                keyboardType="email-address"
+                                autoCapitalize="none"
+                                autoCorrect={false}
+                                value={verificationEmail}
+                                onChangeText={(value) => {
+                                  setVerificationEmail(value);
+                                  setEmailError("");
+                                }}
+                                editable={!isLoading}
+                              />
                             </View>
-                            <TextInput
-                              style={verificationStyles.input}
-                              placeholder="912 345 6789"
-                              accessibilityLabel="Mobile number without country code"
-                              autoComplete="tel-national"
-                              placeholderTextColor="#9CA3AF"
-                              value={phoneNumber}
-                              onChangeText={(text) => {
-                                const cleaned = normalizeOtpLocalPhoneInput(text);
-                                setPhoneNumber(cleaned);
-                                setPhoneError("");
-                              }}
-                              keyboardType="phone-pad"
-                              maxLength={10}
-                              editable={!isLoading}
-                            />
+                            {emailError ? <Text style={verificationStyles.errorText}>{emailError}</Text> : null}
                           </View>
-                          {phoneError ? (
-                            <Text style={verificationStyles.errorText}>{phoneError}</Text>
-                          ) : (
-                            <Text style={verificationStyles.helperText}>
-                              Enter your mobile number without the first 0. If you type 0, we will remove it for you.
-                            </Text>
-                          )}
-                        </View>
+                        ) : (
+                          <View style={verificationStyles.inputGroup}>
+                            <Text style={verificationStyles.label}>Mobile Number</Text>
+                            <View style={[
+                              verificationStyles.inputContainer,
+                              phoneError && verificationStyles.inputError
+                            ]}>
+                              <View style={verificationStyles.countryCode}>
+                                <Text style={verificationStyles.countryCodeText}>+63</Text>
+                              </View>
+                              <TextInput
+                                style={verificationStyles.input}
+                                placeholder="912 345 6789"
+                                accessibilityLabel="Mobile number without country code"
+                                autoComplete="tel-national"
+                                placeholderTextColor="#9CA3AF"
+                                value={phoneNumber}
+                                onChangeText={(text) => {
+                                  const cleaned = normalizeOtpLocalPhoneInput(text);
+                                  setPhoneNumber(cleaned);
+                                  setPhoneError("");
+                                }}
+                                keyboardType="phone-pad"
+                                maxLength={10}
+                                editable={!isLoading}
+                              />
+                            </View>
+                            {phoneError ? (
+                              <Text style={verificationStyles.errorText}>{phoneError}</Text>
+                            ) : (
+                              <Text style={verificationStyles.helperText}>
+                                Enter your mobile number without the first 0. If you type 0, we will remove it for you.
+                              </Text>
+                            )}
+                          </View>
+                        )}
 
                         <TouchableOpacity
                           style={[
                             verificationStyles.sendButton,
                             isLoading && verificationStyles.buttonDisabled
                           ]}
-                          onPress={requestOtp}
+                          onPress={useEmail ? requestEmailOtp : requestOtp}
                           disabled={isLoading}
                           activeOpacity={0.8}
                         >
@@ -678,10 +711,10 @@ export default function VerificationScreen({ navigation }) {
                         </TouchableOpacity>
                         <TouchableOpacity
                           style={verificationStyles.changeMethodButton}
-                          onPress={requestEmailOtp}
+                          onPress={() => handleChangeMethod(!useEmail)}
                           disabled={isLoading || !tempToken}
                         >
-                          <Text style={verificationStyles.changeMethodText}>Send code to my email</Text>
+                          <Text style={verificationStyles.changeMethodText}>{useEmail ? "Use a mobile number instead" : "Use email instead"}</Text>
                         </TouchableOpacity>
                       </View>
                     ) : (
@@ -824,7 +857,7 @@ export default function VerificationScreen({ navigation }) {
                         {!emailDestination && (
                           <TouchableOpacity
                             style={verificationStyles.changeMethodButton}
-                            onPress={requestEmailOtp}
+                            onPress={() => handleChangeMethod(true)}
                             disabled={isLoading || !tempToken}
                           >
                             <Text style={verificationStyles.changeMethodText}>Send code to my email</Text>
@@ -833,7 +866,7 @@ export default function VerificationScreen({ navigation }) {
                         <TouchableOpacity
                           style={verificationStyles.changeMethodButton}
                           disabled={isLoading}
-                          onPress={handleChangeMethod}
+                          onPress={() => handleChangeMethod(false)}
                           activeOpacity={0.7}
                         >
                           <Ionicons name="arrow-back-outline" size={14} color="#6B7280" />

@@ -9088,6 +9088,11 @@ app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMidd
     return res.status(403).json({ success: false, message: "Email verification is unavailable for this account. Ask your SafePass administrator to update your sign-in contact." });
   }
 
+  if (req.body?.email !== undefined &&
+      (typeof req.body.email !== "string" || normalizeEmailValue(req.body.email) !== normalizeEmailValue(destination))) {
+    return res.status(403).json({ success: false, message: "Enter the email address enabled for this account’s sign-in verification." });
+  }
+
   const limit = phoneOtpRequestLimiter.hit({ req, identifier: "email:" + user._id });
   if (!limit.allowed) {
     return applyRateLimit(res, limit, "Too many code requests. Please wait and try again.");

@@ -906,11 +906,11 @@ async verifyCredentials(email, password) {
     return response;
   }
 
-  async requestSignInEmailOtp(tempToken) {
+  async requestSignInEmailOtp(tempToken, email) {
     return this.fetch("/auth/request-sign-in-email-otp", {
       method: "POST",
       headers: { Authorization: `Bearer ${tempToken}` },
-      body: {},
+      body: { email },
     });
   }
 

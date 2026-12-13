@@ -654,6 +654,8 @@ const getRoleIcon = (role) => {
 };
 
 const isSecurityRole = (role) => role === "security" || role === "guard";
+const supportsAdminOtpEmailAssignment = (role) =>
+  ["staff", "teacher", "security", "guard"].includes(String(role || "").trim().toLowerCase());
 
 const isUserActive = (user) => {
   if (!user) return false;
@@ -4522,7 +4524,9 @@ const loadDashboardData = useCallback(async () => {
 
   const renderOtpEmail = (editable = false) => {
     const verifiedEmail = selectedUser?.verificationEmail;
-    const canAssign = editable && !verifiedEmail;
+    const eligibleRole = supportsAdminOtpEmailAssignment(selectedUser?.role);
+    const canAssign = editable && eligibleRole &&
+      supportsAdminOtpEmailAssignment(editUserData.role) && !verifiedEmail;
     return (
       <View style={[styles.userEditorHalfField, styles.inputGroup]}>
         <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>OTP email</Text>
@@ -4555,7 +4559,9 @@ const loadDashboardData = useCallback(async () => {
         <Text style={[styles.userProfileEmail, isDarkMode && styles.darkTextSecondary]}>
           {verifiedEmail
             ? "Verified. The account owner can change it in Sign-in details."
-            : "Verify the owner’s identity before assigning an address. They confirm it with a code at sign-in."}
+            : eligibleRole
+              ? "Enter their personal email. They verify it with a code at sign-in."
+              : "Admin assignment is available for Staff, Teachers, and Security."}
         </Text>
       </View>
     );
@@ -4774,7 +4780,9 @@ const loadDashboardData = useCallback(async () => {
         updatePayload.recoveryEmail = recoveryEmail;
       }
       const otpEmail = String(editUserData.pendingVerificationEmail || "").trim().toLowerCase();
-      if (!selectedUser?.verificationEmail && otpEmail !== (selectedUser?.pendingVerificationEmail || "")) {
+      if (!selectedUser?.verificationEmail && supportsAdminOtpEmailAssignment(selectedUser?.role) &&
+          supportsAdminOtpEmailAssignment(editUserData.role) &&
+          otpEmail !== (selectedUser?.pendingVerificationEmail || "")) {
         updatePayload.pendingVerificationEmail = otpEmail;
       }
 

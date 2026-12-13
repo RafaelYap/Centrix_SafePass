@@ -1628,7 +1628,7 @@ test("a separate verification email needs inbox proof and leaves the login email
 
 test("admin assigns an unverified OTP email separately from the login address", async () => {
   const admin = persistActiveUser("assign-email-admin", "admin");
-  const owner = persistActiveUser("assign-email-owner", "student");
+  const owner = persistActiveUser("assign-email-owner", "security");
   const address = "assigned-otp@example.com";
   const assign = (session, value) => requestJson("/api/admin/users/assign-email-owner", {
     method: "PUT",
@@ -1654,4 +1654,18 @@ test("admin assigns an unverified OTP email separately from the login address", 
   assert.equal((await requestCode("someone-else@example.com")).status, 403);
   // This route selected the assigned inbox, but SMTP is intentionally unavailable here.
   assert.equal((await requestCode(address)).status, 502);
+});
+
+test("admin OTP email assignment is limited to staff, teachers, and security", async () => {
+  const token = persistActiveUser("assign-email-role-admin", "admin");
+  for (const role of ["staff", "teacher", "security", "guard", "student", "visitor", "admin"]) {
+    const id = `assign-role-${role}`;
+    persistActiveUser(id, role, { department: "Registrar" });
+    const response = await requestJson(`/api/admin/users/${id}`, {
+      method: "PUT",
+      headers: authHeader(token),
+      body: { pendingVerificationEmail: `${role}-otp@example.com` },
+    });
+    assert.equal(response.status, ["staff", "teacher", "security", "guard"].includes(role) ? 200 : 403, role);
+  }
 });

@@ -9070,6 +9070,9 @@ app.post("/api/admin/notifications", authMiddleware, async (req, res) => {
 const getEmailSignInOtpKey = (req) =>
   "sign-in-email:" + crypto.createHash("sha256").update(req.token).digest("hex");
 
+const supportsAdminOtpEmailAssignment = (role) =>
+  ["staff", "teacher", "security", "guard"].includes(normalizeUserRoleValue(role));
+
 const getSignInEmailDestinations = async (user, token) => {
   let pending = null;
   const [recoveryEmail, expiresAt] = String(process.env.ADMIN_EMAIL_RECOVERY || "").split("|");
@@ -9084,7 +9087,7 @@ const getSignInEmailDestinations = async (user, token) => {
   if (user.status === "active" && user.isActive !== false) {
     const account = await User.findById(user._id).select("+verificationEmail +pendingVerificationEmail");
     if (account?.verificationEmail) destinations.push(account.verificationEmail);
-    if (!account?.verificationEmail && account?.pendingVerificationEmail &&
+    if (supportsAdminOtpEmailAssignment(user.role) && !account?.verificationEmail && account?.pendingVerificationEmail &&
         token?.stage === PASSWORD_STAGE && !isSharedRecoveryInbox(account.pendingVerificationEmail)) {
       pending = account.pendingVerificationEmail;
     }
@@ -13904,6 +13907,15 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
     }
 
     if (updates.pendingVerificationEmail !== undefined) {
+      if (!supportsAdminOtpEmailAssignment(existingUser.role) ||
+          !supportsAdminOtpEmailAssignment(updates.role ?? existingUser.role)) {
+        return res.status(403).json({
+          success: false,
+          field: "pendingVerificationEmail",
+          message: "Admins can assign OTP emails only for Staff, Teachers, and Security.",
+        });
+      }
+
       const input = updates.pendingVerificationEmail;
       const address = typeof input === "string" ? normalizeVerificationEmail(input) : null;
       if (address === null || (address && (

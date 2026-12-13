@@ -653,7 +653,7 @@ export default function VerificationScreen({ navigation }) {
                             <Text style={verificationStyles.errorText}>{phoneError}</Text>
                           ) : (
                             <Text style={verificationStyles.helperText}>
-                              Enter your mobile number without the first 0. If you type 0, we will remove it for you.
+                              Can't use this number? Enter a different one. After you enter its code, it becomes the mobile number on your account.
                             </Text>
                           )}
                         </View>

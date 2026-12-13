@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.08",
-  "buildNumber": 108,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.08/CentrixMobile.apk",
+  "latestVersion": "1.09",
+  "buildNumber": 109,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.09/CentrixMobile.apk",
   "releaseNotes": [
-    "Updated dashboards and visitor passes with shared appearance settings.",
-    "Added recent Security activity and clearer scanner results.",
-    "Improved map controls and records presentation."
+    "Keep campus map labels and markers readable while zooming.",
+    "Show verified visitor checkpoints and recent access events on the Security map.",
+    "Filter campus checkpoint activity and history from the Admin map."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-10T02:01:14.074Z"
+  "publishedAt": "2026-12-13T02:52:18.970Z"
 }

@@ -335,7 +335,8 @@ class ApiService {
         body: { trustedDeviceToken },
       });
       if (response?.success) {
-        return true;
+        // The server returns a verified session token; fall back to true for older servers.
+        return response.token || true;
       }
     } catch (error) {
       logApiDebug("Trusted-device verification failed.", error);
@@ -815,7 +816,8 @@ async verifyCredentials(email, password) {
         success: true,
         requires2FA: !trustedDevice,
         user: loginResponse.user,
-        tempToken: loginResponse.token,
+        // A trusted device returns an already-verified session token.
+        tempToken: typeof trustedDevice === "string" ? trustedDevice : loginResponse.token,
       };
     
   } catch (error) {
@@ -884,10 +886,12 @@ async verifyCredentials(email, password) {
     });
   }
 
-  async requestOtp(phoneNumber, method = 'sms') {
+  async requestOtp(phoneNumber, method = 'sms', signInToken = "") {
     try {
+      // The login token lets the server check the number belongs to this account.
       const response = await this.fetch("/auth/request-otp", {
         method: "POST",
+        ...(signInToken ? { headers: { Authorization: `Bearer ${signInToken}` } } : {}),
         body: { phoneNumber, method },
       });
       return response;
@@ -927,8 +931,10 @@ async verifyCredentials(email, password) {
 
   async verifyOtp(phoneNumber, otpCode, tempToken) {
     try {
+      // On success the server returns a verified session token (response.token).
       const response = await this.fetch("/auth/verify-otp", {
         method: "POST",
+        ...(tempToken ? { headers: { Authorization: `Bearer ${tempToken}` } } : {}),
         body: { phoneNumber, otpCode, tempToken },
       });
       return response;

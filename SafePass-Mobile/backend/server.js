@@ -16,7 +16,10 @@ const SmsNotificationLog = require("./models/SmsNotificationLog");
 const AppSettings = require("./models/AppSettings");
 const Counter = require("./models/Counter");
 const {
+  allowUnverifiedSession,
   authMiddleware,
+  markSessionVerified,
+  PASSWORD_STAGE,
   requireRoles,
 } = require("./middleware/authMiddleware");
 const {
@@ -1490,14 +1493,45 @@ const getSystemSettingsRecord = async () =>
   );
 
 // Generate JWT Token
-const generateToken = (userId) => {
+// stage "password" = signed in with a password only; it must pass a second step
+// (see middleware/authMiddleware.js) before it opens protected APIs.
+const generateToken = (userId, { stage = "verified" } = {}) => {
   return jwt.sign(
-    { userId },
+    { userId, stage, jti: crypto.randomUUID() },
     getRequiredEnvValue("JWT_SECRET"),
     {
       expiresIn: "7d",
     },
   );
+};
+
+/** The sign-in token a verification request carries (header, or older apps' tempToken). */
+const readSignInToken = (req) => {
+  const headerToken = String(req.header("Authorization") || "").replace("Bearer ", "").trim();
+  const bodyToken = typeof req.body?.tempToken === "string" ? req.body.tempToken.trim() : "";
+  for (const token of [headerToken, bodyToken]) {
+    if (!token) continue;
+    try {
+      return jwt.verify(token, getRequiredEnvValue("JWT_SECRET"));
+    } catch {
+      // Not a sign-in token (older apps also sent a random "otp_" string here).
+    }
+  }
+  return null;
+};
+
+/**
+ * Mark the password-login token as verified and hand back a fresh verified token.
+ * Both work afterwards: installed app versions keep using the token they already hold.
+ */
+const completeSignInVerification = async (userId, tokenPayload) => {
+  // verifiedSessions is hidden by default; load it so other sessions are kept.
+  const user = await User.findById(userId).select("+verifiedSessions");
+  if (!user) return null;
+  if (markSessionVerified(user, tokenPayload)) {
+    await user.save();
+  }
+  return generateToken(user._id);
 };
 
 const getNotificationTargetRoles = (role) => {
@@ -6494,8 +6528,11 @@ app.post("/api/login", async (req, res) => {
     user.lastLogin = new Date();
     await user.save();
 
-    // Generate token
-    const token = generateToken(user._id);
+    // Pending visitors (email already verified at registration, waiting for approval)
+    // keep going straight in, as before. Everyone else gets a password-stage token
+    // that opens nothing until they pass the code, trusted-device or authenticator step.
+    const skipsSecondStep = normalizedLoginRole === "visitor" && user.status === "pending";
+    const token = generateToken(user._id, { stage: skipsSecondStep ? "verified" : PASSWORD_STAGE });
 
     // Create access log
     const accessLog = new AccessLog({
@@ -6540,6 +6577,7 @@ app.post("/api/login", async (req, res) => {
           : "Login successful",
       user: userResponse,
       token,
+      verificationRequired: !skipsSecondStep,
     });
   } catch (error) {
     console.error("Login error:", error);
@@ -8981,7 +9019,7 @@ app.post("/api/admin/notifications", authMiddleware, async (req, res) => {
 const getEmailSignInOtpKey = (req) =>
   "sign-in-email:" + crypto.createHash("sha256").update(req.token).digest("hex");
 
-app.post("/api/auth/request-sign-in-email-otp", authMiddleware, async (req, res) => {
+app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
   const { user } = req;
   if (!user.email || user.isVerified !== true || user.status !== "active" || user.isActive === false) {
     return res.status(403).json({ success: false, message: "A verified email on an active account is required." });
@@ -9017,7 +9055,7 @@ app.post("/api/auth/request-sign-in-email-otp", authMiddleware, async (req, res)
   return res.json({ success: true, destination: `${name[0]}***@${domain}` });
 });
 
-app.post("/api/auth/verify-sign-in-email-otp", authMiddleware, (req, res) => {
+app.post("/api/auth/verify-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
   const limit = phoneOtpVerifyLimiter.hit({ req, identifier: "email:" + req.user._id });
   if (!limit.allowed) {
     return applyRateLimit(res, limit, "Too many attempts. Please wait and try again.");
@@ -9038,7 +9076,8 @@ app.post("/api/auth/verify-sign-in-email-otp", authMiddleware, (req, res) => {
   }
 
   otpStore.delete(key);
-  return res.json({ success: true, verified: true });
+  const token = await completeSignInVerification(req.user._id, req.tokenPayload);
+  return res.json({ success: true, verified: true, ...(token ? { token } : {}) });
 });
 
 // Request OTP
@@ -9053,6 +9092,20 @@ app.post("/api/auth/request-otp", async (req, res) => {
         success: false,
         message: "Please enter a valid Philippine mobile number.",
       });
+    }
+
+    // A signed-in request (the updated app sends its login token) may only send a
+    // code to the account's own number. Older apps send no token here; for them the
+    // number is checked when the code is verified.
+    const signInToken = readSignInToken(req);
+    if (signInToken) {
+      const account = await User.findById(signInToken.userId).select("phone");
+      if (!account || normalizePhoneForOtp(account.phone) !== cleanPhone) {
+        return res.status(403).json({
+          success: false,
+          message: "Use the mobile number on your account, or get a code by email.",
+        });
+      }
     }
 
     const phoneRequestRateLimit = phoneOtpRequestLimiter.hit({
@@ -9199,6 +9252,22 @@ app.post("/api/auth/verify-otp", async (req, res) => {
       );
     }
 
+    // When this verifies a sign-in, the code must have gone to that account's own
+    // number. Checked before the code is used, so a code to another number can't
+    // upgrade someone else's login.
+    const signInToken = readSignInToken(req);
+    let signInAccount = null;
+    if (signInToken) {
+      signInAccount = await User.findById(signInToken.userId).select("phone");
+      if (!signInAccount || normalizePhoneForOtp(signInAccount.phone) !== cleanPhone) {
+        return res.status(403).json({
+          success: false,
+          verified: false,
+          message: "Use the mobile number on your account, or get a code by email.",
+        });
+      }
+    }
+
     const storedData = otpStore.get(cleanPhone);
 
     if (!storedData) {
@@ -9229,10 +9298,14 @@ app.post("/api/auth/verify-otp", async (req, res) => {
 
     if (storedData.code === cleanOtpCode) {
       otpStore.delete(cleanPhone);
+      const token = signInAccount
+        ? await completeSignInVerification(signInAccount._id, signInToken)
+        : null;
       return res.json({
         success: true,
         verified: true,
         message: "OTP verified successfully",
+        ...(token ? { token } : {}),
       });
     } else {
       storedData.attempts += 1;
@@ -9487,7 +9560,7 @@ app.post("/api/nfc-scan", authMiddleware, requireRoles("admin", "security", "gua
 });
 
 // 9. LOGOUT (Protected)
-app.post("/api/logout", authMiddleware, async (req, res) => {
+app.post("/api/logout", allowUnverifiedSession, authMiddleware, async (req, res) => {
   try {
     res.json({
       success: true,
@@ -14937,14 +15010,14 @@ async function verifyTrustedDevice(userId, tokenHash) {
 }
 
 // ========== 2FA ENDPOINTS ==========
-app.post('/api/auth/verify-2fa', authMiddleware, async (req, res) => {
+app.post('/api/auth/verify-2fa', allowUnverifiedSession, authMiddleware, async (req, res) => {
   try {
     const { token } = req.body;
     const user = await User.findById(req.user._id);
     if (!user || !user.isTwoFaEnabled) return res.status(400).json({ error: '2FA not enabled' });
     const verified = speakeasy.totp.verify({ secret: user.twoFaSecret, encoding: 'base32', token, window: 1 });
     if (!verified) return res.status(400).json({ error: 'Invalid 2FA token' });
-    const authToken = generateToken(user._id);
+    const authToken = await completeSignInVerification(user._id, req.tokenPayload);
     res.json({ success: true, token: authToken, user: { id: user._id, firstName: user.firstName, lastName: user.lastName, email: user.email, role: user.role } });
   } catch (e) { res.status(500).json({ error: 'Failed to verify 2FA' }); }
 });
@@ -14983,7 +15056,7 @@ app.post('/api/auth/trust-device', authMiddleware, async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'Failed to trust device' }); }
 });
 
-app.post('/api/auth/verify-trusted-device', authMiddleware, async (req, res) => {
+app.post('/api/auth/verify-trusted-device', allowUnverifiedSession, authMiddleware, async (req, res) => {
   try {
     const trustedDeviceToken = String(req.body?.trustedDeviceToken || '').trim();
     if (!trustedDeviceToken) {
@@ -14995,7 +15068,8 @@ app.post('/api/auth/verify-trusted-device', authMiddleware, async (req, res) => 
       return res.status(401).json({ success: false, error: 'Trusted device is invalid or expired' });
     }
 
-    return res.json({ success: true });
+    const token = await completeSignInVerification(req.user._id, req.tokenPayload);
+    return res.json({ success: true, ...(token ? { token } : {}) });
   } catch (e) {
     return res.status(500).json({ success: false, error: 'Failed to verify trusted device' });
   }

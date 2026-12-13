@@ -238,7 +238,7 @@ export default function VerificationScreen({ navigation }) {
     try {
       const cleanPhone = `0${normalizeOtpLocalPhoneInput(phoneNumber)}`;
       
-      const response = await ApiService.requestOtp(cleanPhone, "sms");
+      const response = await ApiService.requestOtp(cleanPhone, "sms", tempToken);
       
       if (response.success) {
         const usesBackendOtp = response.deliveryMode === "backend_log";

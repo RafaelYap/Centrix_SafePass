@@ -11,6 +11,10 @@ process.env.ARDUINO_DEVICE_KEY =
   process.env.ARDUINO_DEVICE_KEY || "integration-test-device-key";
 process.env.NODE_ENV = "test";
 process.env.ALLOW_SENSITIVE_DEBUG_LOGS = "false";
+// Phone codes go to the log (the app's local-test mode, which only works against a
+// local safepass_local_test database). Mongo itself is mocked below.
+process.env.PHONE_OTP_BACKEND_LOG_MODE = "true";
+process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/safepass_local_test";
 
 mongoose.connect = async () => mongoose.connection;
 const VisitorModel = require("../models/Visitor.js");
@@ -54,6 +58,7 @@ const cloneUserRecord = (record) => ({
   createdAt: record.createdAt || new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: record.updatedAt || new Date("2026-01-01T00:00:00.000Z"),
   isActive: record.isActive !== false,
+  verifiedSessions: record.verifiedSessions || [],
   failedLoginAttempts: record.failedLoginAttempts || 0,
   loginLockedUntil: record.loginLockedUntil || null,
 });
@@ -137,10 +142,11 @@ class UserMock {
   static findById(id) {
     const getUser = () => findStoredUser((item) => item._id === id);
     return {
-      select: async () => {
+      // Like Mongoose: only an explicit "-password" projection drops the password.
+      select: async (projection = "") => {
         const user = getUser();
         if (!user) return null;
-        delete user.password;
+        if (/(^|\s)-password(\s|$)/.test(String(projection))) delete user.password;
         return user;
       },
       then: (resolve, reject) => Promise.resolve(getUser()).then(resolve, reject),
@@ -1142,4 +1148,133 @@ test("approval and rejection emails need a visitorId instead of a caller-chosen 
     });
     assert.equal(response.status, 400, route);
   }
+});
+
+
+// ---- Sign-in verification must be enforced by the server, not only by the app ----
+// A password alone used to return a token that opened every API, admin included,
+// so the phone/email code step could be skipped by calling the API directly.
+
+const loginWithPassword = async (email, password = "CorrectPass123") =>
+  requestJson("/api/login", { method: "POST", body: { email, password } });
+
+const captureLoggedOtp = async (action) => {
+  const original = console.log;
+  let code = null;
+  console.log = (...args) => {
+    const match = /OTP\s*:\s*(\d{6})/.exec(args.join(" "));
+    if (match) code = match[1];
+  };
+  try {
+    const response = await action();
+    return { response, code };
+  } finally {
+    console.log = original;
+  }
+};
+
+test("a password-only login token cannot open protected APIs", async () => {
+  persistActiveUser("stage-admin", "admin", { phone: "09171230001" });
+
+  const login = await loginWithPassword("stage-admin@example.com");
+  assert.equal(login.status, 200);
+  assert.ok(login.body.token);
+  assert.equal(login.body.verificationRequired, true);
+
+  for (const route of ["/api/profile", "/api/admin/users", "/api/admin/stats"]) {
+    const response = await requestJson(route, { headers: { Authorization: `Bearer ${login.body.token}` } });
+    assert.equal(response.status, 401, route);
+    assert.equal(response.body.code, "VERIFICATION_REQUIRED", route);
+  }
+});
+
+test("the account's own phone code upgrades the login token, including for older app versions", async () => {
+  persistActiveUser("stage-guard", "security", { phone: "09171230002" });
+  const login = await loginWithPassword("stage-guard@example.com");
+
+  // Older installed apps request the code without a token and send it as tempToken.
+  const { code } = await captureLoggedOtp(() =>
+    requestJson("/api/auth/request-otp", { method: "POST", body: { phoneNumber: "09171230002" } }));
+  assert.match(code, /^\d{6}$/);
+
+  const verify = await requestJson("/api/auth/verify-otp", {
+    method: "POST",
+    body: { phoneNumber: "09171230002", otpCode: code, tempToken: login.body.token },
+  });
+  assert.equal(verify.status, 200);
+  assert.equal(verify.body.verified, true);
+  assert.ok(verify.body.token, "a fresh verified token is returned");
+
+  for (const token of [verify.body.token, login.body.token]) {
+    const profile = await requestJson("/api/profile", { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(profile.status, 200);
+  }
+});
+
+test("a code sent to a different phone number cannot verify someone else's sign-in", async () => {
+  persistActiveUser("stage-victim", "admin", { phone: "09171230003" });
+  const login = await loginWithPassword("stage-victim@example.com");
+
+  const { code } = await captureLoggedOtp(() =>
+    requestJson("/api/auth/request-otp", { method: "POST", body: { phoneNumber: "09179999999" } }));
+  const verify = await requestJson("/api/auth/verify-otp", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${login.body.token}` },
+    body: { phoneNumber: "09179999999", otpCode: code, tempToken: login.body.token },
+  });
+  assert.equal(verify.status, 403);
+  assert.equal(verify.body.token, undefined);
+
+  const profile = await requestJson("/api/profile", { headers: { Authorization: `Bearer ${login.body.token}` } });
+  assert.equal(profile.status, 401);
+});
+
+test("a signed-in request for a code to another number is refused up front", async () => {
+  persistActiveUser("stage-staff", "staff", { phone: "09171230004" });
+  const login = await loginWithPassword("stage-staff@example.com");
+  const response = await requestJson("/api/auth/request-otp", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${login.body.token}` },
+    body: { phoneNumber: "09179999998" },
+  });
+  assert.equal(response.status, 403);
+});
+
+test("a trusted device upgrades the login token", async () => {
+  const trustedDeviceToken = "trusted-device-token-stage";
+  persistActiveUser("stage-trusted", "student", {
+    trustedDeviceToken: crypto.createHash("sha256").update(trustedDeviceToken).digest("hex"),
+    trustedDeviceExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+  });
+  const login = await loginWithPassword("stage-trusted@example.com");
+
+  const verify = await requestJson("/api/auth/verify-trusted-device", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${login.body.token}` },
+    body: { trustedDeviceToken },
+  });
+  assert.equal(verify.status, 200);
+  assert.ok(verify.body.token);
+
+  const profile = await requestJson("/api/profile", { headers: { Authorization: `Bearer ${login.body.token}` } });
+  assert.equal(profile.status, 200);
+});
+
+test("pending visitors keep signing in without a code, as before", async () => {
+  persistActiveUser("stage-pending", "visitor", { status: "pending" });
+  const login = await loginWithPassword("stage-pending@example.com");
+  assert.equal(login.status, 200);
+  assert.notEqual(login.body.verificationRequired, true);
+  const profile = await requestJson("/api/profile", { headers: { Authorization: `Bearer ${login.body.token}` } });
+  assert.equal(profile.status, 200);
+});
+
+test("a password-only session can still log out", async () => {
+  persistActiveUser("stage-logout", "staff", { phone: "09171230005" });
+  const login = await loginWithPassword("stage-logout@example.com");
+  const response = await requestJson("/api/logout", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${login.body.token}` },
+  });
+  assert.equal(response.status, 200);
 });

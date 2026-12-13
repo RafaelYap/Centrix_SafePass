@@ -13700,7 +13700,7 @@ app.get("/api/admin/users", authMiddleware, async (req, res) => {
 
     const [users, total] = await Promise.all([
       User.find(query)
-        .select("-password")
+        .select("-password +recoveryEmail")
         .skip(skip)
         .limit(parsedLimit)
         .sort({ createdAt: -1 })
@@ -13728,7 +13728,7 @@ app.get("/api/admin/users/:id", authMiddleware, async (req, res) => {
       return res.status(403).json({ success: false, message: "Access denied" });
     }
 
-    const user = await User.findById(req.params.id).select("-password");
+    const user = await User.findById(req.params.id).select("-password +recoveryEmail");
 
     if (!user) {
       return res
@@ -13808,6 +13808,20 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
       }
 
       updates.email = normalizedEmail;
+    }
+
+    if (updates.recoveryEmail !== undefined) {
+      const value = updates.recoveryEmail;
+      const recoveryEmail = typeof value === "string" ? normalizeEmailValue(value) : null;
+      if (recoveryEmail === null ||
+          (recoveryEmail && (recoveryEmail.length > 254 || !isValidEmailValue(recoveryEmail)))) {
+        return res.status(400).json({
+          success: false,
+          message: "Enter a valid recovery email or leave it blank.",
+          field: "recoveryEmail",
+        });
+      }
+      updates.recoveryEmail = recoveryEmail;
     }
 
     if (updates.phone !== undefined) {
@@ -14054,7 +14068,7 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
 
     existingUser.set({ ...updates, updatedAt: new Date() });
     await existingUser.save();
-    const user = await User.findById(existingUser._id).select("-password");
+    const user = await User.findById(existingUser._id).select("-password +recoveryEmail");
 
     const visitorSync = await syncVisitorRecordsForUserUpdate(existingUser, user);
 

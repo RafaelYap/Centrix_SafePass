@@ -22,6 +22,7 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true },
   password: { type: String, required: true },
   phone: { type: String, default: "" },
+  recoveryEmail: { type: String, select: false },
   // The exact email / mobile number (09XXXXXXXXX) that last passed a code. They count
   // as verified only while equal to email / phone (see utils/credentialUtils.js).
   // verifiedPhone is unique so two accounts can never sign in with the same number;

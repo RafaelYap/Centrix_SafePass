@@ -4138,6 +4138,7 @@ const loadDashboardData = useCallback(async () => {
     const nextErrors = {};
     const selectedId = editUserData.id;
     const normalizedEmail = String(editUserData.email || "").trim().toLowerCase();
+    const normalizedRecoveryEmail = String(editUserData.recoveryEmail || "").trim().toLowerCase();
     const normalizedUsername = normalizeUsernameInput(editUserData.username);
     const normalizedEmployeeId = String(editUserData.employeeId || "").trim().toLowerCase();
     const normalizedRole = String(editUserData.role || "").toLowerCase();
@@ -4151,6 +4152,10 @@ const loadDashboardData = useCallback(async () => {
     if (!String(editUserData.lastName || "").trim()) nextErrors.lastName = "Last name is required.";
     if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       nextErrors.email = "Enter a valid email address.";
+    }
+    if (normalizedRecoveryEmail &&
+        (normalizedRecoveryEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedRecoveryEmail))) {
+      nextErrors.recoveryEmail = "Enter a valid recovery email or leave it blank.";
     }
     if (!["staff", "security", "guard", "student", "teacher", "admin", "visitor"].includes(normalizedRole)) {
       nextErrors.role = "Select a valid role.";
@@ -4498,6 +4503,32 @@ const loadDashboardData = useCallback(async () => {
     }
   };
 
+  const renderRecoveryEmailField = () => (
+    <View style={[styles.userEditorHalfField, styles.inputGroup]}>
+      <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Recovery Email</Text>
+      <TextInput
+        accessibilityLabel="Recovery Email"
+        style={[
+          styles.input,
+          editUserErrors.recoveryEmail && styles.inputErrorState,
+          isDarkMode && { backgroundColor: "#111827", borderColor: theme.borderColor, color: "#F8FBFE" },
+        ]}
+        value={editUserData.recoveryEmail || ""}
+        onChangeText={(recoveryEmail) => {
+          setEditUserData((current) => ({ ...current, recoveryEmail }));
+          setEditUserErrors((current) => ({ ...current, recoveryEmail: null }));
+        }}
+        placeholder="Optional, for staff reference"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        maxLength={254}
+        placeholderTextColor={isDarkMode ? "#64748B" : "#9CA3AF"}
+      />
+      {renderEditUserFieldError("recoveryEmail")}
+    </View>
+  );
+
   const populateEditUserData = (userItem) => {
     const editableUserId = getId(userItem) || userItem?._id || userItem?.id || "";
     setEditUserErrors({});
@@ -4507,6 +4538,7 @@ const loadDashboardData = useCallback(async () => {
       lastName: userItem.lastName || "",
       username: userItem.username || "",
       email: userItem.email || "",
+      recoveryEmail: userItem.recoveryEmail || "",
       phone: userItem.phone || "",
       role: userItem.role || "staff",
       department: userItem.department || "",
@@ -4668,6 +4700,11 @@ const loadDashboardData = useCallback(async () => {
         status: editUserData.status,
         isActive: editUserData.status === "active",
       };
+
+      const recoveryEmail = String(editUserData.recoveryEmail || "").trim().toLowerCase();
+      if (recoveryEmail !== (selectedUser?.recoveryEmail || "")) {
+        updatePayload.recoveryEmail = recoveryEmail;
+      }
 
       if (isEditingStudent) {
         updatePayload.studentId = editUserData.studentId;
@@ -7924,6 +7961,7 @@ const loadDashboardData = useCallback(async () => {
               />
               {renderEditUserFieldError("email")}
             </View>
+            {renderRecoveryEmailField()}
             <View style={[styles.userEditorHalfField, styles.inputGroup]}>
               <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>Phone</Text>
               <TextInput
@@ -13508,6 +13546,7 @@ const loadDashboardData = useCallback(async () => {
                     />
                     {renderEditUserFieldError("email")}
                   </View>
+                  {renderRecoveryEmailField()}
                 </View>
                 <View style={styles.userEditorGrid}>
                   <View style={[styles.userEditorHalfField, styles.inputGroup]}>

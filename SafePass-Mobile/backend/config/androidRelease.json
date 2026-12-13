@@ -1,10 +1,10 @@
 {
-  "latestVersion": "1.12",
-  "buildNumber": 112,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.12/CentrixMobile.apk",
+  "latestVersion": "1.13",
+  "buildNumber": 113,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.13/CentrixMobile.apk",
   "releaseNotes": [
-    "Complete sign-in verification before accessing your account."
+    "Scroll past the campus map and keep the floor plan visible when zooming."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-13T07:55:14.684Z"
+  "publishedAt": "2026-12-13T08:15:50.645Z"
 }

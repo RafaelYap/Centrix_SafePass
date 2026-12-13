@@ -13814,7 +13814,7 @@ app.get("/api/admin/users", authMiddleware, async (req, res) => {
 
     const [users, total] = await Promise.all([
       User.find(query)
-        .select("-password +recoveryEmail +verificationEmail +pendingVerificationEmail")
+        .select("-password +recoveryEmail +verificationEmail +pendingVerificationEmail +contactSetupExpiresAt")
         .skip(skip)
         .limit(parsedLimit)
         .sort({ createdAt: -1 })
@@ -13842,7 +13842,7 @@ app.get("/api/admin/users/:id", authMiddleware, async (req, res) => {
       return res.status(403).json({ success: false, message: "Access denied" });
     }
 
-    const user = await User.findById(req.params.id).select("-password +recoveryEmail +verificationEmail +pendingVerificationEmail");
+    const user = await User.findById(req.params.id).select("-password +recoveryEmail +verificationEmail +pendingVerificationEmail +contactSetupExpiresAt");
 
     if (!user) {
       return res
@@ -14230,7 +14230,7 @@ app.put("/api/admin/users/:id", authMiddleware, async (req, res) => {
 
     existingUser.set({ ...updates, updatedAt: new Date() });
     await existingUser.save();
-    const user = await User.findById(existingUser._id).select("-password +recoveryEmail +verificationEmail +pendingVerificationEmail");
+    const user = await User.findById(existingUser._id).select("-password +recoveryEmail +verificationEmail +pendingVerificationEmail +contactSetupExpiresAt");
 
     const visitorSync = await syncVisitorRecordsForUserUpdate(existingUser, user);
 
@@ -15424,6 +15424,11 @@ app.use(
   createAccountCredentialRoutes({
     User,
     authMiddleware,
+    allowUnverifiedSession,
+    completeSignInVerification,
+    createSystemActivity,
+    isPlaceholderPhone: isPlaceholderSignInPhone,
+    isUnsupportedSmsSender,
     otpStore,
     sendVerificationEmail,
     sendPhoneOtp,

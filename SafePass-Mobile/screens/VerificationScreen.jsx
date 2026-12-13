@@ -76,6 +76,11 @@ export default function VerificationScreen({ navigation }) {
   const emailInputRef = useRef(undefined);
   const [otpCode, setOtpCode] = useState("");
   const [emailDestination, setEmailDestination] = useState("");
+  // Admin-assisted contact setup: when an admin has approved it, the person adds a
+  // personal email or mobile number here and the code sent to it finishes sign-in.
+  const [setupApprovedUntil, setSetupApprovedUntil] = useState(null);
+  const [setupDestination, setSetupDestination] = useState("");
+  const setupInputRef = useRef("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpTimer, setOtpTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
@@ -250,8 +255,48 @@ export default function VerificationScreen({ navigation }) {
     }
   };
 
+  useEffect(() => {
+    if (!tempToken) return undefined;
+    let active = true;
+    ApiService.getContactSetupStatus(tempToken)
+      .then((status) => {
+        if (active && status?.approved) setSetupApprovedUntil(new Date(status.expiresAt));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [tempToken]);
+
+  const requestSetupCode = async (contact) => {
+    setIsLoading(true);
+    try {
+      const response = await ApiService.requestContactSetupCode(tempToken, contact);
+      setupInputRef.current = contact;
+      setSetupDestination(response.destination);
+      setOtpSent(true);
+      setShowPhoneInput(false);
+      setOtpTimer(60);
+      setCanResend(false);
+      setOtpCode("");
+      setOtpError("");
+      setOtpNotice(null);
+    } catch (error) {
+      setPhoneError(error?.message || "Unable to send a code. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const requestCode = () => {
     const input = contactInput.trim();
+    if (setupApprovedUntil) {
+      if (!input) {
+        setPhoneError("Enter a personal email address or a Philippine mobile number.");
+        return undefined;
+      }
+      return requestSetupCode(input);
+    }
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input)) return requestEmailOtp(input);
     const phone = normalizePhilippineMobileNumber(input);
     if (/^\+?[\d\s()-]+$/.test(input) && /^09\d{9}$/.test(phone)) return requestOtp(phone);
@@ -274,9 +319,11 @@ export default function VerificationScreen({ navigation }) {
     try {
       const cleanPhone = phoneNumber;
       
-      const response = emailDestination
-        ? await ApiService.verifySignInEmailOtp(otpCode, tempToken)
-        : await ApiService.verifyOtp(cleanPhone, otpCode, tempToken);
+      const response = setupDestination
+        ? await ApiService.verifyContactSetupCode(tempToken, otpCode)
+        : emailDestination
+          ? await ApiService.verifySignInEmailOtp(otpCode, tempToken)
+          : await ApiService.verifyOtp(cleanPhone, otpCode, tempToken);
       
       if (response.success) {
         setOtpVerified(true);
@@ -299,7 +346,8 @@ export default function VerificationScreen({ navigation }) {
       setOtpCode("");
       setOtpError("");
       setOtpNotice(null);
-      if (emailDestination) requestEmailOtp(emailInputRef.current);
+      if (setupDestination) requestSetupCode(setupInputRef.current);
+      else if (emailDestination) requestEmailOtp(emailInputRef.current);
       else requestOtp(phoneNumber);
     }
   };
@@ -386,6 +434,7 @@ export default function VerificationScreen({ navigation }) {
 
   const handleChangeMethod = () => {
     setEmailDestination("");
+    setSetupDestination("");
     setShowPhoneInput(true);
     setOtpSent(false);
     setOtpCode("");
@@ -560,7 +609,9 @@ export default function VerificationScreen({ navigation }) {
 
                 <Text style={verificationStyles.panelMetaValue}>
                   {email || "User"} · {verificationConfig.roleLabel} ·{" "}
-                  {emailDestination ? "Email verification" : otpSent ? "Text message" : "Choose your destination"}
+                  {setupDestination
+                    ? "Contact setup"
+                    : emailDestination ? "Email verification" : otpSent ? "Text message" : "Choose your destination"}
                 </Text>
 
                 {!otpVerified && (
@@ -584,9 +635,13 @@ export default function VerificationScreen({ navigation }) {
                     {showPhoneInput ? (
                       <View style={verificationStyles.card}>
                         <View style={verificationStyles.panelHeader}>
-                          <Text style={verificationStyles.sectionTitle}>Get a verification code</Text>
+                          <Text style={verificationStyles.sectionTitle}>
+                            {setupApprovedUntil ? "Add your personal contact" : "Get a verification code"}
+                          </Text>
                           <Text style={verificationStyles.sectionSubtitle}>
-                            Enter the OTP email or mobile number saved for your SafePass account.
+                            {setupApprovedUntil
+                              ? "Your administrator approved contact setup. Enter a personal email or mobile number you can open now. We'll send a code there and use it for future sign-ins. Your login email stays the same."
+                              : "Enter the OTP email or mobile number saved for your SafePass account."}
                           </Text>
                         </View>
 
@@ -630,13 +685,15 @@ export default function VerificationScreen({ navigation }) {
                             </>
                           )}
                         </TouchableOpacity>
-                        <TouchableOpacity
-                          style={verificationStyles.changeMethodButton}
-                          onPress={() => requestEmailOtp()}
-                          disabled={isLoading || !tempToken}
-                        >
-                          <Text style={verificationStyles.changeMethodText}>Send code to my saved OTP email</Text>
-                        </TouchableOpacity>
+                        {!setupApprovedUntil && (
+                          <TouchableOpacity
+                            style={verificationStyles.changeMethodButton}
+                            onPress={() => requestEmailOtp()}
+                            disabled={isLoading || !tempToken}
+                          >
+                            <Text style={verificationStyles.changeMethodText}>Send code to my saved OTP email</Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
                     ) : (
                       <View style={verificationStyles.otpCard}>
@@ -652,7 +709,7 @@ export default function VerificationScreen({ navigation }) {
                             We sent a 6-digit verification code to
                           </Text>
                           <Text style={verificationStyles.phoneNumberDisplay}>
-                            {emailDestination || `${phoneNumber.slice(0, 2)}******${phoneNumber.slice(-3)}`}
+                            {setupDestination || emailDestination || `${phoneNumber.slice(0, 2)}******${phoneNumber.slice(-3)}`}
                           </Text>
                         </View>
 
@@ -775,7 +832,7 @@ export default function VerificationScreen({ navigation }) {
                           ]}>Resend Code</Text>
                         </TouchableOpacity>
 
-                        {!emailDestination && (
+                        {!emailDestination && !setupDestination && (
                           <TouchableOpacity
                             style={verificationStyles.changeMethodButton}
                             onPress={() => requestEmailOtp()}

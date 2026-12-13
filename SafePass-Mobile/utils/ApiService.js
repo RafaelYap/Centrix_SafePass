@@ -922,6 +922,30 @@ async verifyCredentials(email, password) {
     });
   }
 
+  // Admin-assisted contact setup: after an admin approves it, a person whose account
+  // has placeholder contacts adds a personal email or mobile number while signing in.
+  async getContactSetupStatus(tempToken) {
+    return this.fetch("/auth/contact-setup", {
+      headers: { Authorization: `Bearer ${tempToken}` },
+    });
+  }
+
+  async requestContactSetupCode(tempToken, contact) {
+    return this.fetch("/auth/contact-setup/request", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${tempToken}` },
+      body: { contact },
+    });
+  }
+
+  async verifyContactSetupCode(tempToken, code) {
+    return this.fetch("/auth/contact-setup/verify", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${tempToken}` },
+      body: { code },
+    });
+  }
+
   async requestOtp(phoneNumber, method = 'sms', signInToken = "") {
     try {
       // The login token lets the server check the number belongs to this account.
@@ -2112,6 +2136,14 @@ async rejectVisitor(visitorId, reason) {
       method: "POST",
       body: { identityVerified: true },
     });
+  }
+
+  async approveContactSetup(userId) {
+    return this.fetch(`/admin/users/${encodeURIComponent(userId)}/contact-setup`, { method: "POST" });
+  }
+
+  async cancelContactSetup(userId) {
+    return this.fetch(`/admin/users/${encodeURIComponent(userId)}/contact-setup`, { method: "DELETE" });
   }
 
   async updateUserRole(userId, role) {

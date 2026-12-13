@@ -64,6 +64,9 @@ const cloneUserRecord = (record) => ({
   pendingVerificationEmail: record.pendingVerificationEmail || undefined,
   verifiedPhone: record.verifiedPhone || undefined,
   sessionsRevokedAt: record.sessionsRevokedAt || null,
+  contactSetupApprovedBy: record.contactSetupApprovedBy || undefined,
+  contactSetupApprovedAt: record.contactSetupApprovedAt || undefined,
+  contactSetupExpiresAt: record.contactSetupExpiresAt || undefined,
   failedLoginAttempts: record.failedLoginAttempts || 0,
   loginLockedUntil: record.loginLockedUntil || null,
 });
@@ -1704,4 +1707,139 @@ test("signed SMS OTP accepts +63 and can be used only once in the requesting log
   assert.equal((await verify(second.body.token)).status, 400);
   assert.equal((await verify(first.body.token)).status, 200);
   assert.equal((await verify(first.body.token)).status, 400);
+});
+
+// ---------------------------------------------------------------------------
+// Admin-assisted contact setup. Accounts created with placeholder contacts can't
+// receive a sign-in code. After an admin checks the person's identity and approves
+// setup (time-limited, single use, never for their own account), the person signs in
+// with their password and proves a personal email or mobile number with a code. The
+// generated login email is kept. A typed contact alone never authorizes access.
+// ---------------------------------------------------------------------------
+const contactSetup = {
+  approve: (adminToken, id) => requestJson(`/api/admin/users/${id}/contact-setup`, { method: "POST", headers: authHeader(adminToken) }),
+  cancel: (adminToken, id) => requestJson(`/api/admin/users/${id}/contact-setup`, { method: "DELETE", headers: authHeader(adminToken) }),
+  status: (token) => requestJson("/api/auth/contact-setup", { headers: authHeader(token) }),
+  request: (token, contact) => requestJson("/api/auth/contact-setup/request", { method: "POST", headers: authHeader(token), body: { contact } }),
+  verify: (token, code) => requestJson("/api/auth/contact-setup/verify", { method: "POST", headers: authHeader(token), body: { code } }),
+};
+
+test("contact setup: an approved placeholder account adds its own mobile number and finishes signing in", async () => {
+  const admin = persistActiveUser("setup-admin", "admin");
+  persistActiveUser("setup-student", "student", { phone: "09156717201" });
+  const login = await loginWithPassword("setup-student@example.com");
+  assert.equal(login.status, 200);
+
+  assert.equal((await contactSetup.request(login.body.token, "09171234567")).status, 403, "needs admin approval first");
+  assert.equal((await contactSetup.status(login.body.token)).body.approved, false);
+
+  const approved = await contactSetup.approve(admin, "setup-student");
+  assert.equal(approved.status, 200);
+  assert.ok(Date.parse(approved.body.expiresAt) > Date.now());
+  assert.equal((await contactSetup.status(login.body.token)).body.approved, true);
+
+  assert.equal((await contactSetup.request(login.body.token, "09156717201")).status, 400, "placeholder number refused");
+  const { response: sent, code } = await captureLoggedOtp(() => contactSetup.request(login.body.token, "+63 917 123 4567"));
+  assert.equal(sent.status, 200);
+  assert.equal(sent.body.channel, "phone");
+  assert.doesNotMatch(JSON.stringify(sent.body), /09171234567|\b\d{6}\b/, "no full number or code in the response");
+  assert.match(code, /^\d{6}$/);
+
+  const otherLogin = await loginWithPassword("setup-student@example.com");
+  assert.equal((await contactSetup.verify(otherLogin.body.token, code)).status, 400, "bound to the sign-in attempt");
+  const wrong = code === "000000" ? "111111" : "000000";
+  assert.equal((await contactSetup.verify(login.body.token, wrong)).status, 400);
+
+  const verified = await contactSetup.verify(login.body.token, code);
+  assert.equal(verified.status, 200);
+  assert.ok(verified.body.token);
+  const stored = state.users.find((user) => user._id === "setup-student");
+  assert.equal(stored.phone, "09171234567");
+  assert.equal(stored.verifiedPhone, "09171234567");
+  assert.equal(stored.email, "setup-student@example.com", "login email kept");
+  assert.ok(!stored.contactSetupExpiresAt, "approval used up");
+  assert.ok(state.accessLogCreates.some((entry) => entry.activityType === "contact_setup_completed"));
+  assert.equal((await requestJson("/api/profile", { headers: authHeader(login.body.token) })).status, 200);
+
+  assert.equal((await contactSetup.verify(login.body.token, code)).status, 400, "single use");
+  assert.equal((await contactSetup.request(login.body.token, "09171234568")).status, 403, "approval is single use");
+  assert.equal((await loginWithPassword("09171234567")).status, 200, "new number signs in");
+});
+
+test("contact setup: a personal email becomes the code-only email and the login email stays", async () => {
+  const admin = persistActiveUser("setup-email-admin", "admin");
+  persistActiveUser("setup-email-staff", "staff", { phone: "09156717201" });
+  const login = await loginWithPassword("setup-email-staff@example.com");
+  assert.equal((await contactSetup.approve(admin, "setup-email-staff")).status, 200);
+
+  assert.equal((await contactSetup.request(login.body.token, "sapphire.safepass@gmail.com")).status, 400, "shared inbox refused");
+  assert.equal((await contactSetup.request(login.body.token, "setup-email-staff@example.com")).status, 400, "login address refused");
+  assert.equal((await contactSetup.request(login.body.token, "setup-email-admin@example.com")).status, 409, "another account's address refused");
+
+  const { response: sent, code } = await captureLoggedOtp(() => contactSetup.request(login.body.token, "Staff.Personal@Example.com"));
+  assert.equal(sent.status, 200);
+  assert.equal(sent.body.channel, "verificationEmail");
+  const verified = await contactSetup.verify(login.body.token, code);
+  assert.equal(verified.status, 200);
+  const stored = state.users.find((user) => user._id === "setup-email-staff");
+  assert.equal(stored.verificationEmail, "staff.personal@example.com");
+  assert.equal(stored.email, "setup-email-staff@example.com");
+  assert.equal((await loginWithPassword("staff.personal@example.com")).status, 401, "code-only email is not a login");
+});
+
+test("contact setup: only another admin can approve, and never for visitors", async () => {
+  const admin = persistActiveUser("setup-guard-admin", "admin");
+  const staff = persistActiveUser("setup-guard-staff", "staff");
+  persistActiveUser("setup-guard-visitor", "visitor");
+  assert.equal((await contactSetup.approve(admin, "setup-guard-admin")).status, 403, "not your own account");
+  assert.equal((await contactSetup.approve(staff, "setup-guard-staff")).status, 403, "admins only");
+  assert.equal((await contactSetup.approve(admin, "setup-guard-visitor")).status, 400, "visitors register their own contacts");
+  persistActiveUser("setup-guard-admin-2", "admin");
+  assert.equal((await contactSetup.approve(admin, "setup-guard-admin-2")).status, 200, "another admin can be set up");
+});
+
+test("contact setup: an expired or cancelled approval cannot be used", async () => {
+  const admin = persistActiveUser("setup-expiry-admin", "admin");
+  persistActiveUser("setup-expired", "teacher", {
+    contactSetupApprovedBy: "setup-expiry-admin",
+    contactSetupApprovedAt: new Date(Date.now() - 60 * 60 * 1000),
+    contactSetupExpiresAt: new Date(Date.now() - 1000),
+  });
+  const expiredLogin = await loginWithPassword("setup-expired@example.com");
+  assert.equal((await contactSetup.request(expiredLogin.body.token, "09171234570")).status, 403);
+
+  persistActiveUser("setup-cancelled", "security");
+  const login = await loginWithPassword("setup-cancelled@example.com");
+  assert.equal((await contactSetup.approve(admin, "setup-cancelled")).status, 200);
+  const { code } = await captureLoggedOtp(() => contactSetup.request(login.body.token, "09171234571"));
+  assert.equal((await contactSetup.cancel(admin, "setup-cancelled")).status, 200);
+  // Cancelling also discards the pending code.
+  const afterCancel = await contactSetup.verify(login.body.token, code);
+  assert.equal(afterCancel.status, 400);
+  assert.equal(afterCancel.body.token, undefined);
+  assert.equal(state.users.find((user) => user._id === "setup-cancelled").verifiedPhone, undefined);
+});
+
+test("contact setup: a number verified on another account is refused", async () => {
+  const admin = persistActiveUser("setup-dup-admin", "admin");
+  persistActiveUser("setup-dup-owner", "staff", { phone: "09171234580", verifiedPhone: "09171234580" });
+  persistActiveUser("setup-dup-taker", "staff");
+  const login = await loginWithPassword("setup-dup-taker@example.com");
+  await contactSetup.approve(admin, "setup-dup-taker");
+  assert.equal((await contactSetup.request(login.body.token, "09171234580")).status, 409);
+});
+
+test("contact setup: an expired code is rejected", async (t) => {
+  const admin = persistActiveUser("setup-old-code-admin", "admin");
+  persistActiveUser("setup-old-code", "student");
+  const login = await loginWithPassword("setup-old-code@example.com");
+  await contactSetup.approve(admin, "setup-old-code");
+  const { response, code } = await captureLoggedOtp(() => contactSetup.request(login.body.token, "09171234590"));
+  assert.equal(response.status, 200);
+  const realNow = Date.now;
+  t.mock.method(Date, "now", () => realNow() + 11 * 60 * 1000); // codes last 10 minutes
+  const late = await contactSetup.verify(login.body.token, code);
+  assert.equal(late.status, 400);
+  assert.equal(late.body.token, undefined);
+  assert.equal(state.users.find((user) => user._id === "setup-old-code").verifiedPhone, undefined);
 });

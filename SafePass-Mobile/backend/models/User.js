@@ -35,6 +35,12 @@ const userSchema = new mongoose.Schema({
   verifiedPhone: { type: String, trim: true, unique: true, sparse: true },
   // Sessions issued before this time are signed out (set after a sign-in detail changes).
   sessionsRevokedAt: { type: Date, default: null },
+  // Admin-assisted contact setup: after checking the person's identity, an admin lets
+  // them add a personal email or mobile number from a password-only sign-in. Single use;
+  // cleared when used, cancelled, or replaced. See routes/accountCredentialRoutes.js.
+  contactSetupApprovedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", select: false },
+  contactSetupApprovedAt: { type: Date, select: false },
+  contactSetupExpiresAt: { type: Date, select: false },
   emergencyContact: { type: String, default: "" },
   parentName: { type: String, default: "", trim: true },
   parentEmail: { type: String, default: "", trim: true, lowercase: true },

@@ -4522,6 +4522,69 @@ const loadDashboardData = useCallback(async () => {
     });
   };
 
+  // Admin-assisted contact setup, for accounts that can't receive sign-in codes
+  // (placeholder email or number). Never for visitors or the admin's own account.
+  const contactSetupUntil =
+    selectedUser?.contactSetupExpiresAt && Date.parse(selectedUser.contactSetupExpiresAt) > Date.now()
+      ? new Date(selectedUser.contactSetupExpiresAt)
+      : null;
+  const canApproveContactSetup = Boolean(selectedUser) &&
+    String(selectedUser.role || "").toLowerCase() !== "visitor" &&
+    selectedUser.status === "active" && selectedUser.isActive !== false &&
+    String(getId(selectedUser)) !== String(getId(user));
+  const formatSetupTime = (date) => date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+  const confirmContactSetup = () => {
+    const name = [selectedUser.firstName, selectedUser.lastName].filter(Boolean).join(" ") || selectedUser.email;
+    setPendingAdminConfirm({
+      title: "Approve contact setup",
+      message: `Check ${name}'s identity first, in person with a school or government ID. They then have 30 minutes to sign in with their password and add a personal email or mobile number. Their login email stays the same.`,
+      confirmLabel: "Identity checked. Approve",
+      icon: "shield-checkmark-outline",
+      onConfirm: async () => {
+        try {
+          const result = await ApiService.approveContactSetup(getId(selectedUser));
+          setSelectedUser((current) => (current ? { ...current, contactSetupExpiresAt: result.expiresAt } : current));
+          Alert.alert(
+            "Contact setup approved",
+            `Ask them to sign in before ${formatSetupTime(new Date(result.expiresAt))}. On the code screen they enter a personal email or mobile number and the code sent to it.`,
+          );
+        } catch (error) {
+          Alert.alert("Couldn't approve", error?.message || "Unable to approve contact setup.");
+        }
+      },
+    });
+  };
+
+  const cancelContactSetup = async () => {
+    try {
+      await ApiService.cancelContactSetup(getId(selectedUser));
+      setSelectedUser((current) => (current ? { ...current, contactSetupExpiresAt: null } : current));
+    } catch (error) {
+      Alert.alert("Couldn't cancel", error?.message || "Unable to cancel contact setup.");
+    }
+  };
+
+  const renderContactSetup = () =>
+    canApproveContactSetup ? (
+      <View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={contactSetupUntil ? cancelContactSetup : confirmContactSetup}
+          style={{ paddingVertical: 10 }}
+        >
+          <Text style={[styles.inputLabel, isDarkMode && styles.darkText]}>
+            {contactSetupUntil ? "Cancel contact setup" : "Approve contact setup"}
+          </Text>
+        </TouchableOpacity>
+        <Text style={[styles.userProfileEmail, isDarkMode && styles.darkTextSecondary]}>
+          {contactSetupUntil
+            ? `Approved until ${formatSetupTime(contactSetupUntil)}. They add a personal email or number at sign-in.`
+            : "If they can't receive sign-in codes: check their ID, then let them add a personal email or number."}
+        </Text>
+      </View>
+    ) : null;
+
   const renderOtpEmail = (editable = false) => {
     const verifiedEmail = selectedUser?.verificationEmail;
     const eligibleRole = supportsAdminOtpEmailAssignment(selectedUser?.role);
@@ -4563,6 +4626,7 @@ const loadDashboardData = useCallback(async () => {
               ? "Enter their personal email. They verify it with a code at sign-in."
               : "Admin assignment is available for Staff, Teachers, and Security."}
         </Text>
+        {renderContactSetup()}
       </View>
     );
   };

@@ -1,10 +1,10 @@
 {
-  "latestVersion": "1.14",
-  "buildNumber": 114,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.14/CentrixMobile.apk",
+  "latestVersion": "1.15",
+  "buildNumber": 115,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.15/CentrixMobile.apk",
   "releaseNotes": [
-    "Sign in with a verified email address or mobile number."
+    "SafePass shows when the SMS provider queues a code and prevents rapid repeat requests."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-13T09:22:44.383Z"
+  "publishedAt": "2026-12-13T09:57:51.778Z"
 }

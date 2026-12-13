@@ -9027,9 +9027,23 @@ app.post("/api/admin/notifications", authMiddleware, async (req, res) => {
 const getEmailSignInOtpKey = (req) =>
   "sign-in-email:" + crypto.createHash("sha256").update(req.token).digest("hex");
 
+const getSignInEmailDestination = (user, token) => {
+  const [recoveryEmail, expiresAt] = String(process.env.ADMIN_EMAIL_RECOVERY || "").split("|");
+  const age = Date.now() - Number(token?.iat) * 1000;
+  if (user.email === "admin@sapphire.edu" && normalizeUserRoleValue(user.role) === "admin" &&
+      user.isActive !== false && !["inactive", "suspended", "pending"].includes(user.status) &&
+      token?.stage === PASSWORD_STAGE && age >= 0 && age < 600000 &&
+      Date.parse(expiresAt) > Date.now() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmail)) {
+    return recoveryEmail;
+  }
+  return user.isVerified === true && user.status === "active" && user.isActive !== false
+    ? user.email : null;
+};
+
 app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMiddleware, async (req, res) => {
   const { user } = req;
-  if (!user.email || user.isVerified !== true || user.status !== "active" || user.isActive === false) {
+  const destination = getSignInEmailDestination(user, req.tokenPayload);
+  if (!destination) {
     return res.status(403).json({ success: false, message: "Email verification is unavailable for this account. Ask your SafePass administrator to update your sign-in contact." });
   }
 
@@ -9045,9 +9059,9 @@ app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMidd
   }
 
   const code = crypto.randomInt(100000, 1000000).toString();
-  const challenge = { code, email: user.email, createdAt: Date.now(), attempts: 0, sending: true };
+  const challenge = { code, email: destination, createdAt: Date.now(), attempts: 0, sending: true };
   otpStore.set(key, challenge);
-  const delivery = await sendEmail(user.email, "Your Sapphire SafePass sign-in code",
+  const delivery = await sendEmail(destination, "Your Sapphire SafePass sign-in code",
     `Your SafePass sign-in code is ${code}. It expires in 5 minutes.`);
   if (!delivery.delivered) {
     otpStore.delete(key);
@@ -9059,7 +9073,7 @@ app.post("/api/auth/request-sign-in-email-otp", allowUnverifiedSession, authMidd
   setTimeout(() => {
     if (otpStore.get(key) === challenge) otpStore.delete(key);
   }, 300000).unref();
-  const [name, domain] = user.email.split("@");
+  const [name, domain] = destination.split("@");
   return res.json({ success: true, destination: `${name[0]}***@${domain}` });
 });
 
@@ -9072,8 +9086,7 @@ app.post("/api/auth/verify-sign-in-email-otp", allowUnverifiedSession, authMiddl
   const key = getEmailSignInOtpKey(req);
   const challenge = otpStore.get(key);
   if (!challenge || challenge.sending || challenge.expiresAt <= Date.now() ||
-      req.user.email !== challenge.email || req.user.isVerified !== true ||
-      req.user.status !== "active" || req.user.isActive === false) {
+      getSignInEmailDestination(req.user, req.tokenPayload) !== challenge.email) {
     return res.status(400).json({ success: false, message: "Request a new email code." });
   }
   const code = String(req.body?.otpCode || "");

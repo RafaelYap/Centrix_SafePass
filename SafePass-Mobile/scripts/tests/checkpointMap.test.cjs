@@ -67,3 +67,28 @@ test("zooming and moving a pinch preserve the map point under its center", async
   assert.deepEqual(next, { x: -28, y: 96 });
   assert.deepEqual(getAnchoredMapPan(2.5, 1.25, next, after, before), pan);
 });
+
+// A plain mouse-wheel or two-finger scroll over the embedded map must scroll the page,
+// not zoom: zooming on every wheel event trapped the page on the map. Browsers report
+// trackpad pinches as wheel events with ctrlKey set, so pinch and Ctrl/Cmd + wheel zoom,
+// and in full screen (where there is no page to scroll) every wheel event zooms.
+test("plain scrolling over the embedded map scrolls the page instead of zooming", async () => {
+  const { getWheelZoomFactor } = await checkpointMap;
+  assert.equal(getWheelZoomFactor({ deltaY: 120 }, { fullscreen: false }), null);
+  assert.equal(getWheelZoomFactor({ deltaY: -40, shiftKey: true }, { fullscreen: false }), null);
+});
+
+test("pinch, Ctrl/Cmd + wheel, and any wheel in full screen zoom the map smoothly", async () => {
+  const { getWheelZoomFactor } = await checkpointMap;
+  const pinchIn = getWheelZoomFactor({ deltaY: -10, ctrlKey: true }, { fullscreen: false });
+  const cmdOut = getWheelZoomFactor({ deltaY: 100, metaKey: true }, { fullscreen: false });
+  const fullscreen = getWheelZoomFactor({ deltaY: -100 }, { fullscreen: true });
+  assert.ok(pinchIn > 1 && pinchIn < 1.1, `pinch in should zoom in a little, got ${pinchIn}`);
+  assert.ok(cmdOut < 1, "wheel down with Cmd zooms out");
+  assert.ok(fullscreen > 1, "full screen wheel up zooms in");
+  assert.equal(getWheelZoomFactor({ deltaY: 0, ctrlKey: true }, { fullscreen: false }), null);
+  // Line- and page-mode wheels are converted to pixels so one notch is not a jump.
+  const lineNotch = getWheelZoomFactor({ deltaY: 3, deltaMode: 1, ctrlKey: true }, { pageHeight: 600 });
+  const pixelNotch = getWheelZoomFactor({ deltaY: 48, ctrlKey: true }, { pageHeight: 600 });
+  assert.ok(Math.abs(lineNotch - pixelNotch) < 1e-9);
+});

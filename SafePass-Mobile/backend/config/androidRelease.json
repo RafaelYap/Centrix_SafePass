@@ -1,11 +1,11 @@
 {
-  "latestVersion": "1.19",
-  "buildNumber": 119,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.19/CentrixMobile.apk",
+  "latestVersion": "1.20",
+  "buildNumber": 120,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.20/CentrixMobile.apk",
   "releaseNotes": [
-    "Security map and Access Timeline refresh after Lobby and Registrar card taps.",
-    "The ground-floor map highlights the Lobby, Registrar, hallway and stairs."
+    "The security map uses the detailed campus ground-floor drawing.",
+    "The visitor route follows the hallway to the Registrar door. The map and Access Timeline update after checkpoint taps."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-23T04:40:41Z"
+  "publishedAt": "2026-12-23T17:08:18Z"
 }

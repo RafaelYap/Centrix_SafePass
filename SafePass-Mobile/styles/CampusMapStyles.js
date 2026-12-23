@@ -132,6 +132,24 @@ export default StyleSheet.create({
     left: 0,
   },
 
+  groundStairTreads: {
+    position: "absolute",
+    left: "23.3%",
+    top: "23.5%",
+    width: "5.1%",
+    height: "7%",
+    flexDirection: "row",
+    backgroundColor: statusColors.success.surface,
+    borderColor: designColors.muted,
+    borderWidth: 1,
+  },
+
+  groundStairTread: {
+    flex: 1,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: designColors.muted,
+  },
+
   fallbackMapStage: {
     width: "100%",
     height: "100%",

@@ -2,7 +2,7 @@
   "expo": {
     "name": "CentrixMobile",
     "slug": "safepass-mobile",
-    "version": "1.21",
+    "version": "1.22",
     "orientation": "portrait",
     "icon": "./assets/LogoSapphireAppIcon.png",
     "userInterfaceStyle": "light",
@@ -16,7 +16,7 @@
     ],
     "ios": {
       "bundleIdentifier": "com.sapphire.centrixsafepass",
-      "buildNumber": "125",
+      "buildNumber": "126",
       "supportsTablet": true,
       "infoPlist": {
         "NSCameraUsageDescription": "This app uses the camera to take photos of your ID for verification",
@@ -26,7 +26,7 @@
       }
     },
     "android": {
-      "versionCode": 121,
+      "versionCode": 122,
       "adaptiveIcon": {
         "foregroundImage": "./assets/LogoSapphireAppIcon.png",
         "backgroundColor": "#052044"

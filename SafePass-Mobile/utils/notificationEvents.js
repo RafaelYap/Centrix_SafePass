@@ -32,3 +32,11 @@ export const subscribeNotificationSnapshot = (listener) => {
   if (snapshot) listener(snapshot);
   return () => snapshotListeners.delete(listener);
 };
+
+
+const openInboxListeners = new Set();
+export const subscribeOpenNotificationInbox = (listener) => {
+  openInboxListeners.add(listener);
+  return () => openInboxListeners.delete(listener);
+};
+export const openNotificationInbox = () => openInboxListeners.forEach((listener) => listener());

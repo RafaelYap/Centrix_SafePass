@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AppState, FlatList, Modal, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import ApiService from '../utils/ApiService';
-import { emitNotificationUpdate, publishNotificationSnapshot, subscribeNotificationInbox, subscribeNotificationLogout } from '../utils/notificationEvents';
+import { emitNotificationUpdate, publishNotificationSnapshot, subscribeNotificationInbox, subscribeNotificationLogout, subscribeOpenNotificationInbox } from '../utils/notificationEvents';
 import { startPushNotifications, clearDeliveredNotifications } from '../utils/pushNotifications';
 
 export default function NotificationInbox({ currentUser }) {
@@ -193,7 +193,10 @@ export default function NotificationInbox({ currentUser }) {
     return () => clearTimeout(timer);
   }, [banner]);
 
+  useEffect(() => subscribeOpenNotificationInbox(() => setOpen(true)), []);
+
   if (!account) return null;
+  const hasHeaderTrigger = ["student", "teacher"].includes(currentUser?.role);
   const read = async (notice) => {
     if (markingNoticeId !== null) return;
     setMarkingNoticeId(notice._id);
@@ -212,13 +215,13 @@ export default function NotificationInbox({ currentUser }) {
       <Text style={{ color: 'white', fontWeight: '700' }}>{banner.title}</Text>
       <Text numberOfLines={3} style={{ color: 'white', marginTop: 4 }}>{banner.message}</Text>
     </TouchableOpacity>}
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open notifications${unreadCount ? `, ${unreadCount} unread` : ''}`} onPress={() => setOpen(true)}
+    {!hasHeaderTrigger && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open notifications${unreadCount ? `, ${unreadCount} unread` : ''}`} onPress={() => setOpen(true)}
       style={{ position: 'absolute', right: 16, bottom: 88, width: 52, height: 52, borderRadius: 26, backgroundColor: designColors.runway, alignItems: 'center', justifyContent: 'center', elevation: 6 }}>
       <Ionicons name="notifications-outline" size={24} color={designColors.surface} />
       {unreadCount ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 21, height: 21, borderRadius: 11, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DC2626' }}>
         <Text style={{ color: designColors.surface, fontSize: 11, fontWeight: '800' }}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
       </View> : null}
-    </TouchableOpacity>
+    </TouchableOpacity>}
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
       <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.55)', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
         <View style={{ width: '100%', maxWidth: 520, maxHeight: '85%', backgroundColor: '#F8FAFC', borderRadius: 20, padding: 20 }}>

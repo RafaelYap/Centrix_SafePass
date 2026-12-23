@@ -4447,9 +4447,15 @@ export default StyleSheet.create({
     gap: 8,
   },
   appointmentHistoryFilter: {
-    flex: 0,
+    flexBasis: "auto",
     flexGrow: 0,
-    minHeight: 36,
+    flexShrink: 0,
+    alignSelf: "flex-start",
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
   },
   appointmentHistorySummaryRow: {
     flexDirection: "row",

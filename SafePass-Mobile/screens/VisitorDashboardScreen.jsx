@@ -3818,10 +3818,10 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
 
   const getStatusText = () => {
     if (hasVisitorSchedulePassed(visitor)) return "Visit Time Passed";
-    if (visitor?.approvalStatus === "pending") return "Waiting for admin review";
     if (visitor?.approvalFlow === "staff" && visitor?.appointmentStatus === "pending") return "Waiting for staff review";
     if (visitor?.approvalFlow === "staff" && visitor?.appointmentStatus === "rescheduled") return "Reschedule sent to staff";
     if (visitor?.approvalFlow === "staff" && visitor?.appointmentStatus === "adjustment_pending") return "Confirm new schedule";
+    if (visitor?.approvalStatus === "pending") return "Waiting for admin review";
     if (visitor?.approvalFlow === "staff" && ["approved", "adjusted"].includes(visitor?.appointmentStatus)) return "Approved, ready for NFC";
     if (visitor?.approvalFlow === "staff" && visitor?.appointmentStatus === "cancelled") return "Appointment cancelled";
     if (visitor?.approvalFlow === "staff" && visitor?.appointmentStatus === "rejected") return "Appointment declined";
@@ -3977,12 +3977,14 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
   const statusColor = getStatusColor();
   const statusText = getStatusText();
   const statusIcon = getStatusIcon();
-  const isPendingApproval =
-    visitor?.status === "pending" || visitor?.approvalStatus === "pending";
-  const isPendingStaffReview =
-    !isPendingApproval &&
+  const awaitsStaffDecision =
     visitor?.approvalFlow === "staff" &&
-    ["pending", "rescheduled", "adjustment_pending"].includes(String(visitor?.appointmentStatus || "").toLowerCase());
+    ["pending", "rescheduled"].includes(String(visitor?.appointmentStatus || "").toLowerCase());
+  const needsScheduleConfirmation = isStaffAdjustmentPending(visitor);
+  const isPendingApproval =
+    visitor?.approvalFlow !== "staff" &&
+    (visitor?.status === "pending" || visitor?.approvalStatus === "pending");
+  const isPendingStaffReview = awaitsStaffDecision || needsScheduleConfirmation;
   const isAdjustedAppointment =
     visitor?.approvalFlow === "staff" &&
     visitor?.appointmentStatus === "adjusted" &&
@@ -4271,7 +4273,9 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
     .join("")
     .substring(0, 2)
     .toUpperCase() || "V";
-  const journeyTitle = isPendingApproval
+  const journeyTitle = needsScheduleConfirmation
+    ? "Confirm Your New Schedule"
+    : isPendingApproval
     ? "Registration Review In Progress"
     : isPendingStaffReview
       ? "Staff Review In Progress"
@@ -4284,8 +4288,10 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
             : canCreateFreshAppointment
               ? "Visitor Account Active"
               : "Start Your SafePass";
-  const journeySubtitle = isPendingApproval
-    ? "An admin is reviewing your first visitor request."
+  const journeySubtitle = needsScheduleConfirmation
+    ? "Staff proposed a new date or time. Review it in Appointments."
+    : isPendingApproval
+    ? "Your visitor registration is waiting for review."
     : isPendingStaffReview
       ? "Staff is evaluating your preferred schedule."
       : isApprovedVisitor
@@ -5587,59 +5593,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
         <Animated.View style={dashboardContentAnimatedStyle}>
           {visitor ? (
             isPendingApproval ? (
-              <>
-                <View
-                  style={[
-                    visitorDashboardStyles.pendingApprovalCard,
-                    dashboardSectionResponsiveStyle,
-                    dashboardHeroCardResponsiveStyle,
-                  ]}
-                >
-                  <Text style={visitorDashboardStyles.pendingApprovalEyebrow}>Visitor Pass</Text>
-                  <Text style={visitorDashboardStyles.pendingApprovalTitle}>{journeyTitle}</Text>
-                  <Text style={visitorDashboardStyles.pendingApprovalSubtitle}>{journeySubtitle}</Text>
-                  <View style={[visitorDashboardStyles.pendingApprovalBadge, { backgroundColor: `${statusColor}16` }]}>
-                    <View style={[visitorDashboardStyles.pendingApprovalBadgeDot, { backgroundColor: statusColor }]} />
-                    <Text style={[visitorDashboardStyles.pendingApprovalBadgeText, { color: statusColor }]}>
-                      {statusText}
-                    </Text>
-                  </View>
-                  <View style={visitorDashboardStyles.pendingApprovalGrid}>
-                    <View style={visitorDashboardStyles.pendingApprovalInfoCard}>
-                      <Ionicons name="calendar-clear-outline" size={18} color="#0A3D91" />
-                      <Text style={visitorDashboardStyles.pendingApprovalInfoLabel}>Visit Date</Text>
-                      <Text style={visitorDashboardStyles.pendingApprovalInfoValue}>
-                        {visitor?.visitDate ? formatDate(visitor.visitDate) : "Pending"}
-                      </Text>
-                    </View>
-                    <View style={visitorDashboardStyles.pendingApprovalInfoCard}>
-                      <Ionicons name="time-outline" size={18} color="#0A3D91" />
-                      <Text style={visitorDashboardStyles.pendingApprovalInfoLabel}>Visit Time</Text>
-                      <Text style={visitorDashboardStyles.pendingApprovalInfoValue}>
-                        {visitor?.visitTime ? formatTime(visitor.visitTime) : "Pending"}
-                      </Text>
-                    </View>
-                    <View style={visitorDashboardStyles.pendingApprovalInfoCard}>
-                      <Ionicons name="document-text-outline" size={18} color="#0A3D91" />
-                      <Text style={visitorDashboardStyles.pendingApprovalInfoLabel}>Purpose</Text>
-                      <Text style={visitorDashboardStyles.pendingApprovalInfoValue}>
-                        {visitor?.purposeOfVisit || "Pending"}
-                      </Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity
-                    style={visitorDashboardStyles.pendingApprovalPrimaryButton}
-                    onPress={openAppointmentRequestScreen}
-                    activeOpacity={0.88}
-                  >
-                    <Ionicons name="calendar-outline" size={18} color="#FFFFFF" />
-                    <Text style={visitorDashboardStyles.pendingApprovalPrimaryButtonText}>
-                      Register Appointment
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-                {renderAppointmentInsightsCard()}
-              </>
+              renderAppointmentInsightsCard()
             ) : isApprovedVisitor ? (
               renderApprovedVisitorDashboard()
             ) : (
@@ -6632,7 +6586,6 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
                   accessibilityState={{ selected }}
                   onPress={() => setAppointmentHistoryFilter(id)}
                   style={[
-                    visitorDashboardStyles.appointmentSegmentButton,
                     visitorDashboardStyles.appointmentHistoryFilter,
                     isVisitorDarkMode && visitorDashboardStyles.darkSegmentButton,
                     selected && visitorDashboardStyles.appointmentSegmentButtonActive,
@@ -6784,6 +6737,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       officePositions={visitorMapRoomPositions}
       onFloorChange={setSelectedVisitorMapFloor}
       showFloorNavigation={false}
+      showFloorLegend={false}
       routeStartLabel={visitorSelfLocationMarker ? "Current spot" : "Main Gate"}
       initialScale={fullscreen ? 1 : 1.25}
       fullscreen={fullscreen}
@@ -7244,7 +7198,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
                   <Text style={[visitorDashboardStyles.commandMetricLabel, isVisitorDarkMode && visitorDashboardStyles.darkMutedText]} numberOfLines={1}>
                     {item.label}
                   </Text>
-                  <Text style={[visitorDashboardStyles.commandMetricValue, isVisitorDarkMode && visitorDashboardStyles.darkPrimaryText]} numberOfLines={1}>
+                  <Text style={[visitorDashboardStyles.commandMetricValue, isVisitorDarkMode && visitorDashboardStyles.darkPrimaryText]}>
                     {item.value}
                   </Text>
                 </AnimatedPressable>

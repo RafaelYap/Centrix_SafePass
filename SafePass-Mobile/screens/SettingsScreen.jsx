@@ -120,9 +120,9 @@ export default function SettingsScreen({ navigation }) {
             <Ionicons name="settings-outline" size={24} color="#FFFFFF" />
           </View>
           <View style={screenStyles.heroCopy}>
-            <Text style={screenStyles.heroTitle}>Staff preferences</Text>
+            <Text style={screenStyles.heroTitle}>System Settings</Text>
             <Text style={screenStyles.heroText}>
-              Tune alerts, display density, and mobile appearance for daily appointment handling.
+              Manage notifications, display preferences, and account tools for SafePass.
             </Text>
           </View>
         </View>

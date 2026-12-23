@@ -1,7 +1,7 @@
 import { resolveRecordedCheckpoint } from "../utils/checkpointMap";
 import { localDateKey } from "../utils/attendanceRecords";
 import { Button, ListRow, StatusPill } from "../components/ui/Primitives";
-import { colors as designColors, spacing } from "../theme/tokens";
+import { brandColors, colors as designColors, spacing } from "../theme/tokens";
 import { useSafePassTheme } from "../theme/ThemeProvider";
 import { fetchAttendanceRecords } from "../utils/paginatedRecords";
 import Alert from '../utils/Alert';
@@ -4599,7 +4599,7 @@ const loadDashboardData = useCallback(async () => {
             style={[
               styles.input,
               editUserErrors.pendingVerificationEmail && styles.inputErrorState,
-              isDarkMode && { backgroundColor: "#111827", borderColor: theme.borderColor, color: "#F8FBFE" },
+              isDarkMode && { backgroundColor: theme.cardBackground, borderColor: theme.borderColor, color: brandColors.surfaceSoft },
             ]}
             value={editUserData.pendingVerificationEmail || ""}
             onChangeText={(pendingVerificationEmail) => {
@@ -4611,7 +4611,7 @@ const loadDashboardData = useCallback(async () => {
             autoCorrect={false}
             keyboardType="email-address"
             maxLength={254}
-            placeholderTextColor={isDarkMode ? "#64748B" : "#9CA3AF"}
+            placeholderTextColor={isDarkMode ? designColors.onNightMuted : brandColors.textMuted}
           />
         ) : (
           <Text style={[styles.userProfileEmail, isDarkMode && styles.darkTextSecondary]}>
@@ -4639,7 +4639,7 @@ const loadDashboardData = useCallback(async () => {
         style={[
           styles.input,
           editUserErrors.recoveryEmail && styles.inputErrorState,
-          isDarkMode && { backgroundColor: "#111827", borderColor: theme.borderColor, color: "#F8FBFE" },
+          isDarkMode && { backgroundColor: theme.cardBackground, borderColor: theme.borderColor, color: brandColors.surfaceSoft },
         ]}
         value={editUserData.recoveryEmail || ""}
         onChangeText={(recoveryEmail) => {
@@ -4651,7 +4651,7 @@ const loadDashboardData = useCallback(async () => {
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={254}
-        placeholderTextColor={isDarkMode ? "#64748B" : "#9CA3AF"}
+        placeholderTextColor={isDarkMode ? designColors.onNightMuted : brandColors.textMuted}
       />
       {renderEditUserFieldError("recoveryEmail")}
       {selectedUser?.status === "active" && selectedUser.isActive !== false && (

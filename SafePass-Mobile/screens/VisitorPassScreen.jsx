@@ -53,11 +53,8 @@ export default function VisitorPassScreen({ navigation, route }) {
     if (initialData) {
       setVisitor(initialData);
       setIsLoading(false);
-    } else if (visitorId) {
-      loadVisitorData();
     } else {
-      setError("No visitor pass selected.");
-      setIsLoading(false);
+      loadVisitorData();
     }
   }, [visitorId, initialData]);
 
@@ -66,12 +63,17 @@ export default function VisitorPassScreen({ navigation, route }) {
     setError(null);
     
     try {
-      const response = await ApiService.getVisitorById(visitorId);
-      if (response.success) {
-        setVisitor(response.visitor);
-      } else {
-        setError('Visitor not found');
+      if (visitorId) {
+        const response = await ApiService.getVisitorById(visitorId);
+        setVisitor(response.success ? response.visitor : null);
+        return;
       }
+
+      const profile = await ApiService.getVisitorProfile();
+      const availablePass = [profile?.visitor, ...(profile?.appointments || [])].find(
+        (record) => ["checked_in", "approved"].includes(record?.status),
+      );
+      setVisitor(availablePass || null);
     } catch (error) {
       console.error("Load visitor error:", error);
       setError(error.message);
@@ -83,11 +85,7 @@ export default function VisitorPassScreen({ navigation, route }) {
 
   const onRefresh = () => {
     setRefreshing(true);
-    if (visitorId) {
-      loadVisitorData();
-    } else {
-      setRefreshing(false);
-    }
+    loadVisitorData();
   };
 
   const handleSharePass = async () => {
@@ -195,6 +193,11 @@ export default function VisitorPassScreen({ navigation, route }) {
     );
   }
 
+  const returnToAppointments = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate("VisitorDashboard");
+  };
+
   if (error || !visitor) {
     return (
       <SafeAreaView style={visitorPassStyles.errorContainer}>
@@ -202,7 +205,7 @@ export default function VisitorPassScreen({ navigation, route }) {
         <View style={visitorPassStyles.header}>
           <TouchableOpacity
             style={visitorPassStyles.backButton}
-            onPress={() => navigation.goBack()}
+            onPress={returnToAppointments}
           >
             <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
           </TouchableOpacity>
@@ -211,13 +214,13 @@ export default function VisitorPassScreen({ navigation, route }) {
         </View>
         <View style={visitorPassStyles.errorContent}>
           <Ionicons name="alert-circle-outline" size={64} color="#EF4444" />
-          <Text style={visitorPassStyles.errorTitle}>Something went wrong</Text>
-          <Text style={visitorPassStyles.errorMessage}>{error || 'Visitor pass not found'}</Text>
+          <Text style={visitorPassStyles.errorTitle}>{error ? "Could Not Load Visitor Pass" : "No Active Visitor Pass"}</Text>
+          <Text style={visitorPassStyles.errorMessage}>{error || 'Your pass appears here after an appointment is approved.'}</Text>
           <TouchableOpacity 
             style={visitorPassStyles.retryButton} 
-            onPress={() => navigation.goBack()}
+            onPress={returnToAppointments}
           >
-            <Text style={visitorPassStyles.retryButtonText}>Go Back</Text>
+            <Text style={visitorPassStyles.retryButtonText}>Return to Visitor Dashboard</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -236,7 +239,7 @@ export default function VisitorPassScreen({ navigation, route }) {
       <View style={visitorPassStyles.header}>
         <TouchableOpacity
           style={visitorPassStyles.backButton}
-          onPress={() => navigation.goBack()}
+          onPress={returnToAppointments}
         >
           <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
         </TouchableOpacity>

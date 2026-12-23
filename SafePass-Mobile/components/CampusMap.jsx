@@ -25,7 +25,7 @@ const TRACKING_FRESHNESS = {
 };
 
 const FLOOR_BLUEPRINT_ASPECT_RATIOS = {
-  ground: 1263 / 367,
+  ground: 940 / 280,
   first: 940 / 280,
   mezzanine: 940 / 280,
   second: 940 / 280,
@@ -91,6 +91,7 @@ const CampusMap = ({
   officePositions = {}, 
   onFloorChange,
   showFloorNavigation = true,
+  showFloorLegend = true,
   routeStartLabel = "Start",
 }) => {
   const { width: viewportWidth } = useWindowDimensions();
@@ -1055,6 +1056,13 @@ const CampusMap = ({
                   resizeMode="stretch"
                   onError={() => setImageError(true)}
                 />
+                {floorPlanImage === MONITORING_MAP_BLUEPRINTS.ground && (
+                  <View style={styles.groundStairTreads} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    {Array.from({ length: 10 }, (_, step) => (
+                      <View key={step} style={styles.groundStairTread} />
+                    ))}
+                  </View>
+                )}
               </Animated.View>
 
               {/* Text labels, visitors, and destinations share the blueprint coordinate space. */}
@@ -1197,7 +1205,7 @@ const CampusMap = ({
       ) : null}
 
       {/* Floor Guide */}
-      <View style={styles.floorLegend}>
+      {showFloorLegend && <View style={styles.floorLegend}>
         <Text style={styles.floorLegendTitle}>Floor Guide</Text>
         <View style={styles.floorLegendItems}>
           {floors.map((floor) => (
@@ -1214,7 +1222,7 @@ const CampusMap = ({
             </View>
           ))}
         </View>
-      </View>
+      </View>}
     </View>
   );
 };

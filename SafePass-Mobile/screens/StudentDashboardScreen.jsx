@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import ApiService from "../utils/ApiService";
+import { openNotificationInbox } from "../utils/notificationEvents";
 import {
   BRAND,
   MobileBottomNav,
@@ -476,10 +477,7 @@ export default function StudentDashboardScreen({ navigation }) {
       : BRAND.blue;
   const nextTapAction = isCheckedIn ? "check_out" : "check_in";
   const nextTapDisabled = Boolean(tapActionLoading);
-  const nextTapLabel =
-    passState === "inside"
-      ? "Tap To Check Out"
-      : "Tap Phone At Reader";
+  const nextTapLabel = isCheckedIn ? "Record Check-Out" : "Record Check-In";
   const readerInstruction =
     passState === "inside"
       ? "Tap again at the gate reader when leaving campus."
@@ -805,6 +803,12 @@ export default function StudentDashboardScreen({ navigation }) {
     }
   };
 
+  const renderNotificationButton = () => (
+    <TouchableOpacity style={styles.iconButton} onPress={openNotificationInbox} accessibilityRole="button" accessibilityLabel="Open notifications">
+      <Ionicons name="notifications-outline" size={19} color={BRAND.blue} />
+    </TouchableOpacity>
+  );
+
   const renderHeader = () => (
     <View style={styles.header}>
       <View style={styles.headerTop}>
@@ -817,9 +821,12 @@ export default function StudentDashboardScreen({ navigation }) {
             <Text style={styles.headerName} numberOfLines={1}>{studentName}</Text>
           </View>
         </View>
-        <TouchableOpacity style={styles.iconButton} onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={19} color={BRAND.blue} />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          {renderNotificationButton()}
+          <TouchableOpacity style={styles.iconButton} onPress={handleLogout} accessibilityRole="button" accessibilityLabel="Sign out">
+            <Ionicons name="log-out-outline" size={19} color={BRAND.blue} />
+          </TouchableOpacity>
+        </View>
       </View>
       <Text style={styles.title}>Digital Campus ID</Text>
       <Text style={styles.subtitle}>Open this pass when tapping at school readers. SafePass records entry, exit, and notifications.</Text>
@@ -844,13 +851,11 @@ export default function StudentDashboardScreen({ navigation }) {
           <Ionicons name={passState === "inside" ? "exit-outline" : "scan-outline"} size={24} color={passStateColor} />
         </View>
         <View style={styles.readerCopy}>
-          <Text style={styles.readerTitle}>{nextTapLabel}</Text>
+          <Text style={styles.readerTitle}>{canUseNativeNfc ? "Tap Phone at Reader" : "Manual Attendance"}</Text>
           <Text style={styles.readerText}>
             {canUseNativeNfc
               ? `${readerInstruction} NFC is available on this phone.`
-              : Platform.OS === "web"
-                ? "To scan directly with your phone, open the SafePass app. You can also record your tap below."
-                : `${readerInstruction} ${nfcAvailability.checked ? "NFC fallback is active on this build/device." : "Checking NFC..."}`}
+              : "Use the button below to record attendance manually."}
           </Text>
         </View>
       </View>
@@ -1000,8 +1005,8 @@ export default function StudentDashboardScreen({ navigation }) {
   const renderHistory = () => (
     <>
       <View style={styles.compactHeader}>
-        <Text style={styles.compactTitle}>Attendance History</Text>
-        <Text style={styles.compactSubtitle}>{historyStats.total} latest tap events from SafePass NFC attendance.</Text>
+        <View style={styles.headerTop}><Text style={styles.compactTitle}>Attendance History</Text>{renderNotificationButton()}</View>
+        <Text style={styles.compactSubtitle}>{historyStats.total} latest attendance events.</Text>
       </View>
       <View style={styles.statStrip}>
         <View style={styles.statCard}>
@@ -1028,7 +1033,7 @@ export default function StudentDashboardScreen({ navigation }) {
   const renderProfile = () => (
     <>
       <View style={styles.compactHeader}>
-        <Text style={styles.compactTitle}>My Profile</Text>
+        <View style={styles.headerTop}><Text style={styles.compactTitle}>My Profile</Text>{renderNotificationButton()}</View>
         <Text style={styles.compactSubtitle}>Manage your campus account, contact details, and password.</Text>
       </View>
       <View style={styles.profileCard}>
@@ -1311,6 +1316,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.blue,
     marginBottom: 12,
   },
+  headerActions: { flexDirection: "row", gap: 8 },
   headerTop: {
     flexDirection: "row",
     alignItems: "center",

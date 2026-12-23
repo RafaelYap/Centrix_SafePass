@@ -1,11 +1,11 @@
 {
-  "latestVersion": "1.21",
-  "buildNumber": 121,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.21/CentrixMobile.apk",
+  "latestVersion": "1.22",
+  "buildNumber": 122,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.22/CentrixMobile.apk",
   "releaseNotes": [
-    "Map labels across all floors are clearer, resize with zoom, and have transparent backgrounds.",
-    "Visitor Appointment History now offers Needs Confirmation, Upcoming, and Past filters."
+    "Fixed overlapping Appointment History filters and duplicate map labels.",
+    "Improved the Visitor Home and pass screens, clarified manual attendance, and moved notifications into the Student and Teacher headers."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-23T17:26:13Z"
+  "publishedAt": "2026-12-23T21:31:37Z"
 }

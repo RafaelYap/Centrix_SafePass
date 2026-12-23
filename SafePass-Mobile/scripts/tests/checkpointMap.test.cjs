@@ -108,7 +108,7 @@ test("a Registrar reader tap moves the pin and appends to the open Lobby timelin
     lastSeenAt: "2026-12-07T01:00:00Z",
   };
   const registrar = {
-    checkpointId: "registrar_reader", office: "Registrar's Office", floor: "ground", action: "location_update",
+    checkpointId: "registrar_reader", office: "Registrar's Office", floor: "ground", action: "office_location_update",
     lastSeenAt: "2026-12-07T01:05:00Z", coordinates: { x: null, y: null },
   };
   assert.deepEqual(resolveRecordedCheckpoint(lobby, rooms, positions).coordinates, positions["ground-lobby"]);

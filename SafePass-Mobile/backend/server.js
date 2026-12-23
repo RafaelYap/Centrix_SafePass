@@ -10185,6 +10185,10 @@ app.post("/api/my-attendance/tap", authMiddleware, async (req, res) => {
 
 app.get(
   "/api/security/live-visitor-locations",
+  (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  },
   authMiddleware,
   requireRoles("admin", "security", "guard"),
   async (req, res) => {
@@ -10218,7 +10222,6 @@ app.get(
         };
       });
 
-      res.set("Cache-Control", "no-store");
       res.json({
         success: true,
         generatedAt: new Date(),

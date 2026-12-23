@@ -1094,7 +1094,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     if (action === "check_in" && isLobbyOrGateLocation(getVisitorCurrentOfficeLabel(visitor))) {
       return "in_lobby";
     }
-    if (["check_in", "location_update"].includes(action)) {
+    if (["check_in", "location_update", "office_location_update"].includes(action)) {
       return isLobbyOrGateLocation(getVisitorCurrentOfficeLabel(visitor)) ? "in_lobby" : "inside_office";
     }
     if (String(visitor?.status || visitor?.sourceVisitor?.status || "").toLowerCase() === "checked_in") {

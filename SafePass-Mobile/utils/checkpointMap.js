@@ -45,6 +45,7 @@ export function getVisitorCheckpointTimeline(visitor, liveVisitor) {
   const actions = {
     check_in: "Checked in",
     location_update: "Tapped at",
+    office_location_update: "Tapped at",
     office_departure: "Left",
     check_out: "Checked out",
   };

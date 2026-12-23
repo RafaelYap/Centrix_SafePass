@@ -72,11 +72,21 @@ export function layoutCheckpointLabels(labels, { width, height, zoom, markerCoor
     priority: label.emphasis || /gate|entrance|exit|lobby|security|registrar|conference/i.test(label.text) ? 1 : 0,
   })).sort((left, right) => right.priority - left.priority || left.index - right.index);
   const positioned = [];
+  const fontSize = Math.round(Math.max(10, Math.min(18, 12 * Math.sqrt(zoom))));
+  const lineHeight = Math.ceil(fontSize * 1.2);
   for (const { label } of prioritized) {
-    const lines = String(label.text || "").split("\n");
-    const fontSize = 12;
-    const labelWidth = Math.min(144, Math.max(34, Math.ceil(Math.max(...lines.map((line) => line.length)) * 7.2) + 12));
-    const labelHeight = lines.length * 15 + 4;
+    const lines = String(label.text || "").split("\n").flatMap((line) => {
+      const wrapped = [""];
+      for (const word of line.split(/\s+/)) {
+        const current = wrapped[wrapped.length - 1];
+        const candidate = current ? `${current} ${word}` : word;
+        if (current && candidate.length > 18) wrapped.push(word);
+        else wrapped[wrapped.length - 1] = candidate;
+      }
+      return wrapped;
+    });
+    const labelWidth = Math.max(26, Math.ceil(Math.max(...lines.map((line) => line.length)) * fontSize * 0.65) + 8);
+    const labelHeight = lines.length * lineHeight + 2;
     const center = Number.parseFloat(label.x) * width * zoom / 100;
     const top = Number.parseFloat(label.y) * height * zoom / 100;
     if (!Number.isFinite(center) || !Number.isFinite(top)) continue;
@@ -93,7 +103,7 @@ export function layoutCheckpointLabels(labels, { width, height, zoom, markerCoor
       box.left < other.right + 3 && box.right + 3 > other.left &&
       box.top < other.bottom + 3 && box.bottom + 3 > other.top,
     )) continue;
-    positioned.push({ label, box, fontSize, labelWidth, labelHeight, lineCount: lines.length, offsetY: box.top - top });
+    positioned.push({ label, box, fontSize, lineHeight, labelWidth, labelHeight, text: lines.join("\n"), lineCount: lines.length, offsetY: box.top - top });
   }
   return positioned;
 }

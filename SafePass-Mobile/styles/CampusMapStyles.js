@@ -87,7 +87,7 @@ export default StyleSheet.create({
     width: "100%",
     minHeight: 500,
     overflow: "hidden",
-    backgroundColor: "#F9FAFB",
+    backgroundColor: "transparent",
     ...Platform.select({
       web: {
         touchAction: "none",
@@ -501,23 +501,15 @@ export default StyleSheet.create({
   },
 
   mapTextLabel: {
-    backgroundColor: designColors.surface,
-    borderRadius: 4,
-    paddingHorizontal: 4,
     position: "absolute",
-    minWidth: 24,
-    minHeight: 10,
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
+    backgroundColor: "transparent",
     zIndex: 6,
   },
 
   mapTextLabelEmphasis: {
-    minHeight: 20,
-    backgroundColor: statusColors.info.surface,
-    borderColor: designColors.onNightMuted,
-    borderWidth: 1,
+    zIndex: 7,
   },
 
   mapTextLabelText: {

@@ -1,4 +1,4 @@
-import { MONITORING_MAP_BLUEPRINTS, MONITORING_MAP_OFFICES } from "../utils/monitoringMapConfig";
+import { MONITORING_MAP_BLUEPRINTS } from "../utils/monitoringMapConfig";
 import { colors as designColors, statusColors } from "../theme/tokens";
 // components/CampusMap.jsx (Simplified - No Demo Data)
 import React, { useRef, useState, useEffect, useMemo } from "react";
@@ -655,13 +655,7 @@ const CampusMap = ({
   };
 
   const renderMapLabels = () => {
-    const labels = getFloorLabels().filter((label) => {
-      if (floorPlanImage !== MONITORING_MAP_BLUEPRINTS.ground) return true;
-      const originalRoom = MONITORING_MAP_OFFICES.find(({ id }) => id === label.id);
-      const configuredRoom = offices.find(({ id }) => id === label.id);
-      return label.emphasis || label.id === "ground-hallway" ||
-        (originalRoom && configuredRoom && originalRoom.name !== configuredRoom.name);
-    });
+    const labels = getFloorLabels();
     if (!labels.length) return null;
 
     if (!stageSize?.width || !stageSize?.height) return null;
@@ -669,9 +663,9 @@ const CampusMap = ({
       ? visitorGroups.map(({ primaryVisitor }) => primaryVisitor.location.coordinates)
       : [];
     return layoutCheckpointLabels(labels, { ...stageSize, zoom: mapScale, markerCoordinates }).map(
-      ({ label, labelWidth, labelHeight, lineCount, fontSize, offsetY }) => (
+      ({ label, text, labelWidth, labelHeight, lineCount, fontSize, lineHeight, offsetY }) => (
         <Animated.View
-          key={label.id || `${label.text}-${label.x}-${label.y}`}
+          key={label.id || `${text}-${label.x}-${label.y}`}
           pointerEvents="none"
           style={[
             styles.mapTextLabel,
@@ -684,10 +678,10 @@ const CampusMap = ({
           ]}
         >
           <Text
-            style={[styles.mapTextLabelText, { fontSize, lineHeight: 15 }]}
+            style={[styles.mapTextLabelText, { fontSize, lineHeight }]}
             numberOfLines={lineCount}
           >
-            {label.text}
+            {text}
           </Text>
         </Animated.View>
       ),

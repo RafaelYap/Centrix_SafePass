@@ -4441,6 +4441,16 @@ export default StyleSheet.create({
     paddingBottom: width <= 390 ? 14 : 20,
     gap: 12,
   },
+  appointmentHistoryFilters: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  appointmentHistoryFilter: {
+    flex: 0,
+    flexGrow: 0,
+    minHeight: 36,
+  },
   appointmentHistorySummaryRow: {
     flexDirection: "row",
     gap: 6,

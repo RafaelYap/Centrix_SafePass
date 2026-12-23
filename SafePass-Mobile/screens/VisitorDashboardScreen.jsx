@@ -597,6 +597,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
   const visitorScreenRestoreReadyRef = useRef(false);
   const [appointmentFeedback, setAppointmentFeedback] = useState(null);
   const [appointmentHistory, setAppointmentHistory] = useState([]);
+  const [appointmentHistoryFilter, setAppointmentHistoryFilter] = useState("all");
   const [isLoading, setIsLoading] = useState(true);
   const [connectionIssue, setConnectionIssue] = useState(null);
   const [showQRModal, setShowQRModal] = useState(false);
@@ -4021,7 +4022,9 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       ? String(record._id)
       : `appointment-${index}-${record?.visitDate || "date"}-${record?.visitTime || "time"}-${record?.purposeOfVisit || "purpose"}-${record?.appointmentDepartment || record?.assignedOffice || record?.host || "office"}`;
   const getAppointmentDateGroupKey = (record = {}) => {
-    const date = new Date(record?.visitDate || record?.visitTime || 0);
+    const schedule = record?.visitDate || record?.visitTime;
+    if (!schedule) return "unscheduled";
+    const date = new Date(schedule);
     if (Number.isNaN(date.getTime())) return "unscheduled";
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -4179,8 +4182,24 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
     currentAppointmentEntry,
     ...appointmentHistoryEntries,
   ].filter(Boolean);
+  const today = getAppointmentDateGroupKey({ visitDate: new Date() });
+  const appointmentHistoryFilters = [
+    { id: "all", label: "All", matches: () => true },
+    { id: "confirm", label: "Needs Confirmation", matches: ({ record }) => isStaffAdjustmentPending(record) },
+    { id: "upcoming", label: "Upcoming", matches: (entry) =>
+      ["approved", "adjusted", "pending", "rescheduled"].includes(entry.record?.appointmentStatus) &&
+      !["checked_in", "checked_out", "expired", "no_show"].includes(entry.rawStatus) &&
+      entry.dateGroupKey !== "unscheduled" && entry.dateGroupKey >= today },
+    { id: "past", label: "Past", matches: (entry) =>
+      ["cancelled", "rejected", "completed"].includes(entry.record?.appointmentStatus) ||
+      ["checked_out", "expired", "no_show"].includes(entry.rawStatus) ||
+      (entry.dateGroupKey !== "unscheduled" && entry.dateGroupKey < today &&
+        !isStaffAdjustmentPending(entry.record)) },
+  ];
+  const activeHistoryFilter = appointmentHistoryFilters.find(({ id }) => id === appointmentHistoryFilter);
+  const filteredAppointmentHistory = appointmentDisplayEntries.filter(activeHistoryFilter.matches);
   const appointmentHistoryGroups = Object.values(
-    appointmentDisplayEntries.reduce((groups, entry) => {
+    filteredAppointmentHistory.reduce((groups, entry) => {
       const groupKey = entry.dateGroupKey || "unscheduled";
       if (!groups[groupKey]) {
         groups[groupKey] = {
@@ -4200,7 +4219,9 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
     }))
     .sort((left, right) => {
       if (left.dateSortValue !== right.dateSortValue) {
-        return right.dateSortValue - left.dateSortValue;
+        return appointmentHistoryFilter === "upcoming"
+          ? left.dateSortValue - right.dateSortValue
+          : right.dateSortValue - left.dateSortValue;
       }
       return String(left.label).localeCompare(String(right.label));
     });
@@ -6570,8 +6591,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       <View style={[visitorDashboardStyles.appointmentScreenCard, isVisitorDarkMode && visitorDashboardStyles.darkSurfaceCard]}>
         <View style={[visitorDashboardStyles.appointmentHistoryHeader, isVisitorDarkMode && visitorDashboardStyles.darkDividerBorder]}>
           <View style={visitorDashboardStyles.appointmentHistoryHeaderCopy}>
-            <Text style={visitorDashboardStyles.visitorFlowPanelEyebrow}>Appointment Module</Text>
-            <Text style={[visitorDashboardStyles.visitorFlowPanelTitle, isVisitorDarkMode && visitorDashboardStyles.darkPrimaryText]}>Appointment Records</Text>
+            <Text style={[visitorDashboardStyles.visitorFlowPanelTitle, isVisitorDarkMode && visitorDashboardStyles.darkPrimaryText]}>Appointment History</Text>
             <Text style={[visitorDashboardStyles.visitorFlowPanelSubtitle, isVisitorDarkMode && visitorDashboardStyles.darkMutedText]}>
               Appointments are grouped by date. You can confirm a proposed schedule here.
             </Text>
@@ -6602,7 +6622,33 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
             ))}
           </View>
 
-          {appointmentDisplayEntries.length ? (
+          <View style={visitorDashboardStyles.appointmentHistoryFilters}>
+            {appointmentHistoryFilters.map(({ id, label }) => {
+              const selected = appointmentHistoryFilter === id;
+              return (
+                <TouchableOpacity
+                  key={id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => setAppointmentHistoryFilter(id)}
+                  style={[
+                    visitorDashboardStyles.appointmentSegmentButton,
+                    visitorDashboardStyles.appointmentHistoryFilter,
+                    isVisitorDarkMode && visitorDashboardStyles.darkSegmentButton,
+                    selected && visitorDashboardStyles.appointmentSegmentButtonActive,
+                  ]}
+                >
+                  <Text style={[
+                    visitorDashboardStyles.appointmentSegmentText,
+                    isVisitorDarkMode && visitorDashboardStyles.darkMutedText,
+                    selected && visitorDashboardStyles.appointmentSegmentTextActive,
+                  ]}>{label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {filteredAppointmentHistory.length ? (
             isCompactHistoryLayout ? (
               <View style={visitorDashboardStyles.appointmentHistoryCards}>
                 {appointmentHistoryGroups.map((group) => (
@@ -6709,9 +6755,11 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
           ) : (
             <View style={[visitorDashboardStyles.appointmentHistoryEmpty, isVisitorDarkMode && visitorDashboardStyles.darkNestedCard]}>
               <Ionicons name="calendar-clear-outline" size={34} color="#94A3B8" />
-              <Text style={[visitorDashboardStyles.appointmentHistoryEmptyTitle, isVisitorDarkMode && visitorDashboardStyles.darkPrimaryText]}>No appointments yet</Text>
+              <Text style={[visitorDashboardStyles.appointmentHistoryEmptyTitle, isVisitorDarkMode && visitorDashboardStyles.darkPrimaryText]}>{appointmentHistoryFilter === "all" ? "No appointments yet" : "No matching appointments"}</Text>
               <Text style={[visitorDashboardStyles.appointmentHistoryEmptyText, isVisitorDarkMode && visitorDashboardStyles.darkMutedText]}>
-                Your submitted appointment records will appear here grouped by date.
+                {appointmentHistoryFilter === "all"
+                  ? "Your submitted appointments will appear here."
+                  : "Choose All to view your full appointment history."}
               </Text>
             </View>
           )}

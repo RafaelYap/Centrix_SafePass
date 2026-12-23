@@ -4,12 +4,16 @@ import {
   MONITORING_MAP_OFFICE_POSITIONS,
 } from "./monitoringMapConfig";
 
+const defaultRoomNames = new Map(MONITORING_MAP_OFFICES.map(({ id, name }) => [id, name]));
+const defaultLabelNames = new Map(
+  Object.values(MONITORING_MAP_LABELS).flat().map(({ id, text }) => [id, text]),
+);
+
 export const formatRoomMapLabelText = (roomId, roomName) => {
   const labelText = String(roomName || "").trim();
-  if (roomId === "ground-storage-small" && labelText.toLowerCase() === "storage room") {
-    return "Storage\nRoom";
-  }
-  return labelText;
+  return labelText === defaultRoomNames.get(roomId)
+    ? defaultLabelNames.get(roomId) || labelText
+    : labelText;
 };
 
 export const normalizeMapRooms = (rooms = [], { includeDefaultMissing = false } = {}) => {

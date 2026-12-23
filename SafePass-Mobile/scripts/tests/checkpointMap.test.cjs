@@ -34,15 +34,15 @@ test("a duplicated room name cannot pin a visitor to an arbitrary room", async (
   assert.equal(resolveRecordedCheckpoint(location, rooms, { a: { x: 5, y: 5 }, b: { x: 10, y: 10 } }), null);
 });
 
-test("labels stay the same size as zoom changes and prioritize checkpoints when crowded", async () => {
+test("labels grow as zoom increases and prioritize checkpoints when crowded", async () => {
   const { layoutCheckpointLabels } = await checkpointMap;
-  const labels = [{ text: "Office", x: 30, y: 20 }, { text: "Fire Exit", x: 40, y: 20 }];
+  const labels = [{ text: "Office", x: 30, y: 20 }, { text: "Fire Exit", x: 42, y: 20 }];
   const small = layoutCheckpointLabels(labels, { width: 300, height: 200, zoom: 0.5 });
   const large = layoutCheckpointLabels(labels, { width: 300, height: 200, zoom: 3 });
   assert.deepEqual(small.map(({ label }) => label.text), ["Fire Exit"]);
   assert.equal(large.length, 2);
-  assert.equal(large[0].fontSize, small[0].fontSize);
-  assert.equal(large[0].labelWidth, small[0].labelWidth);
+  assert.ok(large[0].fontSize > small[0].fontSize);
+  assert.ok(large[0].labelWidth > small[0].labelWidth);
 });
 
 test("overlay anchors follow artwork coordinates at every zoom without changing their size", async () => {

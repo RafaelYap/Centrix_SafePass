@@ -1,4 +1,4 @@
-import { MONITORING_MAP_BLUEPRINTS } from "../utils/monitoringMapConfig";
+import { MONITORING_MAP_BLUEPRINTS, MONITORING_MAP_OFFICES } from "../utils/monitoringMapConfig";
 import { colors as designColors, statusColors } from "../theme/tokens";
 // components/CampusMap.jsx (Simplified - No Demo Data)
 import React, { useRef, useState, useEffect, useMemo } from "react";
@@ -25,7 +25,7 @@ const TRACKING_FRESHNESS = {
 };
 
 const FLOOR_BLUEPRINT_ASPECT_RATIOS = {
-  ground: 940 / 280,
+  ground: 1263 / 367,
   first: 940 / 280,
   mezzanine: 940 / 280,
   second: 940 / 280,
@@ -655,7 +655,13 @@ const CampusMap = ({
   };
 
   const renderMapLabels = () => {
-    const labels = getFloorLabels();
+    const labels = getFloorLabels().filter((label) => {
+      if (floorPlanImage !== MONITORING_MAP_BLUEPRINTS.ground) return true;
+      const originalRoom = MONITORING_MAP_OFFICES.find(({ id }) => id === label.id);
+      const configuredRoom = offices.find(({ id }) => id === label.id);
+      return label.emphasis || label.id === "ground-hallway" ||
+        (originalRoom && configuredRoom && originalRoom.name !== configuredRoom.name);
+    });
     if (!labels.length) return null;
 
     if (!stageSize?.width || !stageSize?.height) return null;
@@ -865,54 +871,52 @@ const CampusMap = ({
       y: typeof position.y === "number" ? position.y : Number.parseFloat(position.y),
     };
     if (!Number.isFinite(end.x) || !Number.isFinite(end.y)) return null;
+    if (selfCoordinates && Math.hypot(end.x - start.x, end.y - start.y) < 0.5) return null;
 
-    const horizontalLeft = Math.min(start.x, end.x);
-    const horizontalWidth = Math.max(Math.abs(end.x - start.x), 1.5);
-    const verticalTop = Math.min(start.y, end.y);
-    const verticalHeight = Math.max(Math.abs(end.y - start.y), 1.5);
-
-    const horizontalAnchor = projectAnchor(horizontalLeft, start.y);
-    const verticalAnchor = projectAnchor(end.x, verticalTop);
+    const isLobbyToRegistrar =
+      floorPlanImage === MONITORING_MAP_BLUEPRINTS.ground &&
+      marker.officeId === "ground-registrar" &&
+      Math.abs(start.x - 6.8) < 2 && Math.abs(start.y - 40) < 3 &&
+      Math.abs(end.x - 26.9) < 2 && Math.abs(end.y - 46.8) < 3;
+    // The ground-floor drawing shows the Registrar door on the east side of the room.
+    const points = isLobbyToRegistrar
+      ? [start, { x: start.x, y: 36 }, { x: 28.6, y: 36 }, { x: 28.6, y: end.y }, end]
+      : [start, { x: end.x, y: start.y }, end];
+    const arrow = isLobbyToRegistrar ? { x: 20, y: 36 } : { x: (start.x + end.x) / 2, y: start.y };
 
     return (
       <View style={[styles.routeGuideLayer, { pointerEvents: "none" }]}>
-        <Animated.View
-          style={[
-            styles.routeGuideSegment,
-            {
-              ...horizontalAnchor,
-              width: `${horizontalWidth}%`,
-              transformOrigin: "left top",
-              transform: [...horizontalAnchor.transform, { scaleX: scaleAnim }],
-              opacity: routePulseAnim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.42, 0.82],
-              }),
-            },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.routeGuideSegment,
-            styles.routeGuideSegmentVertical,
-            {
-              ...verticalAnchor,
-              height: `${verticalHeight}%`,
-              transformOrigin: "left top",
-              transform: [...verticalAnchor.transform, { scaleY: scaleAnim }],
-              opacity: routePulseAnim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.42, 0.82],
-              }),
-            },
-          ]}
-        />
-        {/* Animated Directional Chevron Waypoints */}
+        {points.slice(1).map((point, index) => {
+          const previous = points[index];
+          const vertical = previous.x === point.x;
+          const length = vertical ? Math.abs(point.y - previous.y) : Math.abs(point.x - previous.x);
+          if (length === 0) return null;
+          const anchor = projectAnchor(Math.min(point.x, previous.x), Math.min(point.y, previous.y));
+          return (
+            <Animated.View
+              key={index}
+              style={[
+                styles.routeGuideSegment,
+                vertical && styles.routeGuideSegmentVertical,
+                {
+                  ...anchor,
+                  [vertical ? "height" : "width"]: `${length}%`,
+                  transformOrigin: "left top",
+                  transform: [...anchor.transform, vertical ? { scaleY: scaleAnim } : { scaleX: scaleAnim }],
+                  opacity: routePulseAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.42, 0.82],
+                  }),
+                },
+              ]}
+            />
+          );
+        })}
         <Animated.View
           style={[
             styles.routeStartMarker,
             {
-              ...projectAnchor((start.x + end.x) / 2, (start.y + end.y) / 2, -10, -10),
+              ...projectAnchor(arrow.x, arrow.y, -10, -10),
               backgroundColor: "rgba(10, 61, 145, 0.85)",
             },
           ]}
@@ -1057,13 +1061,6 @@ const CampusMap = ({
                   resizeMode="stretch"
                   onError={() => setImageError(true)}
                 />
-                {floorPlanImage === MONITORING_MAP_BLUEPRINTS.ground && (
-                  <View style={styles.groundStairTreads} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    {Array.from({ length: 10 }, (_, step) => (
-                      <View key={step} style={styles.groundStairTread} />
-                    ))}
-                  </View>
-                )}
               </Animated.View>
 
               {/* Text labels, visitors, and destinations share the blueprint coordinate space. */}

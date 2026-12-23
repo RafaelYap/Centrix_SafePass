@@ -1,10 +1,11 @@
 {
-  "latestVersion": "1.18",
-  "buildNumber": 118,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.18/CentrixMobile.apk",
+  "latestVersion": "1.19",
+  "buildNumber": 119,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.19/CentrixMobile.apk",
   "releaseNotes": [
-    "Support admin-assisted verification contact setup and email or SMS codes."
+    "Security map and Access Timeline refresh after Lobby and Registrar card taps.",
+    "The ground-floor map highlights the Lobby, Registrar, hallway and stairs."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-13T23:20:01.231Z"
+  "publishedAt": "2026-12-23T04:40:41Z"
 }

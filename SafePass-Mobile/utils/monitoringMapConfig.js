@@ -76,13 +76,14 @@ export const MONITORING_MAP_BLUEPRINTS = {
 // Text overlays for the active Floor3 blueprint images. Rename or reposition rooms here.
 export const MONITORING_MAP_LABELS = {
   ground: [
-    { id: "ground-lobby", text: "Lobby", x: 6.8, y: 40, width: 8 },
+    { id: "ground-lobby", text: "Lobby", x: 6.8, y: 40, width: 8, emphasis: true },
     { id: "ground-cashier", text: "Cashier", x: 15.2, y: 28.5, width: 6 },
-    { id: "ground-up", text: "UP", x: 24.3, y: 28, width: 4 },
+    { id: "ground-up", text: "Stairs Up", x: 24.3, y: 23, width: 8 },
+    { id: "ground-hallway", text: "Main Hallway", x: 48, y: 35, width: 12 },
     { id: "ground-file-room", text: "File Room", x: 32.4, y: 28.5, width: 9 },
     { id: "ground-staff", text: "Staff", x: 15.2, y: 46.8, width: 6 },
     { id: "ground-accounting", text: "Acct'G", x: 21.8, y: 46.8, width: 6 },
-    { id: "ground-registrar", text: "Registrar", x: 26.9, y: 46.8, width: 7 },
+    { id: "ground-registrar", text: "Registrar", x: 26.9, y: 46.8, width: 7, emphasis: true },
     { id: "ground-storage-main", text: "Storage", x: 33.1, y: 46.8, width: 7 },
     { id: "ground-storage-small", text: "Storage\nRoom", x: 38.7, y: 46.8, width: 5 },
     { id: "ground-offices", text: "Offices", x: 62, y: 40, width: 10 },

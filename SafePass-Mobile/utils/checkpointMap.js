@@ -15,10 +15,18 @@ export function resolveRecordedCheckpoint(location, rooms, positions) {
   if (/estimate|assigned_office|simulat/i.test(source || "")) return null;
   const checkpoint = normalizeCheckpoint(checkpointId);
   const name = normalizeCheckpoint(office);
+  const roomAliases = {
+    lobby: ["lobby", "entrancelobby", "maingate"],
+    registrar: ["registrarsoffice", "registraroffice", "registrarreader", "regreader"],
+  };
+  const matchesRoomName = (room) => {
+    const roomName = normalizeCheckpoint(room.name);
+    return roomName === name || roomAliases[roomName]?.some((alias) => alias === name || alias === checkpoint);
+  };
   if (!checkpoint && !name) return null;
   if (!checkpoint && !lastSeenAt) return null;
   const floorKey = (value) => value === "mezzanine" ? "first" : value;
-  const matchingRooms = name ? rooms.filter((item) => normalizeCheckpoint(item.name) === name &&
+  const matchingRooms = name ? rooms.filter((item) => matchesRoomName(item) &&
     (!location.floor || floorKey(item.floor) === floorKey(location.floor))) : [];
   const room = (checkpoint && rooms.find((item) => normalizeCheckpoint(item.id) === checkpoint)) ||
     (matchingRooms.length === 1 ? matchingRooms[0] : null);
@@ -26,6 +34,30 @@ export function resolveRecordedCheckpoint(location, rooms, positions) {
   const floor = room?.floor || location.floor;
   if (!position || !floor) return null;
   return { ...location, floor, office: room?.name || office || checkpointId, coordinates: position };
+}
+
+export function getVisitorCheckpointTimeline(visitor, liveVisitor) {
+  const history = [
+    ...(visitor?.locationHistory || []),
+    ...(liveVisitor?.locationHistory || []),
+    liveVisitor?.currentLocation || visitor?.currentLocation,
+  ];
+  const actions = {
+    check_in: "Checked in",
+    location_update: "Tapped at",
+    office_departure: "Left",
+    check_out: "Checked out",
+  };
+  const events = new Map();
+  for (const entry of history) {
+    const timestamp = entry?.tappedAt || entry?.lastSeenAt;
+    const time = timestamp ? new Date(timestamp).getTime() : NaN;
+    const label = actions[entry?.action];
+    if (!label || !entry.office || !Number.isFinite(time)) continue;
+    const key = `${time}:${entry.action}:${entry.checkpointId || entry.office}`;
+    events.set(key, { key, time, action: entry.action, label: `${label} · ${entry.office}`, timestamp });
+  }
+  return [...events.values()].sort((left, right) => left.time - right.time);
 }
 
 export function layoutCheckpointLabels(labels, { width, height, zoom, markerCoordinates = [] }) {

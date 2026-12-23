@@ -1,5 +1,5 @@
 import { subscribeNotificationSnapshot, subscribeNotificationUpdates } from "../utils/notificationEvents";
-import { resolveRecordedCheckpoint } from "../utils/checkpointMap";
+import { getVisitorCheckpointTimeline, resolveRecordedCheckpoint } from "../utils/checkpointMap";
 import { fetchPaginatedRecords } from "../utils/paginatedRecords";
 import { localDateKey } from "../utils/attendanceRecords";
 import Alert from '../utils/Alert';
@@ -1211,7 +1211,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       const matchedVisitor = visitors.all.find(
         (existingVisitor) => String(existingVisitor?._id) === String(visitor?.visitorId),
       ) || null;
-      const recordedOffice = visitor.lastTappedOffice || visitor.currentLocation;
+      const recordedOffice = visitor.lastTappedOffice || visitor.currentLocation || (visitor.checkpointId ? visitor.office : "");
       const checkpoint = resolveRecordedCheckpoint({
         ...visitor,
         office: typeof recordedOffice === "string" ? recordedOffice : "",
@@ -1230,7 +1230,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         purpose: matchedVisitor?.purposeOfVisit || visitor.purpose,
         purposeOfVisit: matchedVisitor?.purposeOfVisit || visitor.purpose,
         host: matchedVisitor?.host || matchedVisitor?.assignedStaffName || "",
-        assignedOffice: matchedVisitor?.assignedOffice || visitor.office || "",
+        assignedOffice: matchedVisitor?.assignedOffice || visitor.expectedDestination || "",
         expectedDestination: visitor.expectedDestination || matchedVisitor?.currentDestination?.office || matchedVisitor?.appointmentDepartment || matchedVisitor?.assignedOffice || "",
         lastTappedOffice: visitor.lastTappedOffice || visitor.office || "",
         checkInTime: matchedVisitor?.checkedInAt || visitor.checkedInAt,
@@ -1249,9 +1249,11 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         currentLocation: {
           ...checkpoint,
           lastSeenAt: visitor.lastScanTime || null,
+          action: visitor.action || "",
           isActive: true,
         },
-        movement: visitor.movementHistory || matchedVisitor?.locationHistory || [],
+        locationHistory: visitor.locationHistory || [],
+        movement: visitor.movementHistory || [],
         wrongLocationAlerts: visitor.wrongLocationAlerts || [],
       };
       const mapState = getVisitorMapState(normalizedVisitor);
@@ -2257,7 +2259,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   });
 
   useEffect(() => {
-    const isMapVisible = activeTab === 'map' || securityMobileTab === 'map' || showMapModal;
+    const isMapVisible = activeTab === 'map' || securityMobileTab === 'map' || showMapModal || showDetailModal;
     if (!user || !isMapVisible) return undefined;
 
     void refreshLiveMapData();
@@ -2265,12 +2267,12 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       const isForeground = Platform.OS === "web"
         ? typeof document !== "undefined" && document.visibilityState === "visible"
         : AppState.currentState === "active";
-      if (isForeground && navigation?.isFocused?.()) {
+      if (isForeground && navigation?.isFocused?.() !== false) {
         void refreshCheckpointLocationsRef.current?.();
       }
     }, LIVE_MAP_REFRESH_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [activeTab, securityMobileTab, showMapModal, navigation, user]);
+  }, [activeTab, securityMobileTab, showMapModal, showDetailModal, navigation, user]);
 
   const mapSyncLabel = liveMapSync === false
     ? "Map updates interrupted. Showing last known locations."
@@ -6678,6 +6680,20 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     );
   };
 
+  const selectedLiveVisitor = selectedVisitor?._id && visitorLocations.find(
+    (visitor) => String(visitor._id) === String(selectedVisitor._id),
+  );
+  const selectedVisitorTimeline = getVisitorCheckpointTimeline(selectedVisitor, selectedLiveVisitor);
+  const renderCheckpointTimeline = () => selectedVisitorTimeline.map((event) => (
+    <View key={event.key} style={styles.visitorDetailTimelineItem}>
+      <View style={[styles.visitorDetailTimelineDot, { backgroundColor: designColors.runway }]} />
+      <View style={styles.visitorDetailTimelineCopy}>
+        <Text style={styles.visitorDetailTimelineTitle}>{event.label}</Text>
+        <Text style={styles.visitorDetailTimelineText}>{formatDateTime(event.timestamp)}</Text>
+      </View>
+    </View>
+  ));
+
   const renderMobileVisitorDetailModal = () => (
     <Modal visible={showDetailModal} transparent animationType="slide" onRequestClose={() => setShowDetailModal(false)}>
       <View style={securityMobileStyles.modalOverlay}>
@@ -6707,6 +6723,12 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
                   <Text style={securityMobileStyles.detailValue}>{value}</Text>
                 </View>
               ))}
+              {selectedVisitorTimeline.length > 0 && (
+                <View style={styles.visitorDetailTimeline}>
+                  <Text style={styles.visitorDetailSectionTitle}>Access Timeline</Text>
+                  {renderCheckpointTimeline()}
+                </View>
+              )}
               <View style={securityMobileStyles.detailActions}>
                 {(selectedVisitor.status === "checked_in" || isCheckInAllowedNow(selectedVisitor)) &&
                 selectedVisitor.status !== "checked_out" ? (
@@ -7469,7 +7491,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
                       </View>
                     </View>
 
-                    {selectedVisitor.checkedInAt ? (
+                    {selectedVisitor.checkedInAt && !selectedVisitorTimeline.some(({ action }) => action === "check_in") ? (
                       <View style={styles.visitorDetailTimelineItem}>
                         <View style={[styles.visitorDetailTimelineDot, { backgroundColor: '#10B981' }]} />
                         <View style={styles.visitorDetailTimelineCopy}>
@@ -7479,7 +7501,9 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
                       </View>
                     ) : null}
 
-                    {selectedVisitor.checkedOutAt ? (
+                    {renderCheckpointTimeline()}
+
+                    {selectedVisitor.checkedOutAt && !selectedVisitorTimeline.some(({ action }) => action === "check_out") ? (
                       <View style={styles.visitorDetailTimelineItem}>
                         <View style={[styles.visitorDetailTimelineDot, { backgroundColor: '#DC2626' }]} />
                         <View style={styles.visitorDetailTimelineCopy}>

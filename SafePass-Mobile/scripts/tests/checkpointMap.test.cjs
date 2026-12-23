@@ -92,3 +92,34 @@ test("pinch, Ctrl/Cmd + wheel, and any wheel in full screen zoom the map smoothl
   const pixelNotch = getWheelZoomFactor({ deltaY: 48, ctrlKey: true }, { pageHeight: 600 });
   assert.ok(Math.abs(lineNotch - pixelNotch) < 1e-9);
 });
+
+test("a Registrar reader tap moves the pin and appends to the open Lobby timeline", async () => {
+  const { resolveRecordedCheckpoint, getVisitorCheckpointTimeline } = await checkpointMap;
+  const rooms = [
+    { id: "ground-lobby", name: "Lobby", floor: "ground" },
+    { id: "ground-registrar", name: "Registrar", floor: "ground" },
+  ];
+  const positions = {
+    "ground-lobby": { x: 6.8, y: 40 },
+    "ground-registrar": { x: 26.9, y: 46.8 },
+  };
+  const lobby = {
+    checkpointId: "lobby", office: "Lobby", floor: "ground", action: "check_in",
+    lastSeenAt: "2026-12-07T01:00:00Z",
+  };
+  const registrar = {
+    checkpointId: "registrar_reader", office: "Registrar's Office", floor: "ground", action: "location_update",
+    lastSeenAt: "2026-12-07T01:05:00Z", coordinates: { x: null, y: null },
+  };
+  assert.deepEqual(resolveRecordedCheckpoint(lobby, rooms, positions).coordinates, positions["ground-lobby"]);
+  const currentLocation = resolveRecordedCheckpoint(registrar, rooms, positions);
+  assert.deepEqual(currentLocation.coordinates, positions["ground-registrar"]);
+  const timeline = getVisitorCheckpointTimeline(
+    { assignedOffice: "Registrar", locationHistory: [lobby] },
+    { currentLocation, locationHistory: [lobby, registrar] },
+  );
+  assert.deepEqual(timeline.map(({ label, timestamp }) => [label, timestamp]), [
+    ["Checked in · Lobby", lobby.lastSeenAt],
+    ["Tapped at · Registrar", registrar.lastSeenAt],
+  ]);
+});

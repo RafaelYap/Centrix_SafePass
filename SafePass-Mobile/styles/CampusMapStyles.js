@@ -1,4 +1,4 @@
-import { colors as designColors } from "../theme/tokens";
+import { colors as designColors, statusColors } from "../theme/tokens";
 // styles/CampusMapStyles.js (Simplified)
 import { StyleSheet, Platform, Dimensions } from "react-native";
 
@@ -130,6 +130,24 @@ export default StyleSheet.create({
     position: "absolute",
     top: 0,
     left: 0,
+  },
+
+  groundStairTreads: {
+    position: "absolute",
+    left: "23.3%",
+    top: "23.5%",
+    width: "5.1%",
+    height: "7%",
+    flexDirection: "row",
+    backgroundColor: statusColors.success.surface,
+    borderColor: designColors.muted,
+    borderWidth: 1,
+  },
+
+  groundStairTread: {
+    flex: 1,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: designColors.muted,
   },
 
   fallbackMapStage: {
@@ -515,6 +533,9 @@ export default StyleSheet.create({
 
   mapTextLabelEmphasis: {
     minHeight: 20,
+    backgroundColor: statusColors.info.surface,
+    borderColor: designColors.onNightMuted,
+    borderWidth: 1,
   },
 
   mapTextLabelText: {

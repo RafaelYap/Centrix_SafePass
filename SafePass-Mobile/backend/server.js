@@ -5602,8 +5602,8 @@ const buildLiveVisitorLocationPayload = (visitor = {}) => {
     checkpointId: currentLocation.checkpointId || "",
     floor: currentLocation.floor || "ground",
     coordinates: {
-      x: Number.isFinite(Number(coordinates.x)) ? Number(coordinates.x) : null,
-      y: Number.isFinite(Number(coordinates.y)) ? Number(coordinates.y) : null,
+      x: coordinates.x != null && Number.isFinite(Number(coordinates.x)) ? Number(coordinates.x) : null,
+      y: coordinates.y != null && Number.isFinite(Number(coordinates.y)) ? Number(coordinates.y) : null,
     },
     lastScanTime,
     status: currentLocation.isActive === false ? "exited" : "inside",
@@ -5611,6 +5611,7 @@ const buildLiveVisitorLocationPayload = (visitor = {}) => {
     action: currentLocation.action || "",
     source: currentLocation.source || "checkpoint",
     checkedInAt: visitor.checkedInAt,
+    locationHistory: visitor.locationHistory || [],
     movementHistory: visitor.recentMovementHistory || [],
     wrongLocationAlerts: visitor.recentWrongLocationAlerts || [],
   };
@@ -10217,6 +10218,7 @@ app.get(
         };
       });
 
+      res.set("Cache-Control", "no-store");
       res.json({
         success: true,
         generatedAt: new Date(),

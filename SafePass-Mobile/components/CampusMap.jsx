@@ -1,3 +1,4 @@
+import { MONITORING_MAP_BLUEPRINTS } from "../utils/monitoringMapConfig";
 import { colors as designColors, statusColors } from "../theme/tokens";
 // components/CampusMap.jsx (Simplified - No Demo Data)
 import React, { useRef, useState, useEffect, useMemo } from "react";
@@ -668,6 +669,7 @@ const CampusMap = ({
           pointerEvents="none"
           style={[
             styles.mapTextLabel,
+            label.emphasis && styles.mapTextLabelEmphasis,
             {
               ...projectAnchor(label.x, label.y, -labelWidth / 2, offsetY),
               width: labelWidth,
@@ -1055,6 +1057,13 @@ const CampusMap = ({
                   resizeMode="stretch"
                   onError={() => setImageError(true)}
                 />
+                {floorPlanImage === MONITORING_MAP_BLUEPRINTS.ground && (
+                  <View style={styles.groundStairTreads} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    {Array.from({ length: 10 }, (_, step) => (
+                      <View key={step} style={styles.groundStairTread} />
+                    ))}
+                  </View>
+                )}
               </Animated.View>
 
               {/* Text labels, visitors, and destinations share the blueprint coordinate space. */}

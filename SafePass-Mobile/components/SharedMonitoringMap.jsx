@@ -29,6 +29,7 @@ export default function SharedMonitoringMap({
   hoveredVisitor,
   renderHoverCard,
   fullscreen = false,
+  darkMap = false,
   initialScale = 1,
   backgroundColor = designColors.surface,
   borderColor = "#E2E8F0",
@@ -113,6 +114,7 @@ export default function SharedMonitoringMap({
           hoveredVisitor={hoveredVisitor}
           renderHoverCard={renderHoverCard}
           fullscreen={fullscreen}
+          darkMap={darkMap}
           initialScale={initialScale}
           showFloorNavigation={showFloorNavigation}
         />

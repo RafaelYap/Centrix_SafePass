@@ -6532,6 +6532,7 @@ const loadDashboardData = useCallback(async () => {
             hoveredVisitor={hoveredMapVisitor}
             backgroundColor={theme.cardBackground}
             borderColor={theme.borderColor}
+            darkMap={isDarkMode}
             mapBackgroundColor={isDarkMode ? "#0F172A" : "#FFFFFF"}
             textPrimary={theme.textPrimary}
             textSecondary={theme.textSecondary}
@@ -8850,6 +8851,7 @@ const loadDashboardData = useCallback(async () => {
                 hoveredVisitor={hoveredMapVisitor}
                 backgroundColor="transparent"
                 borderColor={theme.borderColor}
+                darkMap={isDarkMode}
                 mapBackgroundColor={isDarkMode ? "#0F172A" : "#FFFFFF"}
                 textPrimary={theme.textPrimary}
                 textSecondary={theme.textSecondary}
@@ -14403,6 +14405,7 @@ const loadDashboardData = useCallback(async () => {
               fullscreen
               backgroundColor="transparent"
               borderColor={theme.borderColor}
+              darkMap={isDarkMode}
               mapBackgroundColor={isDarkMode ? "#0F172A" : "#FFFFFF"}
               textPrimary={theme.textPrimary}
               textSecondary={theme.textSecondary}

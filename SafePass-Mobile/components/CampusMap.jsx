@@ -86,6 +86,7 @@ const CampusMap = ({
   hoveredVisitor,
   renderHoverCard,
   fullscreen = false,
+  darkMap = false,
   initialScale = 1,
   mapBlueprints = null,
   mapLabels = {},
@@ -103,6 +104,7 @@ const CampusMap = ({
   const [mapScale, setMapScale] = useState(safeInitialScale);
   const [activeFloor, setActiveFloor] = useState(selectedFloor || defaultFloorId);
   const [imageError, setImageError] = useState(false);
+  const [focusedRoom, setFocusedRoom] = useState(null);
   const [hoveredVisitorGroupKey, setHoveredVisitorGroupKey] = useState(null);
   const [showWheelHint, setShowWheelHint] = useState(false);
 
@@ -331,6 +333,7 @@ const CampusMap = ({
   const resetMapView = () => {
     stopCameraAnimation();
     setSelectedVisitorGroupKey(null);
+    setFocusedRoom(null);
     mapScaleRef.current = safeInitialScale;
     mapPanRef.current = { x: 0, y: 0 };
     setMapScale(safeInitialScale);
@@ -661,7 +664,10 @@ const CampusMap = ({
   };
 
   const renderMapLabels = () => {
-    const labels = getFloorLabels();
+    if (mapScale < 1.4) return null;
+    const labels = getFloorLabels().map((label) =>
+      label === focusedRoom ? { ...label, emphasis: true } : label,
+    );
     if (!labels.length) return null;
 
     if (!stageSize?.width || !stageSize?.height) return null;
@@ -980,6 +986,7 @@ const CampusMap = ({
 
   const handleReset = () => {
     setSelectedVisitorGroupKey(null);
+    setFocusedRoom(null);
     animateCamera(safeInitialScale, { x: 0, y: 0 });
   };
 
@@ -1005,6 +1012,15 @@ const CampusMap = ({
     animateCamera(targetScale, { x: -offset.x * targetScale, y: -offset.y * targetScale });
   };
 
+  const focusRoom = (room) => {
+    const point = { x: Number.parseFloat(room.x), y: Number.parseFloat(room.y) };
+    if (!getMapCoordinates(point)) return;
+    setFocusedRoom(room);
+    const targetScale = Math.min(maxMapScale, Math.max(1.7, mapScaleRef.current));
+    const offset = getMapZoomOffset(point, stageSize || mapSizeRef.current);
+    animateCamera(targetScale, { x: -offset.x * targetScale, y: -offset.y * targetScale });
+  };
+
   const floorPlanImage = getFloorPlanImage();
   const isDiagramBlueprint =
     floorPlanImage &&
@@ -1012,7 +1028,8 @@ const CampusMap = ({
     floorPlanImage.type === "diagram";
   const hasBlueprint = floorPlanImage !== null && !isDiagramBlueprint && !imageError;
   const shouldShowOfficeLabels = !hasBlueprint;
-  const shouldShowMapLabels = hasBlueprint && getFloorLabels().length > 0;
+  const floorNames = hasBlueprint ? getFloorLabels() : [];
+  const shouldShowMapLabels = floorNames.length > 0;
   const visibleVisitors = useMemo(getVisibleVisitors, [visitors, activeFloor]);
   const visitorGroups = useMemo(() => groupVisibleVisitors(visibleVisitors), [visibleVisitors, activeFloor]);
   const selectedVisitorGroup = visitorGroups.find(({ key }) => key === selectedVisitorGroupKey);
@@ -1024,14 +1041,17 @@ const CampusMap = ({
       ? FLOOR_BLUEPRINT_ASPECT_RATIOS.mezzanine
       : null) ||
     940 / 280;
+  const compactCanvas = !fullscreen && hasBlueprint
+    ? { height: Math.max(230, (canvasSize?.width || viewportWidth) / blueprintAspectRatio + 112), minHeight: 0 }
+    : null;
 
   return (
-    <View style={[styles.mapContainer, fullscreen && styles.mapContainerFullscreen]}>
+    <View style={[styles.mapContainer, darkMap && styles.darkMapSurface, fullscreen && styles.mapContainerFullscreen]}>
       {showFloorNavigation ? renderFloorNavigation() : null}
       
       <View
         ref={canvasRef}
-        style={[styles.mapCanvas, fullscreen && styles.mapCanvasFullscreen]}
+        style={[styles.mapCanvas, darkMap && styles.darkMapCanvas, fullscreen && styles.mapCanvasFullscreen, compactCanvas]}
         onLayout={(event) => {
           const { width, height } = event.nativeEvent.layout;
           mapSizeRef.current = { width, height };
@@ -1046,7 +1066,7 @@ const CampusMap = ({
           {...panResponder.panHandlers}
           style={[
             styles.mapZoomLayer,
-            fullscreen && styles.mapZoomLayerFullscreen,
+            (fullscreen || hasBlueprint) && styles.mapZoomLayerFullscreen,
             {
               opacity: floorFadeAnim,
               transform: [
@@ -1197,9 +1217,29 @@ const CampusMap = ({
         ) : null}
       </View>
       
+      {floorNames.length > 0 && (
+        <View style={styles.roomDirectory}>
+          <Text style={[styles.roomDirectoryTitle, darkMap && styles.darkMapText]}>Room names</Text>
+          <ScrollView horizontal contentContainerStyle={styles.roomDirectoryList}>
+            {floorNames.map((room, index) => (
+              <MapPressable
+                key={`${room.id || room.text}-${index}`}
+                style={[styles.roomDirectoryButton, darkMap && styles.darkMapButton, room === focusedRoom && styles.roomDirectoryButtonSelected]}
+                accessibilityState={{ selected: room === focusedRoom }}
+                onPress={() => focusRoom(room)}
+              >
+                <Text style={[styles.roomDirectoryText, darkMap && styles.darkMapText]}>
+                  {String(room.text || "").replace(/\s+/g, " ").trim()}
+                </Text>
+              </MapPressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
       {selectedVisitorGroup ? (
-          <View style={styles.floorLegend}>
-            <Text style={styles.floorLegendTitle}>{selectedVisitorGroup.visitors.length} visitors at this checkpoint</Text>
+          <View style={[styles.floorLegend, darkMap && styles.darkMapButton]}>
+            <Text style={[styles.floorLegendTitle, darkMap && styles.darkMapText]}>{selectedVisitorGroup.visitors.length} visitors at this checkpoint</Text>
             {selectedVisitorGroup.visitors.map((visitor) => (
               <MapPressable
                 key={visitor.id}
@@ -1214,8 +1254,8 @@ const CampusMap = ({
       ) : null}
 
       {showVisitorMarkers ? (
-        <View style={styles.floorLegend}>
-          <Text style={styles.floorLegendTitle}>Recorded checkpoint markers</Text>
+        <View style={[styles.floorLegend, darkMap && styles.darkMapButton]}>
+          <Text style={[styles.floorLegendTitle, darkMap && styles.darkMapText]}>Recorded checkpoint markers</Text>
           <View style={styles.floorLegendItems}>
             {[
               ["Checked in", statusColors.success.ink],
@@ -1225,7 +1265,7 @@ const CampusMap = ({
             ].map(([label, color]) => (
               <View key={label} style={styles.floorLegendItem}>
                 <View style={[styles.floorLegendColor, { backgroundColor: color }]} />
-                <Text style={styles.floorLegendText}>{label}</Text>
+                <Text style={[styles.floorLegendText, darkMap && styles.darkMapText]}>{label}</Text>
               </View>
             ))}
           </View>
@@ -1233,8 +1273,8 @@ const CampusMap = ({
       ) : null}
 
       {/* Floor Guide */}
-      {showFloorLegend && !fullscreen && <View style={styles.floorLegend}>
-        <Text style={styles.floorLegendTitle}>Floor Guide</Text>
+      {showFloorLegend && !fullscreen && <View style={[styles.floorLegend, darkMap && styles.darkMapButton]}>
+        <Text style={[styles.floorLegendTitle, darkMap && styles.darkMapText]}>Floor Guide</Text>
         <View style={styles.floorLegendItems}>
           {floors.map((floor) => (
             <View key={floor.id} style={styles.floorLegendItem}>
@@ -1246,7 +1286,7 @@ const CampusMap = ({
                   floor.id === "second" ? "#F59E0B" : "#7C3AED"
                 }
               ]} />
-              <Text style={styles.floorLegendText}>{floor.name}</Text>
+              <Text style={[styles.floorLegendText, darkMap && styles.darkMapText]}>{floor.name}</Text>
             </View>
           ))}
         </View>

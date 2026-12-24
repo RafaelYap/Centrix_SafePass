@@ -24,6 +24,54 @@ export default StyleSheet.create({
     }),
   },
 
+  darkMapSurface: {
+    backgroundColor: "rgba(15, 23, 42, 1)",
+    borderColor: "rgba(148, 163, 184, 0.24)",
+  },
+  darkMapCanvas: {
+    backgroundColor: "rgba(10, 19, 34, 1)",
+  },
+  darkMapText: {
+    color: "rgba(226, 232, 240, 1)",
+  },
+  darkMapButton: {
+    backgroundColor: "rgba(30, 41, 59, 1)",
+    borderColor: "rgba(148, 163, 184, 0.28)",
+  },
+  roomDirectory: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 6,
+    flexShrink: 0,
+  },
+  roomDirectoryTitle: {
+    color: designColors.ink,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  roomDirectoryList: {
+    alignItems: "center",
+    gap: 6,
+  },
+  roomDirectoryButton: {
+    backgroundColor: designColors.surface,
+    borderColor: designColors.line,
+    borderWidth: 1,
+    borderRadius: 7,
+    minHeight: 36,
+    paddingHorizontal: 10,
+    justifyContent: "center",
+  },
+  roomDirectoryButtonSelected: {
+    borderColor: designColors.runway,
+    borderWidth: 2,
+  },
+  roomDirectoryText: {
+    color: designColors.ink,
+    fontSize: 12,
+    fontWeight: "500",
+  },
+
   mapContainerFullscreen: {
     position: "absolute",
     top: 0,
@@ -532,7 +580,7 @@ export default StyleSheet.create({
     width: "100%",
     fontSize: 6,
     lineHeight: 7,
-    fontWeight: "900",
+    fontWeight: "600",
     color: "#111827",
     textAlign: "center",
     includeFontPadding: false,

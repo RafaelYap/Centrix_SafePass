@@ -14379,13 +14379,11 @@ const loadDashboardData = useCallback(async () => {
           </View>
 
           <ScrollView style={styles.adminMapModalBody} showsVerticalScrollIndicator={false}>
-            {renderAdminMapOperationalStrip()}
             <SharedMonitoringMap
               title="Last recorded checkpoints"
               subtitle="Shared monitoring map for approved visitors, check-ins, and real-time administrative activity."
               iconName="map-outline"
               iconColor={ADMIN_BLUE}
-              controls={renderAdminMapFilters()}
               visitors={visibleAdminMapVisitors}
               floors={ADMIN_MAP_FLOORS}
               offices={managedRooms}
@@ -14408,11 +14406,12 @@ const loadDashboardData = useCallback(async () => {
               mapBackgroundColor={isDarkMode ? "#0F172A" : "#FFFFFF"}
               textPrimary={theme.textPrimary}
               textSecondary={theme.textSecondary}
-              showFloorNavigation={false}
               containerStyle={{ padding: 0, borderWidth: 0 }}
-              mapWrapperStyle={[styles.adminMapModalMapWrap, { flex: 0, height: Math.max(220, viewportHeight * 0.65) }]}
+              mapWrapperStyle={[styles.adminMapModalMapWrap, { minHeight: Math.max(220, viewportHeight * 0.74) }]}
             />
 
+            {renderAdminMapOperationalStrip()}
+            {renderAdminMapFilters()}
             <View style={[styles.adminMapSideCard, { backgroundColor: isDarkMode ? "#0F172A" : "#F8FBFE", borderColor: theme.borderColor }]}>
               <View style={styles.sectionHeader}>
                 <View style={styles.sectionTitleContainer}>

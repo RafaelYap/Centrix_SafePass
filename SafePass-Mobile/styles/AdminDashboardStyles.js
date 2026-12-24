@@ -2951,11 +2951,7 @@ export default StyleSheet.create({
   },
 
   adminMapModalContent: {
-    width: "100%",
-    maxWidth: 1220,
-    maxHeight: "92%",
-    borderRadius: 24,
-    borderWidth: 1,
+    flex: 1,
     overflow: "hidden",
   },
 
@@ -2976,7 +2972,8 @@ export default StyleSheet.create({
   },
 
   adminMapModalBody: {
-    padding: 18,
+    flex: 1,
+    padding: 12,
   },
 
   adminMapModalMapWrap: {

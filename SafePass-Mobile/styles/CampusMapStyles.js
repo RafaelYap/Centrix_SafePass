@@ -2,7 +2,7 @@ import { colors as designColors, statusColors } from "../theme/tokens";
 // styles/CampusMapStyles.js (Simplified)
 import { StyleSheet, Platform, Dimensions } from "react-native";
 
-const { width, height } = Dimensions.get("window");
+const { width } = Dimensions.get("window");
 const isWeb = Platform.OS === "web";
 
 export default StyleSheet.create({
@@ -31,11 +31,14 @@ export default StyleSheet.create({
     right: 0,
     bottom: 0,
     borderRadius: 0,
+    borderWidth: 0,
     zIndex: 1000,
   },
 
   floorNavigationScroll: {
     flexDirection: "row",
+    flexGrow: 0,
+    flexShrink: 0,
     backgroundColor: "#F9FAFB",
   },
 
@@ -98,7 +101,7 @@ export default StyleSheet.create({
 
   mapCanvasFullscreen: {
     flex: 1,
-    minHeight: height - 140,
+    minHeight: 0,
   },
 
   mapZoomLayer: {
@@ -117,11 +120,6 @@ export default StyleSheet.create({
     width: "100%",
     maxHeight: "100%",
     overflow: "visible",
-  },
-
-  floorPlanStageFullscreen: {
-    width: "160%",
-    maxHeight: undefined,
   },
 
   floorPlanImage: {
@@ -279,7 +277,7 @@ export default StyleSheet.create({
   },
 
   mapZoomLayerFullscreen: {
-    minHeight: height - 140,
+    minHeight: 0,
   },
 
   visitorMarkerCountText: {
@@ -597,9 +595,13 @@ export default StyleSheet.create({
     backgroundColor: designColors.runway,
   },
 
+  mapControlButtonDisabled: {
+    opacity: 0.45,
+  },
+
   activeVisitorsBadge: {
     position: "absolute",
-    top: 66,
+    bottom: 12,
     right: 16,
     flexDirection: "row",
     alignItems: "center",
@@ -619,9 +621,8 @@ export default StyleSheet.create({
 
   zoomLevelBadge: {
     position: "absolute",
-    top: 18,
+    bottom: 12,
     left: 16,
-    right: undefined,
     backgroundColor: "rgba(15, 23, 42, 0.72)",
     paddingHorizontal: 10,
     paddingVertical: 5,

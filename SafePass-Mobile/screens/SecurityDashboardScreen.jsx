@@ -6769,7 +6769,6 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       transparent={false}
       animationType="slide"
       presentationStyle="fullScreen"
-      statusBarTranslucent
       onRequestClose={() => setShowMapModal(false)}
     >
       <Animated.View
@@ -6832,7 +6831,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
             hoveredVisitor={hoveredVisitor}
             renderHoverCard={renderHoverCard}
             fullscreen
-            initialScale={1.35}
+            initialScale={1}
             backgroundColor="#111827"
             borderColor="#374151"
             mapBackgroundColor="#111827"
@@ -6862,7 +6861,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
               },
             ]}
             statusLabel="Security monitoring"
-            showFloorNavigation={false}
+            showFloorNavigation
           />
         </View>
       </Animated.View>

@@ -98,7 +98,8 @@ const CampusMap = ({
   const { width: viewportWidth } = useWindowDimensions();
   const defaultFloorId = floors[0]?.id || "ground";
   const maxMapScale = viewportWidth < 480 && !fullscreen ? 2.2 : 3;
-  const safeInitialScale = Math.max(0.5, Math.min(Number(initialScale) || 1, maxMapScale));
+  const minMapScale = fullscreen ? 1 : 0.5;
+  const safeInitialScale = Math.max(minMapScale, Math.min(Number(initialScale) || 1, maxMapScale));
   const [mapScale, setMapScale] = useState(safeInitialScale);
   const [activeFloor, setActiveFloor] = useState(selectedFloor || defaultFloorId);
   const [imageError, setImageError] = useState(false);
@@ -126,23 +127,22 @@ const CampusMap = ({
     animation?.stop();
   };
   const [stageSize, setStageSize] = useState(null);
+  const [canvasSize, setCanvasSize] = useState(null);
+  const stageSizeRef = useRef(null);
   const [selectedVisitorGroupKey, setSelectedVisitorGroupKey] = useState(null);
   const rememberStageSize = ({ nativeEvent: { layout: { width, height } } }) => {
+    stageSizeRef.current = { width, height };
+    setCamera(mapScaleRef.current, mapPanRef.current);
     setStageSize((previous) => previous?.width === width && previous?.height === height ? previous : { width, height });
   };
 
   const clampPan = (pan, scale = mapScaleRef.current) => {
     const mapWidth = mapSizeRef.current.width || viewportWidth || 320;
     const mapHeight = mapSizeRef.current.height || 500;
-    const expandedMapWidth = mapWidth * (fullscreen ? 1.6 : 1);
-    const expandedMapHeight = fullscreen
-      ? Math.max(
-          mapHeight,
-          expandedMapWidth / (FLOOR_BLUEPRINT_ASPECT_RATIOS[activeFloor] || 940 / 280),
-        )
-      : mapHeight;
-    const limitX = Math.max(0, (expandedMapWidth * scale - mapWidth) / 2);
-    const limitY = Math.max(0, (expandedMapHeight * scale - mapHeight) / 2);
+    const artworkWidth = stageSizeRef.current?.width || mapWidth;
+    const artworkHeight = stageSizeRef.current?.height || mapHeight;
+    const limitX = Math.max(0, (artworkWidth * scale - mapWidth) / 2);
+    const limitY = Math.max(0, (artworkHeight * scale - mapHeight) / 2);
 
     return {
       x: Math.max(-limitX, Math.min(limitX, pan.x)),
@@ -150,13 +150,15 @@ const CampusMap = ({
     };
   };
 
-  const clampScale = (scale) => Math.max(0.5, Math.min(maxMapScale, scale));
+  const clampScale = (scale) => Math.max(minMapScale, Math.min(maxMapScale, scale));
 
   const setCamera = (scale, pan) => {
     mapScaleRef.current = scale;
     mapPanRef.current = clampPan(pan, scale);
     scaleAnim.setValue(scale);
     panAnim.setValue(mapPanRef.current);
+    // Lay out labels against the smaller scale until each zoom step is reached.
+    setMapScale(Math.floor(scale * 40 + 1e-6) / 40);
   };
 
   const zoomAround = (scale, anchor, startScale = mapScaleRef.current, startPan = mapPanRef.current, origin = anchor) =>
@@ -313,7 +315,8 @@ const CampusMap = ({
       toValue: 0,
       duration: 120,
       useNativeDriver: Platform.OS !== "web",
-    }).start(() => {
+    }).start(({ finished }) => {
+      if (!finished) return;
       setActiveFloor(nextFloor);
       setImageError(false);
       resetMapView();
@@ -341,7 +344,8 @@ const CampusMap = ({
       toValue: 0,
       duration: 120,
       useNativeDriver: Platform.OS !== "web",
-    }).start(() => {
+    }).start(({ finished }) => {
+      if (!finished) return;
       setActiveFloor(floorId);
       setImageError(false);
       resetMapView();
@@ -664,8 +668,17 @@ const CampusMap = ({
     const markerCoordinates = showVisitorMarkers
       ? visitorGroups.map(({ primaryVisitor }) => primaryVisitor.location.coordinates)
       : [];
+    const floor = normalizeFloorId(activeFloor);
+    for (const marker of destinationMarkers) {
+      if (normalizeFloorId(marker.floor) !== floor) continue;
+      const position = marker.position || getOfficePosition(marker.officeId);
+      if (position) markerCoordinates.push({
+        x: Number.parseFloat(position.x),
+        y: Number.parseFloat(position.y),
+      });
+    }
     return layoutCheckpointLabels(labels, { ...stageSize, zoom: mapScale, markerCoordinates }).map(
-      ({ label, text, labelWidth, labelHeight, lineCount, fontSize, lineHeight, offsetY }) => (
+      ({ label, text, labelWidth, labelHeight, lineCount, fontSize, lineHeight, offsetX, offsetY }) => (
         <Animated.View
           key={label.id || `${text}-${label.x}-${label.y}`}
           pointerEvents="none"
@@ -673,7 +686,7 @@ const CampusMap = ({
             styles.mapTextLabel,
             label.emphasis && styles.mapTextLabelEmphasis,
             {
-              ...projectAnchor(label.x, label.y, -labelWidth / 2, offsetY),
+              ...projectAnchor(label.x, label.y, offsetX, offsetY),
               width: labelWidth,
               minHeight: labelHeight,
             },
@@ -681,6 +694,7 @@ const CampusMap = ({
         >
           <Text
             style={[styles.mapTextLabelText, { fontSize, lineHeight }]}
+            allowFontScaling={false}
             numberOfLines={lineCount}
           >
             {text}
@@ -1019,7 +1033,9 @@ const CampusMap = ({
         ref={canvasRef}
         style={[styles.mapCanvas, fullscreen && styles.mapCanvasFullscreen]}
         onLayout={(event) => {
-          mapSizeRef.current = event.nativeEvent.layout;
+          const { width, height } = event.nativeEvent.layout;
+          mapSizeRef.current = { width, height };
+          setCanvasSize((previous) => previous?.width === width && previous?.height === height ? previous : { width, height });
           setCamera(mapScaleRef.current, mapPanRef.current);
           canvasRef.current?.measure?.((x, y, width, height, pageX, pageY) => {
             canvasOriginRef.current = { x: pageX, y: pageY };
@@ -1046,8 +1062,12 @@ const CampusMap = ({
               onLayout={rememberStageSize}
               style={[
                 styles.floorPlanStage,
-                fullscreen && styles.floorPlanStageFullscreen,
-                { aspectRatio: blueprintAspectRatio },
+                {
+                  aspectRatio: blueprintAspectRatio,
+                  width: canvasSize
+                    ? Math.min(canvasSize.width, canvasSize.height * blueprintAspectRatio)
+                    : "100%",
+                },
               ]}
             >
               <Animated.View pointerEvents="none" style={[styles.floorPlanImage, { transform: [{ scale: scaleAnim }] }]}>
@@ -1123,16 +1143,20 @@ const CampusMap = ({
         {/* Map Controls */}
         <View style={styles.mapControls}>
           <MapPressable
-            style={[styles.mapControlButton, styles.mapControlButtonPrimary]}
+            style={[styles.mapControlButton, styles.mapControlButtonPrimary, mapScale >= maxMapScale && styles.mapControlButtonDisabled]}
             onPress={() => stepZoom(0.25)}
             accessibilityLabel="Zoom map in"
+            disabled={mapScale >= maxMapScale}
+            accessibilityState={{ disabled: mapScale >= maxMapScale }}
           >
             <Ionicons name="add" size={20} color={designColors.surface} />
           </MapPressable>
           <MapPressable
-            style={styles.mapControlButton}
+            style={[styles.mapControlButton, mapScale <= minMapScale && styles.mapControlButtonDisabled]}
             onPress={() => stepZoom(-0.25)}
             accessibilityLabel="Zoom map out"
+            disabled={mapScale <= minMapScale}
+            accessibilityState={{ disabled: mapScale <= minMapScale }}
           >
             <Ionicons name="remove" size={20} color={designColors.runway} />
           </MapPressable>
@@ -1209,7 +1233,7 @@ const CampusMap = ({
       ) : null}
 
       {/* Floor Guide */}
-      {showFloorLegend && <View style={styles.floorLegend}>
+      {showFloorLegend && !fullscreen && <View style={styles.floorLegend}>
         <Text style={styles.floorLegendTitle}>Floor Guide</Text>
         <View style={styles.floorLegendItems}>
           {floors.map((floor) => (

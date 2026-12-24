@@ -50,7 +50,7 @@ export default function SharedMonitoringMap({
         containerStyle,
       ]}
     >
-      <View style={styles.header}>
+      {!fullscreen && <View style={styles.header}>
         <View style={styles.titleBlock}>
           <View style={styles.statusRow}>
             <View style={[styles.statusDot, { backgroundColor: iconColor }]} />
@@ -68,9 +68,9 @@ export default function SharedMonitoringMap({
         {actionLabel && onActionPress ? (
           <Button label={actionLabel} variant="secondary" onPress={onActionPress} />
         ) : null}
-      </View>
+      </View>}
 
-      {summaryItems.length > 0 ? (
+      {!fullscreen && summaryItems.length > 0 ? (
         <View style={styles.summaryRow}>
           {summaryItems.map((item) => (
             <View key={item.label} style={[styles.summaryPill, { borderColor, backgroundColor: mapBackgroundColor }]}>
@@ -133,6 +133,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     backgroundColor: "transparent",
     flex: 1,
+    minHeight: 0,
   },
   header: {
     flexDirection: "row",

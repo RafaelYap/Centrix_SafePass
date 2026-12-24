@@ -155,3 +155,28 @@ test("configured reader taps move the pin across every floor and keep each timel
     assert.equal(timeline.at(-1).label, `${action} · ${office}`);
   }
 });
+
+test("edge labels stay inside the map and clear pins and duplicate names at each zoom", async () => {
+  const { layoutCheckpointLabels } = await checkpointMap;
+  const labels = [
+    { id: "lobby", text: "Lobby", x: 2, y: 12, emphasis: true },
+    { id: "lobby", text: "Lobby", x: 35, y: 20 },
+    { id: "registrar", text: "Registrar", x: 98, y: 92 },
+    { id: "classroom-a", text: "Classroom", x: 28, y: 62 },
+    { id: "classroom-b", text: "Classroom", x: 65, y: 62 },
+  ];
+  for (const zoom of [0.5, 1, 1.25, 2, 3]) {
+    const width = 300;
+    const height = 160;
+    const marker = { x: 2, y: 12 };
+    const results = layoutCheckpointLabels(labels, { width, height, zoom, markerCoordinates: [marker] });
+    assert.equal(results.filter(({ label }) => label.id === "lobby").length, 1);
+    for (const { box } of results) {
+      assert.ok(box.left >= 0 && box.right <= width * zoom);
+      assert.ok(box.top >= 0 && box.bottom <= height * zoom);
+    }
+    const lobby = results.find(({ label }) => label.id === "lobby");
+    assert.ok(lobby.box.top >= marker.y * height * zoom / 100 + 18);
+    if (zoom >= 1) assert.equal(results.filter(({ label }) => label.text === "Classroom").length, 2);
+  }
+});

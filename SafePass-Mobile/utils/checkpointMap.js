@@ -73,9 +73,13 @@ export function layoutCheckpointLabels(labels, { width, height, zoom, markerCoor
     priority: label.emphasis || /gate|entrance|exit|lobby|security|registrar|conference/i.test(label.text) ? 1 : 0,
   })).sort((left, right) => right.priority - left.priority || left.index - right.index);
   const positioned = [];
+  const seenIds = new Set();
+  const scaledWidth = width * zoom;
+  const scaledHeight = height * zoom;
   const fontSize = Math.round(Math.max(10, Math.min(18, 12 * Math.sqrt(zoom))));
   const lineHeight = Math.ceil(fontSize * 1.2);
   for (const { label } of prioritized) {
+    if (label.id && seenIds.has(label.id)) continue;
     const lines = String(label.text || "").split("\n").flatMap((line) => {
       const wrapped = [""];
       for (const word of line.split(/\s+/)) {
@@ -88,23 +92,39 @@ export function layoutCheckpointLabels(labels, { width, height, zoom, markerCoor
     });
     const labelWidth = Math.max(26, Math.ceil(Math.max(...lines.map((line) => line.length)) * fontSize * 0.65) + 8);
     const labelHeight = lines.length * lineHeight + 2;
-    const center = Number.parseFloat(label.x) * width * zoom / 100;
-    const top = Number.parseFloat(label.y) * height * zoom / 100;
-    if (!Number.isFinite(center) || !Number.isFinite(top)) continue;
-    const box = { left: center - labelWidth / 2, right: center + labelWidth / 2, top, bottom: top + labelHeight };
-    for (const marker of markers) {
-      const clearance = 15;
-      if (marker.x + clearance > box.left && marker.x - clearance < box.right &&
-          marker.y + clearance > box.top && marker.y - clearance < box.bottom) {
-        box.top = marker.y + clearance;
-        box.bottom = box.top + labelHeight;
-      }
-    }
+    const center = Number.parseFloat(label.x) * scaledWidth / 100;
+    const top = Number.parseFloat(label.y) * scaledHeight / 100;
+    if (!Number.isFinite(center) || !Number.isFinite(top) ||
+        labelWidth > scaledWidth || labelHeight > scaledHeight) continue;
+
+    const left = Math.max(0, Math.min(center - labelWidth / 2, scaledWidth - labelWidth));
+    const initialTop = Math.max(0, Math.min(top, scaledHeight - labelHeight));
+    const overlapsMarker = (box, marker) => {
+      const clearance = 18;
+      return marker.x + clearance > box.left && marker.x - clearance < box.right &&
+        marker.y + clearance > box.top && marker.y - clearance < box.bottom;
+    };
+    const marker = markers.find((item) => overlapsMarker(
+      { left, right: left + labelWidth, top: initialTop, bottom: initialTop + labelHeight }, item,
+    ));
+    const candidateTops = marker
+      ? [marker.y + 18, marker.y - 18 - labelHeight]
+      : [initialTop];
+    const box = candidateTops.map((y) => ({
+      left, right: left + labelWidth, top: y, bottom: y + labelHeight,
+    })).find((candidate) => candidate.top >= 0 && candidate.bottom <= scaledHeight &&
+      !markers.some((item) => overlapsMarker(candidate, item)));
+    if (!box) continue;
     if (positioned.some(({ box: other }) =>
       box.left < other.right + 3 && box.right + 3 > other.left &&
       box.top < other.bottom + 3 && box.bottom + 3 > other.top,
     )) continue;
-    positioned.push({ label, box, fontSize, lineHeight, labelWidth, labelHeight, text: lines.join("\n"), lineCount: lines.length, offsetY: box.top - top });
+    if (label.id) seenIds.add(label.id);
+    positioned.push({
+      label, box, fontSize, lineHeight, labelWidth, labelHeight,
+      text: lines.join("\n"), lineCount: lines.length,
+      offsetX: box.left - center, offsetY: box.top - top,
+    });
   }
   return positioned;
 }

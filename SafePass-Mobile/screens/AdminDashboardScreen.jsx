@@ -1035,7 +1035,7 @@ const getAdminMapFilterKey = (activityType, accessType = "") => {
 };
 
 export default function AdminDashboardScreen({ navigation, onLogout }) {
-  const { width: viewportWidth } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
   const isAdminMobileLayout = viewportWidth < 900;
   const scrollY = useRef(new Animated.Value(0)).current;
   const mainScrollViewRef = useRef(null);
@@ -14369,71 +14369,69 @@ const loadDashboardData = useCallback(async () => {
         </View>
       </Modal>
 
-      <Modal visible={showAdminMapModal} transparent animationType="slide" onRequestClose={() => setShowAdminMapModal(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.adminMapModalContent, isDarkMode && { backgroundColor: theme.cardBackground, borderColor: theme.borderColor }]}>
-            <View style={[styles.adminMapModalHeader, isDarkMode && { borderBottomColor: theme.borderColor }]}>
-              <Text style={[styles.adminMapModalTitle, isDarkMode && styles.darkText]}>Last recorded checkpoints</Text>
-              <TouchableOpacity onPress={() => setShowAdminMapModal(false)}>
-                <Ionicons name="close" size={24} color={isDarkMode ? "#94A3B8" : "#6B7280"} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView style={styles.adminMapModalBody} showsVerticalScrollIndicator={false}>
-              {renderAdminMapOperationalStrip()}
-              <SharedMonitoringMap
-                title="Last recorded checkpoints"
-                subtitle="Shared monitoring map for approved visitors, check-ins, and real-time administrative activity."
-                iconName="map-outline"
-                iconColor={ADMIN_BLUE}
-                controls={renderAdminMapFilters()}
-                visitors={visibleAdminMapVisitors}
-                floors={ADMIN_MAP_FLOORS}
-                offices={managedRooms}
-                selectedFloor={selectedAdminMapFloor}
-                selectedOffice={selectedAdminMapOffice}
-                mapBlueprints={MONITORING_MAP_BLUEPRINTS}
-                mapLabels={managedMapLabels}
-                officePositions={managedRoomPositions}
-                onFloorChange={(floorId) => {
-                  setSelectedAdminMapFloor(floorId);
-                  setSelectedAdminMapOffice("all");
-                }}
-                onVisitorHover={(item) => setHoveredMapVisitor(item)}
-                onVisitorLeave={() => setHoveredMapVisitor(null)}
-                onVisitorSelect={(item) => setSelectedMapActivity(item)}
-                hoveredVisitor={hoveredMapVisitor}
-                fullscreen
-                backgroundColor="transparent"
-                borderColor={theme.borderColor}
-                mapBackgroundColor={isDarkMode ? "#0F172A" : "#FFFFFF"}
-                textPrimary={theme.textPrimary}
-                textSecondary={theme.textSecondary}
-                showFloorNavigation={false}
-                containerStyle={{ padding: 0, borderWidth: 0 }}
-                mapWrapperStyle={styles.adminMapModalMapWrap}
-              />
-
-              <View style={[styles.adminMapSideCard, { backgroundColor: isDarkMode ? "#0F172A" : "#F8FBFE", borderColor: theme.borderColor }]}>
-                <View style={styles.sectionHeader}>
-                  <View style={styles.sectionTitleContainer}>
-                    <Ionicons name="pulse-outline" size={20} color={ADMIN_BLUE} />
-                    <Text style={[styles.sectionTitle, isDarkMode && styles.darkText]}>Live Activity Feed</Text>
-                  </View>
-                </View>
-
-                {renderAdminActivityFilters()}
-
-                {filteredMapActivities.length > 0
-                  ? filteredMapActivities.slice(0, 8).map((activity, index) => renderAdminMapActivityItem(activity, index, "modal"))
-                  : renderAdminMapEmptyState({
-                      title: "No feed activity yet",
-                      message: "The live feed will populate after visitor requests, approvals, check-ins, or checkout events.",
-                      icon: "pulse-outline",
-                    })}
-              </View>
-            </ScrollView>
+      <Modal visible={showAdminMapModal} presentationStyle="fullScreen" animationType="slide" onRequestClose={() => setShowAdminMapModal(false)}>
+        <View style={[styles.adminMapModalContent, { backgroundColor: theme.cardBackground }]}>
+          <View style={[styles.adminMapModalHeader, isDarkMode && { borderBottomColor: theme.borderColor }]}>
+            <Text style={[styles.adminMapModalTitle, isDarkMode && styles.darkText]}>Last recorded checkpoints</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close full-screen map" onPress={() => setShowAdminMapModal(false)}>
+              <Ionicons name="close" size={24} color={isDarkMode ? "#94A3B8" : "#6B7280"} />
+            </TouchableOpacity>
           </View>
+
+          <ScrollView style={styles.adminMapModalBody} showsVerticalScrollIndicator={false}>
+            {renderAdminMapOperationalStrip()}
+            <SharedMonitoringMap
+              title="Last recorded checkpoints"
+              subtitle="Shared monitoring map for approved visitors, check-ins, and real-time administrative activity."
+              iconName="map-outline"
+              iconColor={ADMIN_BLUE}
+              controls={renderAdminMapFilters()}
+              visitors={visibleAdminMapVisitors}
+              floors={ADMIN_MAP_FLOORS}
+              offices={managedRooms}
+              selectedFloor={selectedAdminMapFloor}
+              selectedOffice={selectedAdminMapOffice}
+              mapBlueprints={MONITORING_MAP_BLUEPRINTS}
+              mapLabels={managedMapLabels}
+              officePositions={managedRoomPositions}
+              onFloorChange={(floorId) => {
+                setSelectedAdminMapFloor(floorId);
+                setSelectedAdminMapOffice("all");
+              }}
+              onVisitorHover={(item) => setHoveredMapVisitor(item)}
+              onVisitorLeave={() => setHoveredMapVisitor(null)}
+              onVisitorSelect={(item) => setSelectedMapActivity(item)}
+              hoveredVisitor={hoveredMapVisitor}
+              fullscreen
+              backgroundColor="transparent"
+              borderColor={theme.borderColor}
+              mapBackgroundColor={isDarkMode ? "#0F172A" : "#FFFFFF"}
+              textPrimary={theme.textPrimary}
+              textSecondary={theme.textSecondary}
+              showFloorNavigation={false}
+              containerStyle={{ padding: 0, borderWidth: 0 }}
+              mapWrapperStyle={[styles.adminMapModalMapWrap, { flex: 0, height: Math.max(220, viewportHeight * 0.65) }]}
+            />
+
+            <View style={[styles.adminMapSideCard, { backgroundColor: isDarkMode ? "#0F172A" : "#F8FBFE", borderColor: theme.borderColor }]}>
+              <View style={styles.sectionHeader}>
+                <View style={styles.sectionTitleContainer}>
+                  <Ionicons name="pulse-outline" size={20} color={ADMIN_BLUE} />
+                  <Text style={[styles.sectionTitle, isDarkMode && styles.darkText]}>Live Activity Feed</Text>
+                </View>
+              </View>
+
+              {renderAdminActivityFilters()}
+
+              {filteredMapActivities.length > 0
+                ? filteredMapActivities.slice(0, 8).map((activity, index) => renderAdminMapActivityItem(activity, index, "modal"))
+                : renderAdminMapEmptyState({
+                    title: "No feed activity yet",
+                    message: "The live feed will populate after visitor requests, approvals, check-ins, or checkout events.",
+                    icon: "pulse-outline",
+                  })}
+            </View>
+          </ScrollView>
         </View>
       </Modal> 
     </SafeAreaView>

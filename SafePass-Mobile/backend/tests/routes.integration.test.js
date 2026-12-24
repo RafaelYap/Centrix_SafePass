@@ -187,6 +187,15 @@ class VisitorMock {
     return this;
   }
 
+  static async countDocuments() {
+    return 0;
+  }
+
+  static async findByIdAndUpdate(id, { $set }) {
+    const visitor = await this.findById(id);
+    return visitor && Object.assign(visitor, $set);
+  }
+
   static async findById(id) {
     if (id === "visitor-nonexistent") return null;
     return new VisitorMock({
@@ -1017,11 +1026,10 @@ test("visitors can confirm a staff proposal even with a later appointment, and a
     lean: async () => appointments.filter((record) => !query.status || record.status === query.status),
   });
   VisitorMock.find = visitorsQuery;
-  VisitorMock.countDocuments = async (query) => (await visitorsQuery(query).lean()).length;
+  t.mock.method(VisitorMock, "countDocuments", async (query) => (await visitorsQuery(query).lean()).length);
   UserMock.find = () => ({ select() { return this; }, lean: async () => [], then: (resolve) => resolve([]) });
   t.after(() => {
     delete VisitorMock.find;
-    delete VisitorMock.countDocuments;
     delete UserMock.find;
   });
 
@@ -1882,4 +1890,32 @@ test("contact setup: an expired code is rejected", async (t) => {
   assert.equal(late.status, 400);
   assert.equal(late.body.token, undefined);
   assert.equal(state.users.find((user) => user._id === "setup-old-code").verifiedPhone, undefined);
+});
+
+test("visitor management protects workflow fields and visitor statistics by role", async () => {
+  for (const role of ["visitor", "student", "staff", "security", "guard", "admin"]) {
+    const userId = `visitor-management-${role}`;
+    persistDoc({ _id: userId, role, status: "active", isVerified: true });
+    const token = jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: "1h" });
+    const headers = { Authorization: `Bearer ${token}` };
+    const stats = await requestJson("/api/visitors/stats", { headers });
+    const canViewStats = ["staff", "security", "guard", "admin"].includes(role);
+    assert.equal(stats.status, canViewStats ? 200 : 403, role);
+    if (canViewStats) assert.equal(stats.body.stats.total, 0);
+
+    const canEdit = ["security", "guard", "admin"].includes(role);
+    const edit = await requestJson("/api/visitors/manage-test", {
+      method: "PUT",
+      headers,
+      body: { fullName: "  Updated Visitor  ", purposeOfVisit: "Campus tour", status: "approved" },
+    });
+    assert.equal(edit.status, canEdit ? 200 : 403, role);
+    if (canEdit) {
+      assert.equal(edit.body.visitor.fullName, "Updated Visitor");
+      assert.equal(edit.body.visitor.status, "pending");
+    }
+
+    const manualLog = await requestJson("/api/access-log", { method: "POST", headers });
+    assert.equal(manualLog.status, 410, role);
+  }
 });

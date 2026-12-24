@@ -1,3 +1,4 @@
+import { resolveRecordedCheckpoint } from "../utils/checkpointMap";
 import PassCard from "../components/ui/PassCard";
 import { subscribeNotificationUpdates } from "../utils/notificationEvents";
 ﻿import React, { useState, useEffect, useRef, useMemo } from "react";
@@ -414,42 +415,21 @@ const getVisitorSelfLocationMarker = (
 
   if (!isOnCampus) return null;
 
-  const officeName = String(
-    currentLocation.office ||
-      visitorRecord?.currentDestination?.office ||
-      visitorRecord?.appointmentDepartment ||
-      visitorRecord?.assignedOffice ||
-      visitorRecord?.host ||
-      "",
-  ).trim();
-  const matchedRoom =
-    mapRooms.find((room) => room.name.toLowerCase() === officeName.toLowerCase()) ||
-    mapRooms.find((room) => officeName.toLowerCase().includes(room.name.toLowerCase())) ||
-    mapRooms.find((room) => room.name.toLowerCase().includes(officeName.toLowerCase()));
-  const coordinates = currentLocation.coordinates || currentLocation || {};
-  const numericX = Number(coordinates.x);
-  const numericY = Number(coordinates.y);
-  const matchedPosition = matchedRoom ? mapRoomPositions[matchedRoom.id] : null;
-  const position =
-    matchedPosition ||
-    (Number.isFinite(numericX) && Number.isFinite(numericY)
-      ? { x: numericX, y: numericY }
-      : null);
-
-  if (!position) return null;
+  const checkpoint = resolveRecordedCheckpoint(currentLocation, mapRooms, mapRoomPositions);
+  if (!checkpoint) return null;
 
   return {
     id: `visitor-self-${visitorRecord._id || visitorRecord.id || "current"}`,
     name: "You are here",
     status: "checked_in",
     isSelfMarker: true,
-    purpose: officeName || "Your current campus location",
+    purpose: checkpoint.office,
     trackingSource: currentLocation.source || "visitor_self",
     lastUpdate: currentLocation.lastSeenAt || visitorRecord.updatedAt || visitorRecord.checkedInAt,
     location: {
-      floor: currentLocation.floor || matchedRoom?.floor || "ground",
-      office: officeName || matchedRoom?.name || "Campus",
-      coordinates: position,
+      floor: checkpoint.floor,
+      office: checkpoint.office,
+      coordinates: checkpoint.coordinates,
       timestamp: currentLocation.lastSeenAt || visitorRecord.updatedAt || visitorRecord.checkedInAt,
       source: currentLocation.source || "visitor_self",
     },
@@ -6593,6 +6573,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
                 >
                   <Text style={[
                     visitorDashboardStyles.appointmentSegmentText,
+                    visitorDashboardStyles.appointmentHistoryFilterText,
                     isVisitorDarkMode && visitorDashboardStyles.darkMutedText,
                     selected && visitorDashboardStyles.appointmentSegmentTextActive,
                   ]}>{label}</Text>

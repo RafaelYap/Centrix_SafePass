@@ -343,28 +343,6 @@ export default StyleSheet.create({
     marginBottom: 8,
   },
 
-  // Status Selector
-  statusSelector: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 8,
-  },
-
-  statusOption: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    backgroundColor: "#F9FAFB",
-  },
-
-  statusOptionText: {
-    fontSize: 12,
-    color: "#6B7280",
-  },
-
   // Confirm Modal
   confirmModal: {
     backgroundColor: "#FFFFFF",

@@ -123,3 +123,34 @@ test("a Registrar reader tap moves the pin and appends to the open Lobby timelin
     ["Tapped at · Registrar", registrar.lastSeenAt],
   ]);
 });
+
+test("configured reader taps move the pin across every floor and keep each timeline event", async () => {
+  const { resolveRecordedCheckpoint, getVisitorCheckpointTimeline } = await checkpointMap;
+  const checkpoints = [
+    ["lobby", "Lobby", "ground", 6.8, 40],
+    ["registrar_reader", "Registrar", "ground", 26.9, 46.8],
+    ["it_room", "IT Room", "first", 47, 45],
+    ["second_classroom_2", "Classroom 2", "second", 33, 42],
+    ["third_classroom_2", "Classroom 2", "third", 33, 82],
+    ["library", "Library", "third", 77, 70],
+    ["cashier_reader", "Cashier", "ground", 15.2, 28.5],
+  ];
+  const visits = [];
+  for (const [index, [checkpointId, office, floor, x, y]] of checkpoints.entries()) {
+    const entry = {
+      checkpointId, office, floor, coordinates: { x, y },
+      source: "office_nfc_reader",
+      action: index ? "location_update" : "check_in",
+      tappedAt: new Date(Date.UTC(2026, 11, 24, 1, index)).toISOString(),
+    };
+    visits.push(entry);
+    const pin = resolveRecordedCheckpoint(entry, [], {});
+    assert.deepEqual([pin.floor, pin.coordinates], [floor, { x, y }]);
+    const timeline = getVisitorCheckpointTimeline(
+      { locationHistory: visits.slice(0, -1) },
+      { currentLocation: entry, locationHistory: visits },
+    );
+    assert.equal(timeline.length, visits.length);
+    assert.equal(timeline.at(-1).label, `${index ? "Tapped at" : "Checked in"} · ${office}`);
+  }
+});

@@ -106,14 +106,9 @@ export default function VisitorManagementScreen({ navigation, route }) {
     idNumber: '',
     purposeOfVisit: '',
     vehicleNumber: '',
-    visitDate: new Date(),
-    visitTime: new Date(),
     hostName: '',
     hostDepartment: '',
     expectedDuration: '',
-    status: '',
-    checkedInAt: null,
-    checkedOutAt: null,
   });
 
   useEffect(() => {
@@ -169,14 +164,9 @@ export default function VisitorManagementScreen({ navigation, route }) {
       idNumber: visitor.idNumber || '',
       purposeOfVisit: visitor.purposeOfVisit || '',
       vehicleNumber: visitor.vehicleNumber || '',
-      visitDate: visitor.visitDate ? new Date(visitor.visitDate) : new Date(),
-      visitTime: visitor.visitTime ? new Date(visitor.visitTime) : new Date(),
       hostName: visitor.hostName || '',
       hostDepartment: visitor.hostDepartment || '',
       expectedDuration: visitor.expectedDuration || '',
-      status: visitor.status || 'pending',
-      checkedInAt: visitor.checkedInAt,
-      checkedOutAt: visitor.checkedOutAt,
     });
     setShowEditModal(true);
   };
@@ -211,14 +201,15 @@ export default function VisitorManagementScreen({ navigation, route }) {
   };
 
   const confirmEditVisitor = async () => {
-    if (!editVisitorData.fullName || !editVisitorData.email || !editVisitorData.phoneNumber) {
+    if (!editVisitorData.fullName.trim() || !editVisitorData.phoneNumber.trim()) {
       Alert.alert("Error", "Please fill in all required fields");
       return;
     }
 
+    const { id, email, ...visitorDetails } = editVisitorData;
     setIsLoading(true);
     try {
-      const response = await ApiService.updateVisitor(editVisitorData.id, editVisitorData);
+      const response = await ApiService.updateVisitor(id, visitorDetails);
       if (response && response.success) {
         Alert.alert("✅ Success", "Visitor updated successfully");
         loadVisitors();
@@ -700,14 +691,11 @@ export default function VisitorManagementScreen({ navigation, route }) {
                 onChangeText={(text) => setEditVisitorData({...editVisitorData, fullName: text})}
               />
 
-              <Text style={visitorManagementStyles.inputLabel}>Email *</Text>
+              <Text style={visitorManagementStyles.inputLabel}>Account email</Text>
               <TextInput
                 style={visitorManagementStyles.input}
-                placeholder="Enter email"
-                keyboardType="email-address"
-                autoCapitalize="none"
                 value={editVisitorData.email}
-                onChangeText={(text) => setEditVisitorData({...editVisitorData, email: text})}
+                editable={false}
               />
 
               <Text style={visitorManagementStyles.inputLabel}>Phone Number *</Text>
@@ -767,26 +755,6 @@ export default function VisitorManagementScreen({ navigation, route }) {
                 onChangeText={(text) => setEditVisitorData({...editVisitorData, vehicleNumber: text})}
               />
 
-              <Text style={visitorManagementStyles.inputLabel}>Status</Text>
-              <View style={visitorManagementStyles.statusSelector}>
-                {['pending', 'approved', 'checked_in', 'checked_out', 'expired'].map((status) => (
-                  <TouchableOpacity
-                    key={status}
-                    style={[
-                      visitorManagementStyles.statusOption,
-                      editVisitorData.status === status && { backgroundColor: getStatusColor(status) + '20' }
-                    ]}
-                    onPress={() => setEditVisitorData({...editVisitorData, status})}
-                  >
-                    <Text style={[
-                      visitorManagementStyles.statusOptionText,
-                      editVisitorData.status === status && { color: getStatusColor(status), fontWeight: '600' }
-                    ]}>
-                      {getStatusDisplay(status)}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
             </ScrollView>
 
             <View style={visitorManagementStyles.modalFooter}>

@@ -2299,7 +2299,7 @@ const mapGpsToCampusCoordinates = (latitude, longitude) => {
   };
 };
 
-const getTapLocationFromRequest = (body = {}) => {
+const getTapLocationFromRequest = async (body = {}) => {
   const checkpointCandidates = [
     body.checkpointId,
     body.checkpoint,
@@ -2316,8 +2316,24 @@ const getTapLocationFromRequest = (body = {}) => {
       .map(normalizeCheckpointId)
       .map((candidate) => CHECKPOINT_LOCATIONS[candidate])
       .find(Boolean) || null;
-  const coordinates = body.coordinates || {};
+  if (checkpointId) {
+    const configured = await NfcCheckpoint.findOne({
+      isActive: true,
+      $or: [{ checkpointId }, { readerId: checkpointId }],
+    }).lean();
+    if (configured) {
+      return {
+        checkpointId: configured.checkpointId,
+        checkpointType: configured.checkpointType,
+        floor: configured.floor || knownCheckpoint?.floor || "",
+        office: configured.officeName,
+        coordinates: configured.coordinates || knownCheckpoint?.coordinates || { x: null, y: null },
+        source: String(body.source || "arduino_tap").trim(),
+      };
+    }
+  }
 
+  const coordinates = body.coordinates || {};
   return {
     checkpointId: knownCheckpoint
       ? Object.keys(CHECKPOINT_LOCATIONS).find(
@@ -2366,7 +2382,9 @@ const GATE_CHECKPOINT_IDS = new Set([
 ]);
 
 const isGateCheckpoint = (location = {}) =>
-  GATE_CHECKPOINT_IDS.has(normalizeCheckpointId(location.checkpointId || location.office));
+  location.checkpointType
+    ? location.checkpointType === "gate"
+    : GATE_CHECKPOINT_IDS.has(normalizeCheckpointId(location.checkpointId || location.office));
 
 const getAppointmentTimingState = (visitor = {}, nowValue = new Date()) => {
   const checkInWindow = getAppointmentCheckInWindow(visitor);
@@ -3017,7 +3035,7 @@ app.post("/api/device/location-tap", validateDeviceKey, async (req, res) => {
       .toUpperCase();
     const normalizedCardId = normalizeNfcCardId(cardId);
     const deviceId = String(req.body?.deviceId || req.body?.readerId || "pn532-reader").trim();
-    const tapLocation = getTapLocationFromRequest(req.body || {});
+    const tapLocation = await getTapLocationFromRequest(req.body || {});
     const tapAction = String(req.body?.action || req.body?.tapAction || "auto")
       .trim()
       .toLowerCase();
@@ -3609,7 +3627,7 @@ app.post(
         .toUpperCase();
       const normalizedCardId = normalizeNfcCardId(cardId);
       const deviceId = String(req.body?.deviceId || req.body?.readerId || "pn532-reader").trim();
-      const tapLocation = getTapLocationFromRequest(req.body || {});
+      const tapLocation = await getTapLocationFromRequest(req.body || {});
       const tapAction = String(req.body?.action || req.body?.tapAction || "auto")
         .trim()
         .toLowerCase();
@@ -4233,26 +4251,10 @@ app.post("/api/nfc/office-tap", officeTapAccessMiddleware, async (req, res) => {
       .trim()
       .toUpperCase();
     const normalizedCardId = normalizeNfcCardId(cardId);
-    let tapLocation = getTapLocationFromRequest({
+    const tapLocation = await getTapLocationFromRequest({
       ...req.body,
       source: req.body?.source || "office_nfc_reader",
     });
-    const configuredCheckpoint = await NfcCheckpoint.findOne({
-      isActive: true,
-      $or: [
-        { checkpointId: tapLocation.checkpointId },
-        { readerId: tapLocation.checkpointId },
-      ],
-    }).lean();
-    if (configuredCheckpoint) {
-      tapLocation = {
-        checkpointId: configuredCheckpoint.checkpointId,
-        floor: configuredCheckpoint.floor,
-        office: configuredCheckpoint.officeName,
-        coordinates: configuredCheckpoint.coordinates || { x: null, y: null },
-        source: "office_nfc_reader",
-      };
-    }
     const deviceId = String(req.body?.deviceId || tapLocation.checkpointId || "office-reader").trim();
     const tappedAt = new Date();
 
@@ -5012,11 +5014,8 @@ const isVisitorOwner = (user = {}, visitor = {}) => {
   if (String(user.role || "").toLowerCase() !== "visitor") return false;
 
   const sameVisitorId = isSameObjectId(user.visitorId, visitor._id);
-  const sameEmail =
-    String(user.email || "").trim().toLowerCase() ===
-    String(visitor.email || "").trim().toLowerCase();
-
-  return sameVisitorId || sameEmail;
+  const email = String(user.email || "").trim().toLowerCase();
+  return sameVisitorId || Boolean(email && email === String(visitor.email || "").trim().toLowerCase());
 };
 
 const isUserSafePassCardActive = (user = {}) =>
@@ -9616,33 +9615,9 @@ app.post("/api/emails/send-rejection", authMiddleware, visitorEmailRoles, async 
 
 // ============ EXISTING ROUTES (Keep all your existing routes) ============
 
-// 6. CREATE ACCESS LOG (Protected)
-app.post("/api/access-log", authMiddleware, async (req, res) => {
-  try {
-    const { location, accessType, status, notes } = req.body;
-
-    const accessLog = new AccessLog({
-      userId: req.user._id,
-      userEmail: req.user.email,
-      userName: `${req.user.firstName} ${req.user.lastName}`,
-      location: location || "Unknown Location",
-      accessType: accessType || "entry",
-      status: status || "pending",
-      nfcCardId: req.user.nfcCardId,
-      notes: notes || "",
-    });
-
-    await accessLog.save();
-
-    res.status(201).json({
-      success: true,
-      message: "Access log created",
-      accessLog,
-    });
-  } catch (error) {
-    console.error("âŒ Create access log error:", error);
-    res.status(500).json({ error: "Failed to create access log" });
-  }
+// Access history is written by the server when a workflow records an event.
+app.post("/api/access-log", authMiddleware, (_req, res) => {
+  res.status(410).json({ success: false, message: "Access logs are recorded automatically." });
 });
 
 // 7. GET USER ACCESS LOGS (Protected)
@@ -9674,7 +9649,7 @@ app.get("/api/access-logs", authMiddleware, async (req, res) => {
     if (req.query.accessType) query.accessType = String(req.query.accessType).trim().toLowerCase();
     if (req.query.activityType) query.activityType = String(req.query.activityType).trim();
     if (req.query.location) {
-      query.location = { $regex: String(req.query.location).trim(), $options: "i" };
+      query.location = { $regex: escapeRegExpValue(String(req.query.location).trim()), $options: "i" };
     }
     if (req.query.userType) {
       query.$or = [
@@ -10342,9 +10317,7 @@ app.get("/api/visitor/:visitorId/movement-history", authMiddleware, async (req, 
     }
 
     const requesterRole = String(req.user.role || "").toLowerCase();
-    const isOwner =
-      requesterRole === "visitor" &&
-      String(visitor.email || "").toLowerCase() === String(req.user.email || "").toLowerCase();
+    const isOwner = isVisitorOwner(req.user, visitor);
     const canView = isOwner || ["admin", "security", "guard", "staff"].includes(requesterRole);
 
     if (!canView) {
@@ -10522,6 +10495,43 @@ app.patch(
 );
 
 // Get single visitor by ID
+app.get("/api/visitors/stats", authMiddleware, requireRoles("admin", "staff", "security", "guard"), async (req, res) => {
+  try {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const stats = {
+      total: await Visitor.countDocuments(),
+      pending: await Visitor.countDocuments({ approvalStatus: "pending" }),
+      approved: await Visitor.countDocuments({ approvalStatus: "approved" }),
+      rejected: await Visitor.countDocuments({ approvalStatus: "rejected" }),
+      checkedIn: await Visitor.countDocuments({ status: "checked_in" }),
+      checkedOut: await Visitor.countDocuments({ status: "checked_out" }),
+      todayExpected: await Visitor.countDocuments({
+        visitDate: { $gte: today, $lt: tomorrow },
+        approvalStatus: "approved",
+      }),
+      pendingApprovals: await Visitor.countDocuments({
+        approvalStatus: "pending",
+      }),
+    };
+
+    res.json({
+      success: true,
+      stats,
+    });
+  } catch (error) {
+    console.error("Get visitor stats error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to get visitor stats",
+    });
+  }
+});
+
 app.get("/api/visitors/:id", authMiddleware, async (req, res) => {
   try {
     const visitor = await Visitor.findById(req.params.id)
@@ -10565,14 +10575,26 @@ app.get("/api/visitors/:id", authMiddleware, async (req, res) => {
 // Update visitor (admin/security)
 app.put("/api/visitors/:id", authMiddleware, requireRoles("admin", "security"), async (req, res) => {
   try {
-    const updates = { ...req.body };
-    delete updates._id;
-    delete updates.__v;
-    delete updates.registeredAt;
+    const editableFields = [
+      "fullName", "phoneNumber", "idNumber", "purposeOfVisit",
+      "vehicleNumber", "hostName", "hostDepartment", "expectedDuration",
+    ];
+    const updates = {};
+    for (const field of editableFields) {
+      if (!Object.hasOwn(req.body || {}, field)) continue;
+      if (typeof req.body[field] !== "string") {
+        return res.status(400).json({ success: false, message: `Invalid value for ${field}.` });
+      }
+      updates[field] = req.body[field].trim();
+    }
+
+    if (!Object.keys(updates).length || updates.fullName === "" || updates.phoneNumber === "") {
+      return res.status(400).json({ success: false, message: "Enter valid visitor details to update." });
+    }
 
     const visitor = await Visitor.findByIdAndUpdate(
       req.params.id,
-      { ...updates, updatedAt: new Date() },
+      { $set: { ...updates, updatedAt: new Date() } },
       { new: true, runValidators: true },
     );
 
@@ -10873,9 +10895,11 @@ app.get("/api/visitors/:id/logs", authMiddleware, async (req, res) => {
       });
     }
 
-    const logs = await AccessLog.find({
-      $or: [{ userEmail: visitor.email }, { userName: visitor.fullName }],
-    })
+    const identities = [{ relatedVisitor: visitor._id }];
+    if (visitor.email) {
+      identities.push({ relatedVisitor: null, userEmail: visitor.email });
+    }
+    const logs = await AccessLog.find({ $or: identities })
       .sort({ timestamp: -1 })
       .limit(20);
 
@@ -13415,43 +13439,6 @@ app.put("/api/notifications/read-all", authMiddleware, async (req, res) => {
 });
 
 // Get visitor stats for dashboard
-app.get("/api/visitors/stats", authMiddleware, async (req, res) => {
-  try {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const stats = {
-      total: await Visitor.countDocuments(),
-      pending: await Visitor.countDocuments({ approvalStatus: "pending" }),
-      approved: await Visitor.countDocuments({ approvalStatus: "approved" }),
-      rejected: await Visitor.countDocuments({ approvalStatus: "rejected" }),
-      checkedIn: await Visitor.countDocuments({ status: "checked_in" }),
-      checkedOut: await Visitor.countDocuments({ status: "checked_out" }),
-      todayExpected: await Visitor.countDocuments({
-        visitDate: { $gte: today, $lt: tomorrow },
-        approvalStatus: "approved",
-      }),
-      pendingApprovals: await Visitor.countDocuments({
-        approvalStatus: "pending",
-      }),
-    };
-
-    res.json({
-      success: true,
-      stats,
-    });
-  } catch (error) {
-    console.error("Get visitor stats error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to get visitor stats",
-    });
-  }
-});
-
 // Get visitor profile for logged-in visitor
 app.get("/api/visitor-profile", authMiddleware, async (req, res) => {
   try {

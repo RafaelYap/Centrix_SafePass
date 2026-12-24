@@ -1,11 +1,11 @@
 {
-  "latestVersion": "1.24",
-  "buildNumber": 124,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.24/CentrixMobile.apk",
+  "latestVersion": "1.25",
+  "buildNumber": 125,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.25/CentrixMobile.apk",
   "releaseNotes": [
-    "Added more realistic room and furniture details across all four campus floor plans.",
-    "Verified that checkpoint taps continue to update the map and access timeline."
+    "Fit the full floor plan on opening and improve zoom controls.",
+    "Keep room names clear of map pins and other labels."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-24T10:01:29Z"
+  "publishedAt": "2026-12-24T10:11:32Z"
 }

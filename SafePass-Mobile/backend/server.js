@@ -4432,14 +4432,12 @@ app.post("/api/nfc/office-tap", officeTapAccessMiddleware, async (req, res) => {
       tappedAt,
     });
 
-    if (isCorrectLocation) {
-      visitor.updateCurrentLocation(tapLocation, {
-        deviceId,
-        action: "office_location_update",
-        statusLabel,
-      });
-      await visitor.save();
-    }
+    visitor.updateCurrentLocation(tapLocation, {
+      deviceId,
+      action: isCorrectLocation ? "office_location_update" : "wrong_location",
+      statusLabel,
+    });
+    await visitor.save();
 
     await AccessLog.create({
       userId: visitorUser?._id || null,

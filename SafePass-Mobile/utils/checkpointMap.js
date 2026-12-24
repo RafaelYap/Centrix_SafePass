@@ -46,6 +46,7 @@ export function getVisitorCheckpointTimeline(visitor, liveVisitor) {
     check_in: "Checked in",
     location_update: "Tapped at",
     office_location_update: "Tapped at",
+    wrong_location: "Tapped at unassigned checkpoint",
     office_departure: "Left",
     check_out: "Checked out",
   };

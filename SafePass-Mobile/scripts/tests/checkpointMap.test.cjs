@@ -140,7 +140,7 @@ test("configured reader taps move the pin across every floor and keep each timel
     const entry = {
       checkpointId, office, floor, coordinates: { x, y },
       source: "office_nfc_reader",
-      action: index ? "location_update" : "check_in",
+      action: index > 1 ? "wrong_location" : index ? "location_update" : "check_in",
       tappedAt: new Date(Date.UTC(2026, 11, 24, 1, index)).toISOString(),
     };
     visits.push(entry);
@@ -151,6 +151,7 @@ test("configured reader taps move the pin across every floor and keep each timel
       { currentLocation: entry, locationHistory: visits },
     );
     assert.equal(timeline.length, visits.length);
-    assert.equal(timeline.at(-1).label, `${index ? "Tapped at" : "Checked in"} · ${office}`);
+    const action = index > 1 ? "Tapped at unassigned checkpoint" : index ? "Tapped at" : "Checked in";
+    assert.equal(timeline.at(-1).label, `${action} · ${office}`);
   }
 });

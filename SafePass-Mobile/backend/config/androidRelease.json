@@ -1,11 +1,11 @@
 {
-  "latestVersion": "1.23",
-  "buildNumber": 123,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.23/CentrixMobile.apk",
+  "latestVersion": "1.24",
+  "buildNumber": 124,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.24/CentrixMobile.apk",
   "releaseNotes": [
-    "Updated live maps and timelines across configured checkpoints on every floor.",
-    "Improved Appointment History controls and protected visitor access records."
+    "Added more realistic room and furniture details across all four campus floor plans.",
+    "Verified that checkpoint taps continue to update the map and access timeline."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-24T04:14:55Z"
+  "publishedAt": "2026-12-24T10:01:29Z"
 }

@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import styles from "../styles/CampusMapStyles";
+import CampusFloorDetails from "./CampusFloorDetails";
 import { getAnchoredMapPan, getMapCoordinates, getMapZoomOffset, getWheelZoomFactor, layoutCheckpointLabels } from "../utils/checkpointMap";
 
 const TRACKING_FRESHNESS = {
@@ -1056,6 +1057,9 @@ const CampusMap = ({
                   resizeMode="stretch"
                   onError={() => setImageError(true)}
                 />
+                {floorPlanImage === MONITORING_MAP_BLUEPRINTS[normalizedActiveFloor] && (
+                  <CampusFloorDetails floor={normalizedActiveFloor} />
+                )}
                 {floorPlanImage === MONITORING_MAP_BLUEPRINTS.ground && (
                   <View style={styles.groundStairTreads} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                     {Array.from({ length: 10 }, (_, step) => (

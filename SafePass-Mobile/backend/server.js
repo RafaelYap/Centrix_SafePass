@@ -9748,6 +9748,10 @@ app.post("/api/logout", allowUnverifiedSession, authMiddleware, async (req, res)
 
 // 10. HEALTH CHECK (Updated)
 app.get("/api/health", (req, res) => {
+  const releaseCommit = process.env.RENDER_GIT_COMMIT || "";
+  if (/^[a-f0-9]{40}$/i.test(releaseCommit)) {
+    res.set("X-SafePass-Release", releaseCommit.slice(0, 12));
+  }
   const databaseConnected = mongoose.connection.readyState === 1;
   res.status(databaseConnected ? 200 : 503).json({
     status: databaseConnected ? "OK" : "DEGRADED",

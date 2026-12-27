@@ -1,11 +1,11 @@
 {
-  "latestVersion": "1.26",
-  "buildNumber": 126,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.26/CentrixMobile.apk",
+  "latestVersion": "1.27",
+  "buildNumber": 127,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.27/CentrixMobile.apk",
   "releaseNotes": [
-    "Prevent repeated taps from submitting duplicate attendance, visitor, and staff actions.",
-    "Android push notifications require Firebase configuration and are unavailable in this build."
+    "Enable Android push registration with Firebase Cloud Messaging and Expo FCM V1.",
+    "Allow notifications after signing in to test alerts in the background or after closing the app."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-27T07:47:08Z"
+  "publishedAt": "2026-12-27T08:09:34Z"
 }

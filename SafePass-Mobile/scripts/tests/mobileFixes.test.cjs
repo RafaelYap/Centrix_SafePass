@@ -74,7 +74,8 @@ for (const role of ['student', 'teacher']) {
     const context = {
       console: { error() {} }, ensureAdminAccess: () => true,
       validateCreateUserForm: () => ({ isValid: true, normalizedStudentId: '123', normalizedTeacherId: '456' }),
-      setProcessingId: value => { processing = value; },
+      beginAdminAction: value => { processing = value; return true; },
+      finishAdminAction: () => { processing = null; },
       newUserData: { role, firstName: 'Test', lastName: 'User' }, isSecurityRole: () => false,
       ApiService: { async createAcademicAccessUser(payload) { calls++; assert.equal(payload.role, role); throw Error('Academic ID already registered'); } },
       setCreateUserErrors: update => { errors = update(errors); },

@@ -461,6 +461,10 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [processingVisitorId, setProcessingVisitorId] = useState(null);
+  const visitorActionInFlightRef = useRef(false);
+  const visitorCardActionInFlightRef = useRef(false);
+  const securityReportInFlightRef = useRef(false);
+  const resolvingAlertInFlightRef = useRef(false);
   const [resolvingAlertId, setResolvingAlertId] = useState(null);
   
   // Form State
@@ -2066,6 +2070,8 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       return;
     }
 
+    if (visitorCardActionInFlightRef.current) return;
+    visitorCardActionInFlightRef.current = true;
     try {
       setVisitorNfcBusy(true);
       setVisitorNfcStatus({
@@ -2102,6 +2108,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       setVisitorNfcStatus({ type: "error", message: friendlyMessage });
       Alert.alert(currentCard ? "Replace UID Failed" : "Assign UID Failed", friendlyMessage);
     } finally {
+      visitorCardActionInFlightRef.current = false;
       setVisitorNfcBusy(false);
     }
   };
@@ -2122,6 +2129,8 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       return;
     }
 
+    if (visitorCardActionInFlightRef.current) return;
+    visitorCardActionInFlightRef.current = true;
     try {
       setVisitorNfcBusy(true);
       setVisitorNfcStatus({
@@ -2153,6 +2162,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       setVisitorNfcStatus({ type: "error", message: friendlyMessage });
       Alert.alert("Remove UID Failed", friendlyMessage);
     } finally {
+      visitorCardActionInFlightRef.current = false;
       setVisitorNfcBusy(false);
     }
   };
@@ -2666,7 +2676,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   };
 
   const handleCheckIn = async (visitor) => {
-    if (isVisitorProcessing(visitor._id)) {
+    if (visitorActionInFlightRef.current || isVisitorProcessing(visitor._id)) {
       return;
     }
 
@@ -2690,6 +2700,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       return;
     }
 
+    visitorActionInFlightRef.current = true;
     try {
       setProcessingVisitorId(visitor._id);
       const response = await ApiService.securityCheckIn(visitor._id);
@@ -2700,12 +2711,13 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     } catch (error) {
       Alert.alert("Error", error.message || "Failed to check in visitor");
     } finally {
+      visitorActionInFlightRef.current = false;
       setProcessingVisitorId(null);
     }
   };
 
   const handleCheckOut = async (visitor) => {
-    if (isVisitorProcessing(visitor._id)) {
+    if (visitorActionInFlightRef.current || isVisitorProcessing(visitor._id)) {
       return;
     }
 
@@ -2715,6 +2727,8 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     }
 
     const performCheckOut = async () => {
+      if (visitorActionInFlightRef.current) return;
+      visitorActionInFlightRef.current = true;
       try {
         setProcessingVisitorId(visitor._id);
         const response = await ApiService.securityCheckOut(visitor._id);
@@ -2725,6 +2739,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       } catch (error) {
         Alert.alert("Error", error.message || "Failed to check out visitor");
       } finally {
+        visitorActionInFlightRef.current = false;
         setProcessingVisitorId(null);
       }
     };
@@ -2762,12 +2777,16 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   };
 
   const submitReport = async (visitor, reason) => {
+    if (securityReportInFlightRef.current) return;
+    securityReportInFlightRef.current = true;
     try {
       await ApiService.reportVisitor(visitor._id, { reason, reportedBy: user._id });
       await refreshData();
       Alert.alert("Report Submitted", "The report has been sent to admin for review.");
     } catch (error) {
       Alert.alert("Error", "Failed to submit report");
+    } finally {
+      securityReportInFlightRef.current = false;
     }
   };
 
@@ -2788,6 +2807,8 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       return;
     }
 
+    if (securityReportInFlightRef.current) return;
+    securityReportInFlightRef.current = true;
     try {
       setIsSubmitting(true);
       const reason = `${reportForm.category}: ${reportForm.details.trim()}`;
@@ -2802,6 +2823,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     } catch (error) {
       Alert.alert("Error", error?.message || "Failed to submit security report");
     } finally {
+      securityReportInFlightRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -2822,10 +2844,11 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
   };
 
   const handleResolveAlert = async (alert) => {
-    if (!alert?._id || resolvingAlertId === alert._id) {
+    if (!alert?._id || resolvingAlertInFlightRef.current) {
       return;
     }
 
+    resolvingAlertInFlightRef.current = true;
     try {
       setResolvingAlertId(alert._id);
       const result = await ApiService.resolveAlert(alert._id);
@@ -2848,6 +2871,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
       console.error("Resolve alert error:", error);
       Alert.alert("Error", "Failed to resolve alert. Please try again.");
     } finally {
+      resolvingAlertInFlightRef.current = false;
       setResolvingAlertId(null);
     }
   };

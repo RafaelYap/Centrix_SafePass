@@ -683,6 +683,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
   const shouldShowVisitorCommandDeck = isVisitorHomeSection;
   const nfcListenerRef = useRef(null);
   const nfcTapProcessingRef = useRef(false);
+  const visitActionInFlightRef = useRef(false);
   const nativeNfcUnavailableRef = useRef(false);
   const nativeNfcUnavailableLoggedRef = useRef(false);
   const lastVisitorStatusRef = useRef(null);
@@ -3380,6 +3381,8 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       return;
     }
 
+    if (appointmentSubmitInFlightRef.current) return;
+    appointmentSubmitInFlightRef.current = true;
     setIsUpdatingAppointment(true);
     try {
       const response = await ApiService.rescheduleVisitorAppointment(targetAppointment._id, {
@@ -3406,6 +3409,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       console.error("Reschedule appointment error:", error);
       showVisitorAlert("Update Failed", error?.message || "Failed to update appointment.");
     } finally {
+      appointmentSubmitInFlightRef.current = false;
       setIsUpdatingAppointment(false);
     }
   };
@@ -3480,6 +3484,8 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       return;
     }
 
+    if (appointmentSubmitInFlightRef.current) return;
+    appointmentSubmitInFlightRef.current = true;
     setIsUpdatingAppointment(true);
     try {
       const response = await ApiService.cancelVisitorAppointment(targetAppointment._id, { reason });
@@ -3502,6 +3508,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       console.error("Cancel appointment error:", error);
       showVisitorAlert("Cancellation Failed", error?.message || "Failed to cancel appointment.");
     } finally {
+      appointmentSubmitInFlightRef.current = false;
       setIsUpdatingAppointment(false);
     }
   };
@@ -3518,7 +3525,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
   };
 
   const handleVirtualNfcCardTap = async () => {
-    if (!visitor || isVirtualTapLoading) return;
+    if (!visitor || visitActionInFlightRef.current) return;
 
     if (isNfcReading) {
       await stopNfcReading();
@@ -3542,6 +3549,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       return;
     }
 
+    visitActionInFlightRef.current = true;
     setIsVirtualTapLoading(true);
 
     try {
@@ -3575,6 +3583,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       });
       showVisitorAlert("NFC Unavailable", error?.message || "Unable to start the NFC tap flow right now.");
     } finally {
+      visitActionInFlightRef.current = false;
       setIsVirtualTapLoading(false);
     }
   };
@@ -3590,6 +3599,8 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
         {
           text: "Check In",
           onPress: async () => {
+            if (visitActionInFlightRef.current) return;
+            visitActionInFlightRef.current = true;
             try {
               const response = await ApiService.visitorCheckIn(visitor._id);
               if (response.success) {
@@ -3600,6 +3611,8 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
               }
             } catch (error) {
               showVisitorAlert("Error", "Failed to check in");
+            } finally {
+              visitActionInFlightRef.current = false;
             }
           }
         }
@@ -3618,6 +3631,8 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
         {
           text: "Check Out",
           onPress: async () => {
+            if (visitActionInFlightRef.current) return;
+            visitActionInFlightRef.current = true;
             try {
               const response = await ApiService.visitorCheckOut(visitor._id);
               if (response.success) {
@@ -3628,6 +3643,8 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
               }
             } catch (error) {
               showVisitorAlert("Error", "Failed to check out");
+            } finally {
+              visitActionInFlightRef.current = false;
             }
           }
         }
@@ -3650,8 +3667,9 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
   };
 
   const confirmCheckIn = async () => {
-    if (!visitor || isCheckInLoading) return;
+    if (!visitor || visitActionInFlightRef.current) return;
 
+    visitActionInFlightRef.current = true;
     setIsCheckInLoading(true);
     try {
       const response = await ApiService.visitorCheckIn(visitor._id, {
@@ -3670,6 +3688,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       console.error("Visitor check-in error:", error);
       showVisitorAlert("Check-In Failed", error?.message || "Failed to check in.");
     } finally {
+      visitActionInFlightRef.current = false;
       setIsCheckInLoading(false);
     }
   };
@@ -3696,8 +3715,9 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
 
   const confirmCheckOut = async () => {
     const targetVisitor = checkOutTargetVisitor || visitor;
-    if (!targetVisitor || isCheckOutLoading) return;
+    if (!targetVisitor || visitActionInFlightRef.current) return;
 
+    visitActionInFlightRef.current = true;
     setIsCheckOutLoading(true);
     try {
       const response = await ApiService.visitorCheckOut(targetVisitor._id, {
@@ -3720,6 +3740,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       console.error("Visitor check-out error:", error);
       showVisitorAlert("Check-Out Failed", error?.message || "Failed to check out.");
     } finally {
+      visitActionInFlightRef.current = false;
       setIsCheckOutLoading(false);
     }
   };
@@ -5341,6 +5362,8 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       return;
     }
 
+    if (appointmentSubmitInFlightRef.current) return;
+    appointmentSubmitInFlightRef.current = true;
     setIsUpdatingAppointment(true);
     try {
       const response = await ApiService.acceptVisitorAppointmentAdjustment(record._id, {
@@ -5365,6 +5388,7 @@ export default function VisitorDashboardScreen({ navigation, onLogout }) {
       showVisitorAlert("Confirm Failed", error?.message || "Failed to confirm the proposed appointment.");
       await loadVisitorData();
     } finally {
+      appointmentSubmitInFlightRef.current = false;
       setIsUpdatingAppointment(false);
     }
   };

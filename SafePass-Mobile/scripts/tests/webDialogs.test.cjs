@@ -35,7 +35,7 @@ for (const role of ['admin', 'staff', 'student']) test(`${role} confirmation can
   let run;
   if (role === 'admin') {
     Object.assign(globals, {
-      rejectionReason: 'Test reason', ensureAdminAccess: () => true,
+      beginAdminAction: () => true, finishAdminAction: noop, rejectionReason: 'Test reason', ensureAdminAccess: () => true,
       selectedRequest: { _id: 'fixture', fullName: 'Test Visitor' }, visitRequests: [{ _id: 'fixture', status: 'pending' }],
       ApiService: { rejectVisitor: async (id, reason) => { assert.equal(id, 'fixture'); assert.equal(reason, 'Test reason'); calls++; return { success: true }; } },
       setVisitRequests: noop, setPendingRequests: noop, setRejectedRequests: noop, setStats: noop,
@@ -43,7 +43,7 @@ for (const role of ['admin', 'staff', 'student']) test(`${role} confirmation can
     });
     run = handler('AdminDashboardScreen.jsx', 'handleRejectRequest', globals);
   } else if (role === 'staff') {
-    Object.assign(globals, { appointmentRequests: [{ _id: 'fixture' }], selectedRequestIds: ['fixture'],
+    Object.assign(globals, { beginAppointmentAction: () => true, finishAppointmentAction: noop, appointmentRequests: [{ _id: 'fixture' }], selectedRequestIds: ['fixture'],
       ApiService: { approveStaffAppointment: async id => { assert.equal(id, 'fixture'); calls++; return { success: true }; } },
       setSelectedRequestIds: noop, loadData: noop, showStaffToast: noop,
     });

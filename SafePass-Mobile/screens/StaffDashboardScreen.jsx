@@ -487,6 +487,17 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
   const [loadError, setLoadError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [processingId, setProcessingId] = useState(null);
+  const appointmentActionInFlightRef = useRef(false);
+  const beginAppointmentAction = (id) => {
+    if (appointmentActionInFlightRef.current) return false;
+    appointmentActionInFlightRef.current = true;
+    setProcessingId(id);
+    return true;
+  };
+  const finishAppointmentAction = () => {
+    appointmentActionInFlightRef.current = false;
+    setProcessingId(null);
+  };
   const [accountMode, setAccountMode] = useState("view");
   const [requestFilter, setRequestFilter] = useState("all");
   const [requestSort, setRequestSort] = useState("priority");
@@ -512,6 +523,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
   const [profileSaving, setProfileSaving] = useState(false);
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [attendanceTapLoading, setAttendanceTapLoading] = useState("");
+  const attendanceTapInFlightRef = useRef(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [detailAppointment, setDetailAppointment] = useState(null);
@@ -672,7 +684,8 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
   }, []);
 
   const handleStaffAttendanceTap = async (action) => {
-    if (attendanceTapLoading) return;
+    if (attendanceTapInFlightRef.current) return;
+    attendanceTapInFlightRef.current = true;
 
     setAttendanceTapLoading(action);
     try {
@@ -701,6 +714,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
     } catch (error) {
       Alert.alert("NFC Card Error", error?.message || "Unable to record your staff attendance.");
     } finally {
+      attendanceTapInFlightRef.current = false;
       setAttendanceTapLoading("");
     }
   };
@@ -1327,7 +1341,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
 
   const handleApprove = async (appointment) => {
     if (!appointment?._id) return;
-    setProcessingId(appointment._id);
+    if (!beginAppointmentAction(appointment._id)) return;
     try {
       const response = await ApiService.approveStaffAppointment(appointment._id);
       if (response?.visitor) {
@@ -1342,7 +1356,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
     } catch (error) {
       Alert.alert("Approval Failed", error?.message || "Could not approve appointment.");
     } finally {
-      setProcessingId(null);
+      finishAppointmentAction();
     }
   };
 
@@ -1366,7 +1380,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
         {
           text: "Approve",
           onPress: async () => {
-            setProcessingId("bulk-approval");
+            if (!beginAppointmentAction("bulk-approval")) return;
             try {
               const results = await Promise.allSettled(
                 selectedRequests.map((appointment) => ApiService.approveStaffAppointment(appointment._id)),
@@ -1382,7 +1396,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
             } catch (error) {
               Alert.alert("Bulk Approval Failed", error?.message || "Could not approve the selected requests.");
             } finally {
-              setProcessingId(null);
+              finishAppointmentAction();
             }
           },
         },
@@ -1494,7 +1508,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
   };
 
   const submitAdjustment = async () => {
-    if (!selectedAppointment) return;
+    if (!selectedAppointment || !beginAppointmentAction(selectedAppointment._id)) return;
     try {
       const mergedDateTime = new Date(adjustedDate);
       const timeValue = new Date(adjustedTime);
@@ -1510,7 +1524,6 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
         return;
       }
 
-      setProcessingId(selectedAppointment._id);
       const response = await ApiService.adjustStaffAppointment(selectedAppointment._id, {
         visitDate: adjustedDate.toISOString(),
         preferredDate: adjustedDate.toISOString(),
@@ -1531,7 +1544,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
     } catch (error) {
       Alert.alert("Update Failed", error?.message || "Could not adjust appointment.");
     } finally {
-      setProcessingId(null);
+      finishAppointmentAction();
     }
   };
 
@@ -1563,7 +1576,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
       Alert.alert("Reason Required", "Please add a reason before rejecting.");
       return;
     }
-    setProcessingId(selectedAppointment._id);
+    if (!beginAppointmentAction(selectedAppointment._id)) return;
     try {
       const response = await ApiService.rejectStaffAppointment(
         selectedAppointment._id,
@@ -1582,7 +1595,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
     } catch (error) {
       Alert.alert("Rejection Failed", error?.message || "Could not reject appointment.");
     } finally {
-      setProcessingId(null);
+      finishAppointmentAction();
     }
   };
 
@@ -1593,7 +1606,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
       return;
     }
 
-    setProcessingId(selectedAppointment._id);
+    if (!beginAppointmentAction(selectedAppointment._id)) return;
     try {
       const response = await ApiService.redirectStaffAppointment(selectedAppointment._id, {
         office: redirectAppointmentOffice,
@@ -1612,7 +1625,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
     } catch (error) {
       Alert.alert("Redirect Failed", error?.message || "Could not redirect appointment.");
     } finally {
-      setProcessingId(null);
+      finishAppointmentAction();
     }
   };
 
@@ -1620,7 +1633,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
     if (!appointment?._id || processingId) return;
 
     const performComplete = async () => {
-      setProcessingId(appointment._id);
+      if (!beginAppointmentAction(appointment._id)) return;
       try {
         const response = await ApiService.completeStaffAppointment(appointment._id);
         if (response?.visitor) {
@@ -1636,7 +1649,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
       } catch (error) {
         Alert.alert("Complete Failed", error?.message || "Could not complete appointment.");
       } finally {
-        setProcessingId(null);
+        finishAppointmentAction();
       }
     };
 
@@ -1668,7 +1681,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
   const submitVisitorDestinationUpdate = async (appointment, office) => {
     if (!appointment?._id || !office || processingId) return;
 
-    setProcessingId(appointment._id);
+    if (!beginAppointmentAction(appointment._id)) return;
     try {
       const response = await ApiService.updateVisitorDestination(appointment._id, {
         office,
@@ -1691,7 +1704,7 @@ export default function StaffDashboardScreen({ navigation, onLogout }) {
     } catch (error) {
       Alert.alert("Redirect Failed", error?.message || "Could not update the visitor destination.");
     } finally {
-      setProcessingId(null);
+      finishAppointmentAction();
     }
   };
 

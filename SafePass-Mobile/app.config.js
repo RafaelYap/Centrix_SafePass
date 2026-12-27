@@ -59,6 +59,7 @@ module.exports = ({ config }) => {
       ...(expoConfig.extra || {}),
       ...(googleIosClientId ? { googleIosClientId } : {}),
       pushNotificationsConfigured,
+      nativePushPlatforms: { ios: !isVisitorBuild, android: pushNotificationsConfigured },
       apiBaseUrl: String(process.env.EXPO_PUBLIC_API_BASE_URL || "").trim(),
       appVariant: variant,
       appDisplayName: appName,

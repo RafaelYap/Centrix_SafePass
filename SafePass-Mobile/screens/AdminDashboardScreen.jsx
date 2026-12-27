@@ -1074,6 +1074,17 @@ export default function AdminDashboardScreen({ navigation, onLogout }) {
   const [requestOfficeFilter, setRequestOfficeFilter] = useState("all");
   const [requestSortOrder, setRequestSortOrder] = useState("newest");
   const [processingId, setProcessingId] = useState(null);
+  const adminActionInFlightRef = useRef(false);
+  const beginAdminAction = (id) => {
+    if (adminActionInFlightRef.current) return false;
+    adminActionInFlightRef.current = true;
+    setProcessingId(id);
+    return true;
+  };
+  const finishAdminAction = () => {
+    adminActionInFlightRef.current = false;
+    setProcessingId(null);
+  };
   const [rejectionReason, setRejectionReason] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [requestSearchTerm, setRequestSearchTerm] = useState("");
@@ -3844,7 +3855,7 @@ const loadDashboardData = useCallback(async () => {
     if (!ensureAdminAccess()) return;
     if (processingId === id) return;
 
-    setProcessingId(id);
+    if (!beginAdminAction(id)) return;
     try {
       const response = await ApiService.approveVisitor(id, "Approved by admin");
       if (response && (response.success || response.visitor)) {
@@ -3897,7 +3908,7 @@ const loadDashboardData = useCallback(async () => {
           : (error.message || "Failed to approve request. Please try again."),
       );
     } finally {
-      setProcessingId(null);
+      finishAdminAction();
     }
   };
 
@@ -3919,7 +3930,7 @@ const loadDashboardData = useCallback(async () => {
       {
         text: "Reject",
         onPress: async () => {
-          setProcessingId(id);
+          if (!beginAdminAction(id)) return;
           try {
             const response = await ApiService.rejectVisitor(id, rejectionReason);
             if (response && (response.success || response.visitor)) {
@@ -3957,7 +3968,7 @@ const loadDashboardData = useCallback(async () => {
             publishAdminNotice("error", "Rejection failed", error?.message || "Unable to reject the request right now.");
             Alert.alert("Error", error.message || "Failed to reject request. Please try again.");
           } finally {
-            setProcessingId(null);
+            finishAdminAction();
           }
         },
       },
@@ -4338,7 +4349,7 @@ const loadDashboardData = useCallback(async () => {
       return;
     }
 
-    setProcessingId("create-user");
+    if (!beginAdminAction("create-user")) return;
     const normalizedCreateRole = String(newUserData.role || "").toLowerCase();
     const isAcademicStaffAccount = normalizedCreateRole === "teacher";
 
@@ -4501,7 +4512,7 @@ const loadDashboardData = useCallback(async () => {
         Alert.alert("Error", message || "Failed to create account");
       }
     } finally {
-      setProcessingId(null);
+      finishAdminAction();
     }
   };
 
@@ -4822,7 +4833,7 @@ const loadDashboardData = useCallback(async () => {
       return;
     }
 
-    setProcessingId("edit-user");
+    if (!beginAdminAction("edit-user")) return;
     try {
       const updatePayload = {
         firstName: editUserData.firstName,
@@ -4945,7 +4956,7 @@ const loadDashboardData = useCallback(async () => {
         Alert.alert("Error", error.message || "Failed to update user");
       }
     } finally {
-      setProcessingId(null);
+      finishAdminAction();
     }
   };
 
@@ -4968,7 +4979,7 @@ const loadDashboardData = useCallback(async () => {
       return;
     }
 
-    setProcessingId(`delete-user-${selectedId}`);
+    if (!beginAdminAction(`delete-user-${selectedId}`)) return;
     try {
       const response = await ApiService.deleteUser(selectedId);
       if (response?.success) {
@@ -5003,7 +5014,7 @@ const loadDashboardData = useCallback(async () => {
       publishAdminNotice("error", "Delete failed", error?.message || "Unable to delete the selected user.");
       Alert.alert("Error", error?.message || "Failed to delete user. Please try again.");
     } finally {
-      setProcessingId(null);
+      finishAdminAction();
     }
   };
 
@@ -5027,8 +5038,8 @@ const loadDashboardData = useCallback(async () => {
         {
           text: nextStatusLabel,
           onPress: async () => {
+            if (!beginAdminAction(`toggle-user-${userId}`)) return;
             try {
-              setProcessingId(`toggle-user-${userId}`);
               const response = nextAction === "deactivate"
                 ? await ApiService.deactivateUser(userId)
                 : await ApiService.activateUser(userId);
@@ -5067,7 +5078,7 @@ const loadDashboardData = useCallback(async () => {
               console.error("Toggle user status error:", error);
               Alert.alert("Error", error?.message || `Failed to ${nextAction} user`);
             } finally {
-              setProcessingId(null);
+              finishAdminAction();
             }
           },
         },

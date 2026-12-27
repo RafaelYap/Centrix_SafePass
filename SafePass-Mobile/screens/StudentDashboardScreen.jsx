@@ -212,6 +212,7 @@ export default function StudentDashboardScreen({ navigation }) {
   const [loadError, setLoadError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [tapActionLoading, setTapActionLoading] = useState("");
+  const attendanceTapInFlightRef = useRef(false);
   const [isNfcReading, setIsNfcReading] = useState(false);
   const [nfcStatus, setNfcStatus] = useState(null);
   const [nfcAvailability, setNfcAvailability] = useState({
@@ -581,7 +582,8 @@ export default function StudentDashboardScreen({ navigation }) {
   }, [isCheckedIn, latestEntryTime, latestExitTime, nowTick, todayRecord?.sessionDurationMinutes]);
 
   const handleAttendanceTap = async (action, tapLocation = {}) => {
-    if (tapActionLoading) return;
+    if (attendanceTapInFlightRef.current) return;
+    attendanceTapInFlightRef.current = true;
 
     setTapActionLoading(action);
     try {
@@ -608,6 +610,7 @@ export default function StudentDashboardScreen({ navigation }) {
     } catch (error) {
       Alert.alert("Attendance Error", error?.message || "Unable to record your attendance.");
     } finally {
+      attendanceTapInFlightRef.current = false;
       setTapActionLoading("");
     }
   };

@@ -14,7 +14,9 @@ export async function clearDeliveredNotifications() {
 }
 
 export async function startPushNotifications(api, userId, onNotice) {
-  if (!Constants.expoConfig?.extra?.pushNotificationsConfigured) return () => {};
+  const config = Constants.expoConfig?.extra;
+  const configured = config?.nativePushPlatforms?.[Platform.OS] ?? config?.pushNotificationsConfigured;
+  if (!configured) return () => {};
   let disposed = false;
   let registrationInFlight = false;
   let registered = false;

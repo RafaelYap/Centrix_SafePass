@@ -178,24 +178,6 @@ export default StyleSheet.create({
     left: 0,
   },
 
-  groundStairTreads: {
-    position: "absolute",
-    left: "23.3%",
-    top: "23.5%",
-    width: "5.1%",
-    height: "7%",
-    flexDirection: "row",
-    backgroundColor: statusColors.success.surface,
-    borderColor: designColors.muted,
-    borderWidth: 1,
-  },
-
-  groundStairTread: {
-    flex: 1,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    borderRightColor: designColors.muted,
-  },
-
   fallbackMapStage: {
     width: "100%",
     height: "100%",
@@ -303,6 +285,13 @@ export default StyleSheet.create({
     borderRadius: 5.5,
     borderWidth: 1.5,
     borderColor: designColors.surface,
+  },
+
+  architecturalMarkerDot: {
+    width: 24,
+    height: 24,
+    minWidth: 24,
+    borderRadius: 12,
   },
 
   visitorMarkerSelfLabel: {

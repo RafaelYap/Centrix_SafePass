@@ -1,4 +1,4 @@
-import { MONITORING_MAP_BLUEPRINTS } from "../utils/monitoringMapConfig";
+import { CAMPUS_PLAN_HEIGHT, CAMPUS_PLAN_WIDTH, MONITORING_MAP_BLUEPRINTS } from "../utils/monitoringMapConfig";
 import { colors as designColors, statusColors } from "../theme/tokens";
 // components/CampusMap.jsx (Simplified - No Demo Data)
 import React, { useRef, useState, useEffect, useMemo } from "react";
@@ -15,7 +15,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import styles from "../styles/CampusMapStyles";
-import CampusFloorDetails from "./CampusFloorDetails";
 import { getAnchoredMapPan, getMapCoordinates, getMapZoomOffset, getWheelZoomFactor, layoutCheckpointLabels } from "../utils/checkpointMap";
 
 const TRACKING_FRESHNESS = {
@@ -23,14 +22,6 @@ const TRACKING_FRESHNESS = {
   RECENT: "recent",
   AGING: "aging",
   STALE: "stale",
-};
-
-const FLOOR_BLUEPRINT_ASPECT_RATIOS = {
-  ground: 940 / 280,
-  first: 940 / 280,
-  mezzanine: 940 / 280,
-  second: 940 / 280,
-  third: 940 / 280,
 };
 
 const getCompactOfficeLabel = (label, maxLength = 16) => {
@@ -775,6 +766,7 @@ const CampusMap = ({
               styles.visitorMarkerDot, 
               groupVisitors.length > 1 && styles.visitorMarkerDotCluster,
               visitor.isSelfMarker && styles.visitorMarkerDotSelf,
+              usesArchitecturalSheet && styles.architecturalMarkerDot,
               { backgroundColor: statusColor }
             ]}
             onPress={() => {
@@ -789,11 +781,13 @@ const CampusMap = ({
             }
           >
             <View style={[styles.visitorMarkerPulse, { backgroundColor: statusColor + "40" }]} />
-            <Text style={styles.visitorMarkerCountText}>
-              {groupVisitors.length > 1 ? groupVisitors.length : getVisitorInitials(visitor)}
-            </Text>
+            {(!usesArchitecturalSheet || groupVisitors.length > 1) && (
+              <Text style={styles.visitorMarkerCountText}>
+                {groupVisitors.length > 1 ? groupVisitors.length : getVisitorInitials(visitor)}
+              </Text>
+            )}
           </TouchableOpacity>
-          {visitor.isSelfMarker ? (
+          {visitor.isSelfMarker && !usesArchitecturalSheet ? (
             <View style={styles.visitorMarkerSelfLabel}>
               <Text style={styles.visitorMarkerSelfLabelText} numberOfLines={1}>
                 You
@@ -844,11 +838,13 @@ const CampusMap = ({
           <View style={styles.destinationMarkerPin}>
             <Ionicons name={marker.icon || "navigate"} size={13} color={designColors.surface} />
           </View>
-          <View style={styles.destinationMarkerLabel}>
-            <Text style={styles.destinationMarkerLabelText} numberOfLines={1}>
-              {marker.label || "Go here"}
-            </Text>
-          </View>
+          {!usesArchitecturalSheet && (
+            <View style={styles.destinationMarkerLabel}>
+              <Text style={styles.destinationMarkerLabelText} numberOfLines={1}>
+                {marker.label || "Go here"}
+              </Text>
+            </View>
+          )}
         </Animated.View>
       );
     });
@@ -1028,19 +1024,14 @@ const CampusMap = ({
     floorPlanImage.type === "diagram";
   const hasBlueprint = floorPlanImage !== null && !isDiagramBlueprint && !imageError;
   const shouldShowOfficeLabels = !hasBlueprint;
-  const floorNames = hasBlueprint ? getFloorLabels() : [];
+  const usesArchitecturalSheet = floorPlanImage != null &&
+    floorPlanImage === MONITORING_MAP_BLUEPRINTS[normalizeFloorId(activeFloor)];
+  const floorNames = hasBlueprint && !usesArchitecturalSheet ? getFloorLabels() : [];
   const shouldShowMapLabels = floorNames.length > 0;
   const visibleVisitors = useMemo(getVisibleVisitors, [visitors, activeFloor]);
   const visitorGroups = useMemo(() => groupVisibleVisitors(visibleVisitors), [visibleVisitors, activeFloor]);
   const selectedVisitorGroup = visitorGroups.find(({ key }) => key === selectedVisitorGroupKey);
-  const normalizedActiveFloor = normalizeFloorId(activeFloor);
-  const blueprintAspectRatio =
-    FLOOR_BLUEPRINT_ASPECT_RATIOS[activeFloor] ||
-    FLOOR_BLUEPRINT_ASPECT_RATIOS[normalizedActiveFloor] ||
-    (normalizedActiveFloor === "first"
-      ? FLOOR_BLUEPRINT_ASPECT_RATIOS.mezzanine
-      : null) ||
-    940 / 280;
+  const blueprintAspectRatio = usesArchitecturalSheet ? CAMPUS_PLAN_WIDTH / CAMPUS_PLAN_HEIGHT : 940 / 280;
   const compactCanvas = !fullscreen && hasBlueprint
     ? { height: Math.max(230, (canvasSize?.width || viewportWidth) / blueprintAspectRatio + 112), minHeight: 0 }
     : null;
@@ -1097,21 +1088,11 @@ const CampusMap = ({
                   resizeMode="stretch"
                   onError={() => setImageError(true)}
                 />
-                {floorPlanImage === MONITORING_MAP_BLUEPRINTS[normalizedActiveFloor] && (
-                  <CampusFloorDetails floor={normalizedActiveFloor} />
-                )}
-                {floorPlanImage === MONITORING_MAP_BLUEPRINTS.ground && (
-                  <View style={styles.groundStairTreads} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    {Array.from({ length: 10 }, (_, step) => (
-                      <View key={step} style={styles.groundStairTread} />
-                    ))}
-                  </View>
-                )}
               </Animated.View>
 
               {/* Text labels, visitors, and destinations share the blueprint coordinate space. */}
               {shouldShowMapLabels ? renderMapLabels() : null}
-              {renderRouteGuide()}
+              {!usesArchitecturalSheet && renderRouteGuide()}
               {renderVisitorMarkers()}
               {renderDestinationMarkers()}
             </View>

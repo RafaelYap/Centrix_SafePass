@@ -1,4 +1,3 @@
-import { resolveRecordedCheckpoint } from "../utils/checkpointMap";
 import { localDateKey } from "../utils/attendanceRecords";
 import { Button, ListRow, StatusPill } from "../components/ui/Primitives";
 import { brandColors, colors as designColors, spacing } from "../theme/tokens";
@@ -51,6 +50,7 @@ import {
   normalizeMapRoomPositions,
   normalizeMapRooms,
   normalizeMapSettingsPayload,
+  resolveCampusCheckpoint,
 } from "../utils/mapSettingsUtils";
 import {
   PHILIPPINE_MOBILE_NUMBER_MESSAGE,
@@ -334,7 +334,7 @@ for (let hour = 7; hour <= 18; hour += 1) {
 }
 
 const ROOM_STORAGE_KEY = "adminManagedRooms";
-const ROOM_POSITION_STORAGE_KEY = "adminManagedRoomPositions";
+const ROOM_POSITION_STORAGE_KEY = "adminManagedRoomPositionsArchitecturalSheetsV1";
 const DATA_FIELDS_STORAGE_KEY = "adminDynamicDataFields";
 
 const FLOOR_VIEW_TO_ID = {
@@ -1480,7 +1480,7 @@ export default function AdminDashboardScreen({ navigation, onLogout }) {
         if (storedRoomPositions) {
           const parsedPositions = JSON.parse(storedRoomPositions);
           if (parsedPositions && typeof parsedPositions === "object") {
-            nextRoomPositions = normalizeMapRoomPositions(parsedPositions);
+            nextRoomPositions = normalizeMapRoomPositions(parsedPositions, { includeDefaultMissing: true });
             hasLocalMapSettings = true;
           }
         }
@@ -3422,7 +3422,7 @@ const loadDashboardData = useCallback(async () => {
       const current = typeof record.currentLocation === "object"
         ? record.currentLocation
         : { ...record, office: typeof recordedOffice === "string" ? recordedOffice : "", lastSeenAt: record.lastScanTime };
-      const checkpoint = resolveRecordedCheckpoint(current, managedRooms, managedRoomPositions);
+      const checkpoint = resolveCampusCheckpoint(current, managedRooms, managedRoomPositions);
       if (!checkpoint) return [];
       const timestamp = checkpoint.lastSeenAt || record.checkedInAt || matched?.checkedInAt;
       const sourceVisitor = {

@@ -15154,10 +15154,14 @@ app.put("/api/admin/settings", authMiddleware, async (req, res) => {
 app.get("/api/map-settings", async (req, res) => {
   try {
     const settingsRecord = await getSystemSettingsRecord();
+    const mapSettings = sanitizeMapConfiguration(settingsRecord?.mapConfiguration || {});
+    if (mapSettings.coordinateSpace && mapSettings.coordinateSpace !== req.query.coordinateSpace) {
+      mapSettings.roomPositions = {};
+    }
     res.set("Cache-Control", "no-store");
     res.json({
       success: true,
-      mapSettings: sanitizeMapConfiguration(settingsRecord?.mapConfiguration || {}),
+      mapSettings,
       updatedAt: settingsRecord?.updatedAt || null,
     });
   } catch (error) {

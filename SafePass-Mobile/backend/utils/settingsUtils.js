@@ -282,6 +282,7 @@ const sanitizeMapConfiguration = (input = {}) => {
   return {
     rooms,
     roomPositions,
+    ...(source.coordinateSpace === "architectural-sheets-v1" ? { coordinateSpace: source.coordinateSpace } : {}),
   };
 };
 

@@ -1,4 +1,3 @@
-import { resolveRecordedCheckpoint } from "../utils/checkpointMap";
 import PassCard from "../components/ui/PassCard";
 import { subscribeNotificationUpdates } from "../utils/notificationEvents";
 ﻿import React, { useState, useEffect, useRef, useMemo } from "react";
@@ -49,6 +48,7 @@ import {
 import {
   buildManagedMapLabels,
   normalizeMapSettingsPayload,
+  resolveCampusCheckpoint,
 } from "../utils/mapSettingsUtils";
 import {
   MobileConnectionBanner,
@@ -415,7 +415,7 @@ const getVisitorSelfLocationMarker = (
 
   if (!isOnCampus) return null;
 
-  const checkpoint = resolveRecordedCheckpoint(currentLocation, mapRooms, mapRoomPositions);
+  const checkpoint = resolveCampusCheckpoint(currentLocation, mapRooms, mapRoomPositions);
   if (!checkpoint) return null;
 
   return {

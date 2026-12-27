@@ -1,3 +1,4 @@
+import { CAMPUS_PLAN_COORDINATE_SPACE } from "./monitoringMapConfig";
 ﻿import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
@@ -2449,7 +2450,7 @@ generateRandomPassword(length = 10) {
 
   async getMapSettings() {
     try {
-      const response = await this.fetch(`/map-settings?ts=${Date.now()}`);
+      const response = await this.fetch(`/map-settings?coordinateSpace=${CAMPUS_PLAN_COORDINATE_SPACE}&ts=${Date.now()}`);
       return response;
     } catch (error) {
       console.error("Get map settings error:", error);
@@ -2461,7 +2462,7 @@ generateRandomPassword(length = 10) {
     try {
       const response = await this.fetch("/admin/map-settings", {
         method: "PUT",
-        body: mapSettings,
+        body: { ...mapSettings, coordinateSpace: CAMPUS_PLAN_COORDINATE_SPACE },
       });
       return response;
     } catch (error) {

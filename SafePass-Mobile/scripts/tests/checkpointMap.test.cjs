@@ -180,3 +180,54 @@ test("edge labels stay inside the map and clear pins and duplicate names at each
     if (zoom >= 1) assert.equal(results.filter(({ label }) => label.text === "Classroom").length, 2);
   }
 });
+
+test("architectural plans map old tap records to their new room anchors", async () => {
+  const vm = require("node:vm");
+  const loadMapModule = (name, imports = {}) => {
+    const filename = path.join(__dirname, "../../utils", name);
+    const { code } = require("@babel/core").transformSync(fs.readFileSync(filename, "utf8"), {
+      filename, babelrc: false, configFile: false,
+      plugins: [require("@babel/plugin-transform-modules-commonjs")],
+    });
+    const exports = {};
+    vm.runInNewContext(code, { exports, require: (id) => imports[id] || id });
+    return exports;
+  };
+  const plan = loadMapModule("monitoringMapConfig.js");
+  const settings = loadMapModule("mapSettingsUtils.js", {
+    "./monitoringMapConfig": plan,
+    "./checkpointMap": await checkpointMap,
+  });
+  assert.equal(settings.normalizeMapSettingsPayload({
+    roomPositions: { "ground-registrar": { x: 26.9, y: 46.8 } },
+  }).roomPositions["ground-registrar"].x, 650 * 100 / 2048);
+  const revised = settings.normalizeMapSettingsPayload({
+    coordinateSpace: plan.CAMPUS_PLAN_COORDINATE_SPACE,
+    roomPositions: { "ground-registrar": { x: 31, y: 51 } },
+  });
+  assert.equal(revised.roomPositions["ground-registrar"].x, 31);
+  for (const [floor, id, office, x, y] of [
+    ["ground", "main_gate", "Main Gate", 310, 513],
+    ["ground", "registrar_reader", "Registrar's Office", 650, 586],
+    ["mezzanine", "flight_operations", "Flight Operations", 695, 551],
+    ["second", "second_classroom_2", "Classroom 2", 615, 498],
+    ["third", "third_classroom_2", "Classroom 2", 884, 498],
+    ["third", "library", "Library", 1435, 510],
+  ]) {
+    const result = settings.resolveCampusCheckpoint({
+      floor, checkpointId: id, office, coordinates: { x: 5, y: 6 }, source: "nfc_tap",
+    });
+    assert.equal(result.checkpointId, id);
+    assert.equal(Math.round(result.coordinates.x * 2048 / 100), x);
+    assert.equal(Math.round(result.coordinates.y * 1152 / 100), y);
+  }
+  const backend = fs.readFileSync(path.join(__dirname, "../../backend/server.js"), "utf8");
+  const defaults = backend.match(/const CHECKPOINT_LOCATIONS = (\{[\s\S]*?\n\});/)[1];
+  for (const [checkpointId, location] of Object.entries(vm.runInNewContext(`(${defaults})`))) {
+    if (location.office === "Clinic") continue; // The supplied sheets do not identify a clinic.
+    assert.ok(settings.resolveCampusCheckpoint({ ...location, checkpointId }), checkpointId);
+  }
+  assert.equal(settings.resolveCampusCheckpoint({
+    floor: "ground", checkpointId: "clinic_reader", office: "Clinic", coordinates: { x: 78.6, y: 32.5 },
+  }), null);
+});

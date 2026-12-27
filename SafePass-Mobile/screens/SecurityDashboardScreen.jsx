@@ -1,5 +1,5 @@
 import { subscribeNotificationSnapshot, subscribeNotificationUpdates } from "../utils/notificationEvents";
-import { getVisitorCheckpointTimeline, resolveRecordedCheckpoint } from "../utils/checkpointMap";
+import { getVisitorCheckpointTimeline } from "../utils/checkpointMap";
 import { fetchPaginatedRecords } from "../utils/paginatedRecords";
 import { localDateKey } from "../utils/attendanceRecords";
 import Alert from '../utils/Alert';
@@ -70,6 +70,7 @@ import {
 import {
   buildManagedMapLabels,
   normalizeMapSettingsPayload,
+  resolveCampusCheckpoint,
 } from "../utils/mapSettingsUtils";
 
 const SECURITY_OPERATIONAL_REFRESH_INTERVAL_MS = 60000;
@@ -1174,7 +1175,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     dedupeActiveTrackedVisitors(activeVisitors)
       .flatMap((visitor) => {
         const liveLocation = visitor.currentLocation?.isActive ? visitor.currentLocation : null;
-        const checkpoint = resolveRecordedCheckpoint(liveLocation, offices, officePositions);
+        const checkpoint = resolveCampusCheckpoint(liveLocation, offices, officePositions);
         if (!checkpoint) return [];
 
         const normalizedVisitor = {
@@ -1212,7 +1213,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
         (existingVisitor) => String(existingVisitor?._id) === String(visitor?.visitorId),
       ) || null;
       const recordedOffice = visitor.lastTappedOffice || visitor.currentLocation || (visitor.checkpointId ? visitor.office : "");
-      const checkpoint = resolveRecordedCheckpoint({
+      const checkpoint = resolveCampusCheckpoint({
         ...visitor,
         office: typeof recordedOffice === "string" ? recordedOffice : "",
         lastSeenAt: visitor.lastScanTime,

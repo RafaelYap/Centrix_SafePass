@@ -1,11 +1,11 @@
 {
-  "latestVersion": "1.25",
-  "buildNumber": 125,
-  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.25/CentrixMobile.apk",
+  "latestVersion": "1.26",
+  "buildNumber": 126,
+  "downloadUrl": "https://github.com/RafaelYap/Centrix_SafePass/releases/download/v1.26/CentrixMobile.apk",
   "releaseNotes": [
-    "Fit the full floor plan on opening and improve zoom controls.",
-    "Keep room names clear of map pins and other labels."
+    "Prevent repeated taps from submitting duplicate attendance, visitor, and staff actions.",
+    "Android push notifications require Firebase configuration and are unavailable in this build."
   ],
   "forceUpdate": false,
-  "publishedAt": "2026-12-24T10:11:32Z"
+  "publishedAt": "2026-12-27T07:47:08Z"
 }

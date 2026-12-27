@@ -44,6 +44,18 @@ test('native push skips unconfigured Firebase and registers only the signed-in a
   assert.equal(noticed, 1);
   stop();
   assert.equal(removed, 4);
+
+  constants.expoConfig.extra.pushNotificationsConfigured = false;
+  constants.expoConfig.extra.nativePushPlatforms = { ios: true, android: false };
+  requests = [];
+  await context.exports.startPushNotifications(api, 'visitor', () => {});
+  assert.equal(requests.length, 0);
+  mocks['react-native'].Platform.OS = 'ios';
+  const stopIos = await context.exports.startPushNotifications(api, 'visitor', () => {});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0][1].body.platform, 'ios');
+  stopIos();
 });
 
 test('shared inbox shows all unread types without marking them read and discards results after logout', async () => {

@@ -728,6 +728,7 @@ export default function SecurityDashboardScreen({ navigation, onLogout }) {
     "office_wrong_location",
     "visitor_office_departure_overdue",
     "visitor_overstay_alert",
+    "visitor_checkpoint_overdue",
     "visitor_reported",
     "nfc_access_denied",
   ]);

@@ -1,3 +1,4 @@
+const { sendCheckpointAlerts } = require("./services/checkpointWatch");
 const { attendanceDateError, applyAttendanceFilters } = require("./utils/attendanceFilters");
 const express = require("express");
 const mongoose = require("mongoose");
@@ -1867,6 +1868,18 @@ const ensureOverstayAlerts = async () => {
 
 if (process.env.NODE_ENV !== "test" && !isVercelRuntime) {
   setInterval(ensureOverstayAlerts, 60000).unref();
+  let checkingCheckpointAlerts = false;
+  setInterval(async () => {
+    if (checkingCheckpointAlerts || mongoose.connection.readyState !== 1) return;
+    checkingCheckpointAlerts = true;
+    try {
+      await sendCheckpointAlerts({ Visitor, User, sendNotification: createRoleNotification });
+    } catch (error) {
+      console.error("Checkpoint alert worker:", error);
+    } finally {
+      checkingCheckpointAlerts = false;
+    }
+  }, 60000).unref();
 }
 
 const CHECKPOINT_LOCATIONS = {
@@ -2620,6 +2633,83 @@ const createWrongOfficeScanNotifications = async ({
   });
 };
 
+const recordWrongCheckpointTap = async ({
+  visitor, cardUser, tapLocation, deviceId, normalizedCardId, shouldCheckIn,
+  actorUser = null, actorRole = "device", source = "device_location_tap",
+}) => {
+  const assignedOffice = getAssignedAppointmentOffice(visitor) || "Assigned office";
+  const scannedOffice = tapLocation.office || "Unknown checkpoint";
+  const movementLog = await createVisitorMovementLog({
+    visitor,
+    visitorUser: cardUser,
+    nfcCardId: normalizedCardId,
+    tapLocation,
+    expectedDestination: assignedOffice,
+    status: "wrong_location",
+    message: `${visitor.fullName} entered ${scannedOffice}, but their assigned destination is ${assignedOffice}.`,
+    metadata: {
+      deviceId,
+      source,
+      visitorStatus: visitor.status,
+      approvalStatus: visitor.approvalStatus,
+      appointmentStatus: visitor.appointmentStatus,
+    },
+  });
+
+  visitor.updateCurrentLocation(tapLocation, {
+    checkpointTap: true,
+    deviceId,
+    action: "wrong_location",
+    statusLabel: `Unauthorized room entry at ${scannedOffice}`,
+  });
+  await visitor.save();
+
+  await AccessLog.create({
+    userId: actorUser?._id || cardUser._id,
+    userEmail: cardUser.email,
+    userName: visitor.fullName,
+    actorRole,
+    location: scannedOffice,
+    accessType: shouldCheckIn ? "entry" : "system",
+    activityType: "wrong_office_scan",
+    status: "denied",
+    nfcCardId: normalizedCardId,
+    relatedVisitor: visitor._id,
+    relatedUser: cardUser._id,
+    metadata: {
+      deviceId,
+      tapLocation,
+      assignedOffice,
+      scannedOffice,
+      movementLogId: movementLog._id,
+      visitorStatus: visitor.status,
+      approvalStatus: visitor.approvalStatus,
+      appointmentStatus: visitor.appointmentStatus,
+      currentLocation: visitor.currentLocation,
+    },
+    notes: `${visitor.fullName} entered ${scannedOffice}, but their assigned office is ${assignedOffice}.`,
+  });
+
+  await createWrongOfficeScanNotifications({
+    visitor,
+    visitorUser: cardUser,
+    tapLocation,
+    deviceId,
+    movementLog,
+    action: shouldCheckIn ? "check_in" : "location_update",
+  });
+
+  return {
+    success: false,
+    code: "WRONG_OFFICE_SCAN",
+    message: `You entered ${scannedOffice}, but you are assigned to ${assignedOffice}. Please leave this room and proceed to your assigned office or ask staff for help.`,
+    assignedOffice,
+    scannedOffice,
+    currentLocation: visitor.currentLocation,
+    movementLog,
+  };
+};
+
 const validateDeviceKey = (req, res, next) => {
   const expectedKey = String(process.env.ARDUINO_DEVICE_KEY || "").trim();
   const providedKey = req.header("x-device-key") || req.body?.deviceKey;
@@ -3307,6 +3397,7 @@ app.post("/api/device/location-tap", validateDeviceKey, async (req, res) => {
       (shouldCheckIn || visitor.status === "checked_in");
 
     if (
+      !wrongOfficeScan &&
       !isMainGateTap &&
       visitor.status === "checked_in" &&
       isBeforeAppointmentOfficeAccessTime(visitor)
@@ -3340,81 +3431,15 @@ app.post("/api/device/location-tap", validateDeviceKey, async (req, res) => {
     }
 
     if (wrongOfficeScan) {
-      const assignedOffice = getAssignedAppointmentOffice(visitor) || "Assigned office";
-      const scannedOffice = tapLocation.office || "Unknown checkpoint";
-      const movementLog = await createVisitorMovementLog({
-        visitor,
-        visitorUser: cardUser,
-        nfcCardId: normalizedCardId,
-        tapLocation,
-        expectedDestination: assignedOffice,
-        status: "wrong_location",
-        message: `${visitor.fullName} entered ${scannedOffice}, but their assigned destination is ${assignedOffice}.`,
-        metadata: {
-          deviceId,
-          source: "device_location_tap",
-          visitorStatus: visitor.status,
-          approvalStatus: visitor.approvalStatus,
-          appointmentStatus: visitor.appointmentStatus,
-        },
-      });
-
-      visitor.updateCurrentLocation(tapLocation, {
-        deviceId,
-        action: "wrong_location",
-        statusLabel: `Unauthorized room entry at ${scannedOffice}`,
-      });
-      await visitor.save();
-
-      await AccessLog.create({
-        userId: cardUser._id,
-        userEmail: cardUser.email,
-        userName: visitor.fullName,
-        actorRole: "device",
-        location: scannedOffice,
-        accessType: shouldCheckIn ? "entry" : "system",
-        activityType: "wrong_office_scan",
-        status: "denied",
-        nfcCardId: normalizedCardId,
-        relatedVisitor: visitor._id,
-        relatedUser: cardUser._id,
-        metadata: {
-          deviceId,
-          tapLocation,
-          assignedOffice,
-          scannedOffice,
-          movementLogId: movementLog._id,
-          visitorStatus: visitor.status,
-          approvalStatus: visitor.approvalStatus,
-          appointmentStatus: visitor.appointmentStatus,
-          currentLocation: visitor.currentLocation,
-        },
-        notes: `${visitor.fullName} entered ${scannedOffice}, but their assigned office is ${assignedOffice}.`,
-      });
-
-      await createWrongOfficeScanNotifications({
-        visitor,
-        visitorUser: cardUser,
-        tapLocation,
-        deviceId,
-        movementLog,
-        action: shouldCheckIn ? "check_in" : "location_update",
-      });
-
-      return res.status(403).json({
-        success: false,
-        code: "WRONG_OFFICE_SCAN",
-        message: `You entered ${scannedOffice}, but you are assigned to ${assignedOffice}. Please leave this room and proceed to your assigned office or ask staff for help.`,
-        assignedOffice,
-        scannedOffice,
-        currentLocation: visitor.currentLocation,
-        movementLog,
-      });
+      return res.status(403).json(await recordWrongCheckpointTap({
+        visitor, cardUser, tapLocation, deviceId, normalizedCardId, shouldCheckIn,
+      }));
     }
 
     if (shouldCheckOut) {
       visitor.markCheckedOut(null);
       visitor.updateCurrentLocation(tapLocation, {
+        checkpointTap: true,
         deviceId,
         action: "check_out",
         statusLabel: "Exited",
@@ -3467,6 +3492,7 @@ app.post("/api/device/location-tap", validateDeviceKey, async (req, res) => {
 
       visitor.markCheckedIn(null);
       visitor.updateCurrentLocation(tapLocation, {
+        checkpointTap: true,
         deviceId,
         action: "check_in",
         statusLabel: checkInEligibility.lobbyOnly
@@ -3510,6 +3536,7 @@ app.post("/api/device/location-tap", validateDeviceKey, async (req, res) => {
       }
 
       visitor.updateCurrentLocation(tapLocation, {
+        checkpointTap: true,
         deviceId,
         action: "location_update",
         statusLabel: `Moved to ${tapLocation.office || "checkpoint"}`,
@@ -3968,7 +3995,12 @@ app.post(
       let activityType = "station_location_tap";
       let responseMessage = "Visitor location updated";
 
+      const wrongOfficeScan =
+        isWrongAppointmentOfficeScan(visitor, tapLocation) &&
+        (shouldCheckIn || visitor.status === "checked_in");
+
       if (
+        !wrongOfficeScan &&
         !isMainGateTap &&
         visitor.status === "checked_in" &&
         isBeforeAppointmentOfficeAccessTime(visitor)
@@ -4001,9 +4033,18 @@ app.post(
         });
       }
 
+      if (wrongOfficeScan) {
+        return res.status(403).json(await recordWrongCheckpointTap({
+          visitor, cardUser, tapLocation, deviceId, normalizedCardId, shouldCheckIn,
+          actorUser: req.user, actorRole: operatorRole || "security",
+          source: "station_location_tap",
+        }));
+      }
+
       if (shouldCheckOut) {
         visitor.markCheckedOut(req.user._id);
         visitor.updateCurrentLocation(tapLocation, {
+          checkpointTap: true,
           deviceId,
           action: "check_out",
           statusLabel: "Exited",
@@ -4014,6 +4055,7 @@ app.post(
         responseMessage = "Visitor checked out at checkpoint station";
       } else if (shouldRecordOfficeDeparture) {
         visitor.updateCurrentLocation(tapLocation, {
+          checkpointTap: true,
           deviceId,
           action: "office_departure",
           statusLabel: `Left ${tapLocation.office || "checkpoint"}`,
@@ -4066,6 +4108,7 @@ app.post(
 
         visitor.markCheckedIn(req.user._id);
         visitor.updateCurrentLocation(tapLocation, {
+          checkpointTap: true,
           deviceId,
           action: "check_in",
           statusLabel: checkInEligibility.lobbyOnly
@@ -4116,6 +4159,7 @@ app.post(
         }
 
         visitor.updateCurrentLocation(tapLocation, {
+          checkpointTap: true,
           deviceId,
           action: "location_update",
           statusLabel: `Moved to ${tapLocation.office || "checkpoint"}`,
@@ -4379,7 +4423,8 @@ app.post("/api/nfc/office-tap", officeTapAccessMiddleware, async (req, res) => {
       });
     }
 
-    if (!isGateCheckpoint(tapLocation) && isBeforeAppointmentOfficeAccessTime(visitor)) {
+    const wrongOfficeScan = isWrongAppointmentOfficeScan(visitor, tapLocation);
+    if (!wrongOfficeScan && !isGateCheckpoint(tapLocation) && isBeforeAppointmentOfficeAccessTime(visitor)) {
       const scheduleLabel = formatVisitSchedule(visitor.visitDate, visitor.visitTime);
       await createVisitorMovementLog({
         visitor,
@@ -4401,9 +4446,7 @@ app.post("/api/nfc/office-tap", officeTapAccessMiddleware, async (req, res) => {
     }
 
     const expectedDestination = getAssignedAppointmentOffice(visitor) || "Assigned destination";
-    const expectedNormalized = normalizeDepartmentValue(expectedDestination);
-    const actualNormalized = normalizeDepartmentValue(tapLocation.office || tapLocation.checkpointId);
-    const isCorrectLocation = Boolean(expectedNormalized && actualNormalized && expectedNormalized === actualNormalized);
+    const isCorrectLocation = !wrongOfficeScan;
     const movementStatus = isCorrectLocation
       ? visitor.currentDestination?.status === "redirected"
         ? "redirected"
@@ -4433,6 +4476,7 @@ app.post("/api/nfc/office-tap", officeTapAccessMiddleware, async (req, res) => {
     });
 
     visitor.updateCurrentLocation(tapLocation, {
+      checkpointTap: true,
       deviceId,
       action: isCorrectLocation ? "office_location_update" : "wrong_location",
       statusLabel,

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { recordCheckpoint } = require('../services/checkpointWatch');
 
 const APPOINTMENT_APPROVED_STATUSES = ["approved", "adjusted"];
 
@@ -507,6 +508,14 @@ const visitorSchema = new mongoose.Schema({
       default: false,
     },
   },
+  checkpointWatch: {
+    area: String,
+    office: String,
+    floor: String,
+    since: Date,
+    visitorReminded: Boolean,
+    securityAlerted: Boolean,
+  },
   locationHistory: [
     {
       floor: String,
@@ -608,6 +617,7 @@ visitorSchema.index({ appointmentStatus: 1, visitDate: -1, visitTime: -1, update
 visitorSchema.index({ requestCategory: 1, approvalFlow: 1, assignedStaff: 1, visitDate: -1, visitTime: -1 });
 visitorSchema.index({ requestCategory: 1, approvalFlow: 1, appointmentDepartment: 1, visitDate: -1, visitTime: -1 });
 visitorSchema.index({ requestCategory: 1, approvalFlow: 1, assignedOffice: 1, visitDate: -1, visitTime: -1 });
+visitorSchema.index({ status: 1, checkedOutAt: 1, "checkpointWatch.since": 1 });
 visitorSchema.index({ "currentLocation.lastSeenAt": -1, checkedInAt: -1, updatedAt: -1, registeredAt: -1 });
 
 // ============ Virtual Fields ============
@@ -1231,6 +1241,10 @@ visitorSchema.methods = {
 
     if (action !== "office_departure") {
       this.officeDepartureAlertedAt = null;
+    }
+
+    if (metadata.checkpointTap || action === "check_in") {
+      recordCheckpoint(this, nextLocation, now, { checkIn: action === "check_in" });
     }
 
     this.currentLocation = nextLocation;
